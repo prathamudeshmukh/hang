@@ -32,6 +32,15 @@ describe('paragraphText', () => {
     expect(paragraphText(html('<p> </p>', '<p>Only this.</p>', '<p></p>'), {})).toBe('Only this.');
   });
 
+  it('opens on the first sentence, past a tagline and a table of contents (#93)', () => {
+    const content = html('<p><strong>An open-source studio</strong></p>', '<p><a>Install</a> · <a>Agents</a> · <a>Community</a></p>', '<p>It makes videos.</p>', '<p>Setup</p>');
+    expect(paragraphText(content, {})).toBe(`It makes videos.${PARAGRAPH_BREAK}Setup`);
+  });
+
+  it('is empty when no paragraph is a sentence', () => {
+    expect(paragraphText(html('<p>Looks Gallery</p>', '<p>Showing 6 of 12 images</p>'), {})).toBe('');
+  });
+
   it('is empty when the content has no paragraphs', () => {
     expect(paragraphText('<div>Just a div</div>', {})).toBe('');
   });

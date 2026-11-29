@@ -4,6 +4,7 @@ import { article } from '../../adapters/article.ts';
 import { directImage } from '../../adapters/directImage.ts';
 import { imagePage } from '../../adapters/imagePage.ts';
 import { generic } from '../../adapters/generic.ts';
+import { shopPage } from '../../adapters/shopPage.ts';
 import { fixture, htmlPage, makeContext } from '../helpers.ts';
 
 describe('article adapter', () => {
@@ -20,6 +21,12 @@ describe('article adapter', () => {
     const text = (await article.extract(ctx))?.contentText ?? '';
     expect(text.startsWith('There was a time when the web pointed outward.')).toBe(true);
     expect(text.split('\n\n')).toHaveLength(5);
+  });
+
+  it('opens a README on its first sentence, past the tagline and contents (#93)', async () => {
+    const url = 'https://github.com/nexu-io/openmotion';
+    const text = (await article.extract(makeContext(url, { page: htmlPage(fixture('readme-github.html'), url) })))?.contentText ?? '';
+    expect(text.startsWith('OpenMotion is a full-stack agentic video studio')).toBe(true);
   });
 
   it('declines short marketing pages', async () => {
@@ -81,6 +88,34 @@ describe('imagePage adapter', () => {
   it('declines when the page has no image', async () => {
     const ctx = makeContext('https://www.pinterest.com/pin/123/', { page: htmlPage('<title>x</title>') });
     expect(await imagePage.extract(ctx)).toBeNull();
+  });
+});
+
+describe('shopPage adapter', () => {
+  const BED = 'https://www.woodenstreet.com/product/calmora-bed';
+  const bed = () => makeContext(BED, { page: htmlPage(fixture('shop-woodenstreet.html'), BED) });
+
+  it('turns a shop listing into a link card with no reading time (#93)', async () => {
+    const result = await shopPage.extract(bed());
+    expect(result).toMatchObject({ kind: 'link', adapter: 'shopPage', siteName: 'WoodenStreet' });
+    expect(result?.readingMinutes).toBeUndefined();
+    expect(result?.contentText).toBeUndefined();
+  });
+
+  it('keeps the listing picture and description', async () => {
+    const result = await shopPage.extract(bed());
+    expect(result?.imageUrl).toBe('https://images.woodenstreet.de/image/cache/data/Calmora-Bed/Columbian-Walnut/King-Size/45664565465-750x650.jpg');
+    expect(result?.description?.startsWith('Buy Calmora')).toBe(true);
+  });
+
+  it('declines pages that are not shops', async () => {
+    const ctx = makeContext('https://mag.test/e', { page: htmlPage(fixture('article.html'), 'https://mag.test/e') });
+    expect(await shopPage.extract(ctx)).toBeNull();
+  });
+
+  it('declines non-html responses', async () => {
+    const ctx = makeContext('https://a.test/x.jpg', { page: { finalUrl: 'https://a.test/x.jpg', status: 200, contentType: 'image/jpeg', body: '' } });
+    expect(await shopPage.extract(ctx)).toBeNull();
   });
 });
 

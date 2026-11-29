@@ -192,6 +192,9 @@ clean-up is `supabase/functions/scripts/dedupe/run.ts` (dry run unless `--apply`
 Reader text (#61): `extract` writes `item_content` for articles (`text` = the `<p>` paragraphs, blank-line separated,
 without the title or byline; `_shared/extraction/paragraphs.ts`) before the item turns ready. Articles saved before
 that get theirs from `supabase/functions/scripts/backfill-content/run.ts` (dry run unless `--apply`; service-role key).
+`scripts/reextract-articles/run.ts` (#93) re-extracts every article: shop pages become links (content tombstoned),
+others get the sentence-first opening. Only a `shopPage` result turns an article into a link; a `generic` result is a
+failed fetch and is skipped.
 
 Post pictures (#110): the mirror keeps a video's or GIF's frame as the post's picture; a post that lists a picture with
 no thumbnail says *the picture didn't come through* (`card.pictureLost`). Posts saved before get theirs from
@@ -250,8 +253,10 @@ Migrations are forward-only: fix a bad one with a new migration.
   so the adapters can move into a Supabase Edge Function (Deno) unchanged. Node-only code
   (DNS lookups for the SSRF guard, file IO) stays in `src/node/`.
 - **ContentSource registry:** adapters are tried in order. URL adapters (`youtube`, `vimeo`, `xPost`,
-  `externalVideo`, `directVideo`) match on the URL alone; content adapters (`directImage`,
-  `imagePage`, `article`) look at the fetched page and may decline by returning `null`.
+  `externalVideo`, `directVideo`) match on the URL alone; then `shopPage` (#93: product `og:type`, price meta or
+  JSON-LD `Product` with `offers` → always a `link`, no reading time); content adapters (`directImage`,
+  `imagePage`, `article`) look at the fetched page and may decline by returning `null`. An article's text starts at
+  its first sentence (`prose.ts`: leading taglines, `·`-lists and short labels are dropped).
   `generic` always succeeds. An adapter that throws falls back to `generic`.
 - Five card kinds: `article`, `video`, `post`, `image`, `link`.
 

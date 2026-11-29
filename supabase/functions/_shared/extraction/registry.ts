@@ -4,18 +4,20 @@ import { directVideo } from './adapters/directVideo.ts';
 import { externalVideo } from './adapters/externalVideo.ts';
 import { generic } from './adapters/generic.ts';
 import { imagePage } from './adapters/imagePage.ts';
+import { shopPage } from './adapters/shopPage.ts';
 import { vimeo } from './adapters/vimeo.ts';
 import { xPost } from './adapters/xPost.ts';
 import { youtube } from './adapters/youtube.ts';
 import type { ContentSource, ExtractContext, Extracted } from './types.ts';
 
-/** Order matters: URL-specific adapters first, content sniffers next, generic last. */
+/** Order matters: URL-specific adapters first, then shop pages (always links, #93), content sniffers next, generic last. */
 export const ADAPTERS: readonly ContentSource[] = [
   youtube,
   vimeo,
   xPost,
   externalVideo,
   directVideo,
+  shopPage,
   imagePage,
   directImage,
   article,

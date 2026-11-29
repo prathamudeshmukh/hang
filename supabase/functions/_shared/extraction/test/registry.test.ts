@@ -17,6 +17,11 @@ describe('ADAPTERS order', () => {
     expect(names.indexOf('youtube')).toBeLessThan(names.indexOf('article'));
     expect(names.indexOf('imagePage')).toBeLessThan(names.indexOf('article'));
   });
+
+  it('settles shop pages before any content sniffer (#93)', () => {
+    const names = ADAPTERS.map((a) => a.name);
+    expect(names.indexOf('shopPage')).toBeLessThan(Math.min(names.indexOf('imagePage'), names.indexOf('article')));
+  });
 });
 
 describe('extract', () => {
@@ -27,6 +32,12 @@ describe('extract', () => {
     const result = await extract(ctx);
     expect(result.extracted.adapter).toBe('article');
     expect(result.errors).toEqual([]);
+  });
+
+  it('routes a shop listing to a link card, not an article (#93)', async () => {
+    const url = 'https://www.woodenstreet.com/product/calmora-bed';
+    const result = await extract(makeContext(url, { page: htmlPage(fixture('shop-woodenstreet.html'), url) }));
+    expect(result.extracted).toMatchObject({ kind: 'link', adapter: 'shopPage' });
   });
 
   it('skips declining adapters and lands on generic', async () => {
