@@ -1,11 +1,12 @@
 import { memo } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { CardMediaBox } from '@/grid/CardMediaBox';
 import { HeroFace } from '@/hero/HeroFace';
 import { PrintPaper, useSwatch } from '@/grid/PrintPaper';
 import { sameCard, type CardModel } from '@/grid/cardModel';
 import { TextArrival } from '@/rewards/TextArrival';
 import { ActionText, NameText, NoteText } from '@/theme/Text';
+import { PrintPressable } from '@/motion/PrintPressable';
 import { useTheme } from '@/theme/theme';
 import type { RecentPrint } from './homeLists';
 import { HOME_SIZE, useHomeStyles } from './homeStyles';
@@ -73,7 +74,7 @@ export const StripPrint = memo(function StripPrint({ print, onOpen }: StripPrint
   const { color } = useTheme();
   const { card, inInbox } = print;
   return (
-    <Pressable
+    <PrintPressable
       testID={`item:${card.url}`}
       accessibilityRole="link"
       accessibilityLabel={inInbox ? `${card.accessibilityLabel}, ${IN_INBOX}` : card.accessibilityLabel}
@@ -88,6 +89,6 @@ export const StripPrint = memo(function StripPrint({ print, onOpen }: StripPrint
         {inInbox ? <View style={[styles.inboxDot, styles.printDot]} /> : null}
         <Caption card={card} />
       </TextArrival>
-    </Pressable>
+    </PrintPressable>
   );
 }, (previous, next) => previous.print.inInbox === next.print.inInbox && sameCard(previous.print.card, next.print.card));

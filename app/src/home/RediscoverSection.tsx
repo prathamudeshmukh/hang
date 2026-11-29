@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { CardMediaBox } from '@/grid/CardMediaBox';
 import { PrintPaper, useSwatch } from '@/grid/PrintPaper';
 import { Develop } from '@/rewards/Develop';
 import { rediscoverEntry } from '@/rewards/rediscoverEntry';
 import { NameText, NoteText } from '@/theme/Text';
+import { PrintPressable } from '@/motion/PrintPressable';
 import { useTheme } from '@/theme/theme';
 import { hero } from '@/hero/appHero';
 import { HeroFace, HeroScope } from '@/hero/HeroFace';
@@ -43,7 +44,7 @@ export function RediscoverSection({ pick, day }: { readonly pick: RediscoverPick
         <NameText token="titleS">Rediscover</NameText>
         {pick.savedNote ? <NoteText>{pick.savedNote}</NoteText> : null}
       </View>
-      <Pressable
+      <PrintPressable
         testID={`rediscover:${card.url}`}
         accessibilityRole="link"
         accessibilityLabel={`Rediscover: ${card.accessibilityLabel}`}
@@ -65,7 +66,7 @@ export function RediscoverSection({ pick, day }: { readonly pick: RediscoverPick
           <NameText token="titleS" numberOfLines={TITLE_LINES}>{card.title ?? card.site}</NameText>
           <NoteText numberOfLines={1}>{card.note}</NoteText>
         </View>
-      </Pressable>
+      </PrintPressable>
     </HeroScope>
   );
 }

@@ -1,6 +1,7 @@
 import { memo } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { TextArrival } from '@/rewards/TextArrival';
+import { PrintPressable } from '@/motion/PrintPressable';
 import { useTheme } from '@/theme/theme';
 import { CARD_BODIES } from './cardBodies';
 import { sameCard, type CardModel } from './cardModel';
@@ -18,7 +19,7 @@ export const Card = memo(function Card({ card, onOpen }: CardProps) {
   const Body = CARD_BODIES[card.variant];
   return (
     <View style={styles.cell}>
-      <Pressable
+      <PrintPressable
         testID={`item:${card.url}`}
         accessibilityRole="link"
         accessibilityLabel={card.accessibilityLabel}
@@ -29,7 +30,7 @@ export const Card = memo(function Card({ card, onOpen }: CardProps) {
         <TextArrival card={card}>
           <Body card={card} />
         </TextArrival>
-      </Pressable>
+      </PrintPressable>
     </View>
   );
 }, (previous, next) => sameCard(previous.card, next.card));
