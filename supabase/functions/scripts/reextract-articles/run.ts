@@ -1,12 +1,13 @@
 /**
- * #93: re-extract every article saved before shop pages became links and openings started on a sentence.
+ * #93: shop pages saved as articles become links; stored article openings start on a sentence.
  *
  *   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… deno run --allow-net --allow-env scripts/reextract-articles/run.ts           # dry run
  *   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… deno run --allow-net --allow-env scripts/reextract-articles/run.ts --apply   # writes
  *
- * A shop page becomes `kind = link` with no reading time, and its `item_content` is tombstoned. An article gets its
- * `item_content` rewritten when the text changed, or tombstoned when no prose is left. Titles, pictures and the rest
- * of the item stay as they are; an item that fails to fetch is skipped. Prints ids and counts only. Safe to run again.
+ * Re-extracts each live, ready article only to ask whether it is a shop page: one becomes `kind = link` with no
+ * reading time, and its `item_content` is tombstoned. Every other article has the lines before its first sentence
+ * trimmed from its *stored* text (`text` and `word_count` only), so a page edited since never replaces what was saved;
+ * one with no prose has its content tombstoned. Prints ids and counts only. Safe to run again.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { makeExtractItem } from '../../extract/extractItem.ts';
@@ -49,8 +50,9 @@ async function applyChange(client: SupabaseClient, change: Change): Promise<void
     failIf((await client.from('items').update({ kind: 'link', adapter: 'shopPage', reading_min: null }).eq('id', change.itemId)).error, 'link');
     return tombstoneContent(client, change.itemId);
   }
-  if (change.kind === 'saveContent') {
-    failIf((await client.from('item_content').upsert({ ...change.content, deleted_at: null }, { onConflict: 'item_id' })).error, 'save');
+  if (change.kind === 'trimText') {
+    const { error } = await client.from('item_content').update({ text: change.text, word_count: change.wordCount }).eq('item_id', change.itemId).is('deleted_at', null);
+    failIf(error, 'trim');
     return;
   }
   if (change.kind === 'dropContent') return tombstoneContent(client, change.itemId);

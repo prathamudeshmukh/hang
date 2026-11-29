@@ -192,9 +192,9 @@ clean-up is `supabase/functions/scripts/dedupe/run.ts` (dry run unless `--apply`
 Reader text (#61): `extract` writes `item_content` for articles (`text` = the `<p>` paragraphs, blank-line separated,
 without the title or byline; `_shared/extraction/paragraphs.ts`) before the item turns ready. Articles saved before
 that get theirs from `supabase/functions/scripts/backfill-content/run.ts` (dry run unless `--apply`; service-role key).
-`scripts/reextract-articles/run.ts` (#93) re-extracts every article: shop pages become links (content tombstoned),
-others get the sentence-first opening. Only a `shopPage` result turns an article into a link; a `generic` result is a
-failed fetch and is skipped.
+`scripts/reextract-articles/run.ts` (#93) re-extracts every article only to find shop pages (→ links, content
+tombstoned; a `generic` result is a failed fetch, never a shop). Other articles have their *stored* text trimmed to
+its first sentence, so a page edited since never replaces what was saved.
 
 Post pictures (#110): the mirror keeps a video's or GIF's frame as the post's picture; a post that lists a picture with
 no thumbnail says *the picture didn't come through* (`card.pictureLost`). Posts saved before get theirs from
