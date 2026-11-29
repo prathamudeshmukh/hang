@@ -10,12 +10,6 @@ import { mostlyOnScreen, tileChange } from './rehang';
 import { moveDurationMs, type TileMove } from './RehangingMosaic';
 import { useHomeOnScreen } from './useHomeOnScreen';
 
-interface Seen {
-  readonly mosaic: RoomMosaic | null;
-  /** Where on the wall the room hung when last seen. */
-  readonly place: number;
-}
-
 interface TileMoveState {
   /** Put on the tile, so it can tell when it's on screen. */
   readonly frame: RefObject<ComponentRef<typeof View> | null>;
@@ -44,24 +38,46 @@ function useLooking(watching: boolean, look: () => void): () => void {
   }, [watching, onScreen]);
 }
 
+/** How much of a slide to a new place on the wall is still to come, so a rehang waits for it and no longer. */
+function useSlideLeft(place: number): () => number {
+  const movedAt = useRef<number | null>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    movedAt.current = Date.now();
+  }, [place]);
+  return useCallback(() => (movedAt.current === null ? 0 : Math.max(0, MOTION.baseMs - (Date.now() - movedAt.current))), []);
+}
+
 /**
- * A room's tile plays what changed the first time it's on screen after the change (#114): a room that moved up
- * slides there first, then rehangs. Remembered for this Home only, so a cold start shows the arrival instead.
+ * A room's tile plays what changed the first time it's on screen after the change (#114), after any slide to a new
+ * place on the wall still under way. Remembered for this Home only, so a cold start shows the arrival instead.
  */
 export function useTileMove(mosaic: RoomMosaic, place: number): TileMoveState {
   const frame = useRef<ComponentRef<typeof View>>(null);
   const reduceMotion = useReducedMotion();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [seen, setSeen] = useState<Seen>({ mosaic: null, place });
+  const [seen, setSeen] = useState<RoomMosaic | null>(null);
   const [move, setMove] = useState<TileMove | null>(null);
-  const change = tileChange(seen.mosaic, mosaic);
+  const slideLeft = useSlideLeft(place);
+  const change = tileChange(seen, mosaic);
+  // A measure resolves after later renders: it acts on the tile as it is then, not as it was when it was asked.
+  const now = useRef({ seen, mosaic });
+  useEffect(() => {
+    now.current = { seen, mosaic };
+  });
 
-  const onLayout = useLooking(seen.mosaic === null || change !== null, () => {
+  const onLayout = useLooking(move === null && (seen === null || change !== null), () => {
     void measureView(frame.current).then((rect) => {
       if (!rect || !mostlyOnScreen(rect, { top: insets.top, bottom: height - insets.bottom })) return;
-      if (change && seen.mosaic) setMove({ from: seen.mosaic, to: mosaic, change, afterMs: seen.place === place ? 0 : MOTION.baseMs });
-      setSeen({ mosaic, place });
+      const { seen: before, mosaic: after } = now.current;
+      const changed = tileChange(before, after);
+      if (before && changed) setMove((current) => current ?? { id: Date.now(), from: before, to: after, change: changed, afterMs: slideLeft() });
+      setSeen(after);
     });
   });
 
@@ -71,5 +87,5 @@ export function useTileMove(mosaic: RoomMosaic, place: number): TileMoveState {
     return () => clearTimeout(settled);
   }, [move, reduceMotion]);
 
-  return { frame, onLayout, shows: change && seen.mosaic ? seen.mosaic : mosaic, move };
+  return { frame, onLayout, shows: change && seen ? seen : mosaic, move };
 }

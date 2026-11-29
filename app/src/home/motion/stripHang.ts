@@ -53,3 +53,21 @@ export function hangStart(entry: PrintEntry, step: number): HangStart {
 export function hangDelayMs(entry: PrintEntry): number {
   return entry.kind === 'drop' ? DROP_AFTER_MS + entry.order * DROP_STAGGER_MS : 0;
 }
+
+/** What a print does with its entry now: hold at its start, play it, go back to its place, or nothing. */
+export type HangStep = 'wait' | 'play' | 'reset' | 'rest';
+
+export interface HangSituation {
+  readonly entry: PrintEntry | null;
+  /** The entry this print already played, by identity: Home coming back into view doesn't replay it. */
+  readonly played: PrintEntry | null;
+  /** Home is on screen. */
+  readonly play: boolean;
+  /** The print is holding at a start nobody has seen yet. */
+  readonly waiting?: boolean;
+}
+
+export function hangStep({ entry, played, play, waiting = false }: HangSituation): HangStep {
+  if (!entry || played === entry) return !entry && waiting ? 'reset' : 'rest';
+  return play ? 'play' : 'wait';
+}

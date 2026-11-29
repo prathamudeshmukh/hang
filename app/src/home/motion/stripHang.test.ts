@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { DROP_DP, hangDelayMs, hangStart, printEntry, stripHang } from './stripHang.ts';
+import { DROP_DP, hangDelayMs, hangStart, hangStep, printEntry, stripHang } from './stripHang.ts';
 
 describe('stripHang', () => {
   it('has nothing to play the first time the strip is shown', () => {
@@ -57,5 +57,29 @@ describe('hangDelayMs', () => {
 
   it('moves the others straight away', () => {
     assert.equal(hangDelayMs({ kind: 'slide', places: -1 }), 0);
+  });
+});
+
+describe('hangStep', () => {
+  const entry = { kind: 'drop', order: 0 } as const;
+
+  it('plays an entry Home can see that has not played yet', () => {
+    assert.equal(hangStep({ entry, played: null, play: true }), 'play');
+  });
+
+  it('holds a print at its start while Home is out of sight', () => {
+    assert.equal(hangStep({ entry, played: null, play: false }), 'wait');
+  });
+
+  it('does not play an entry twice when Home comes back into view', () => {
+    assert.equal(hangStep({ entry, played: entry, play: true }), 'rest');
+  });
+
+  it('puts a print back when its plan went away before anyone saw it', () => {
+    assert.equal(hangStep({ entry: null, played: null, play: true, waiting: true }), 'reset');
+  });
+
+  it('leaves a print alone when there is nothing to play', () => {
+    assert.equal(hangStep({ entry: null, played: null, play: true }), 'rest');
   });
 });

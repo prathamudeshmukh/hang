@@ -15,6 +15,8 @@ const NEWEST_FROM_SCALE = 1.03;
 const REDUCED_MS = 120;
 
 export interface TileMove {
+  /** Each move draws afresh, so a second one never picks up where the first left off. */
+  readonly id: number;
   readonly from: RoomMosaic;
   readonly to: RoomMosaic;
   readonly change: TileChange;
@@ -65,11 +67,14 @@ function Rehang({ move: { from, to, afterMs }, colours, size }: RehangProps) {
   const leaving = useRun(0, { durationMs: MOTION.baseMs, delayMs: afterMs });
   const arriving = useRun(1, { durationMs: MOTION.slowMs, delayMs: afterMs + NEWEST_AFTER_MS });
   const leavingLook = useAnimatedStyle(() => ({ opacity: leaving.get() }));
+  const arrivedLook = useAnimatedStyle(() => ({ opacity: travel.get() }));
   const arrivingLook = useAnimatedStyle(() => ({ opacity: arriving.get(), transform: [{ scale: lerp(NEWEST_FROM_SCALE, 1, arriving.get()) }] }));
   return (
     <View style={[styles.tile, { width: size, height: size, backgroundColor: color.wall }]}>
       <Animated.View style={[styles.cell, frameStyle(bottom), leavingLook]}><Cell cell={from[2]} colours={colours} /></Animated.View>
       <Travelling from={top} to={bottom} progress={travel}><Cell cell={from[1]} colours={colours} /></Travelling>
+      {/* What the bottom cell hangs next (a shade keeps to its cell, so it can differ) shows as the corner arrives. */}
+      <Animated.View style={[styles.cell, frameStyle(bottom), arrivedLook]}><Cell cell={to[2]} colours={colours} /></Animated.View>
       <Travelling from={big} to={top} progress={travel}><Cell cell={from[0]} colours={colours} /></Travelling>
       <Animated.View style={[styles.cell, frameStyle(big), arrivingLook]}><Cell cell={to[0]} colours={colours} /></Animated.View>
     </View>

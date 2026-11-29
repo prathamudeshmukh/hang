@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { CALM } from '@/motion/calm';
 import { MOTION } from '@/theme/tokens';
-import { hangDelayMs, hangStart, type PrintEntry } from './stripHang';
+import { hangDelayMs, hangStart, hangStep, type HangStart, type PrintEntry } from './stripHang';
 
 const REDUCED_MS = 120;
-const STILL = { x: 0, y: 0, opacity: 1 } as const;
+const STILL: HangStart = { x: 0, y: 0, opacity: 1 };
 
 interface HangMotion {
   readonly entry: PrintEntry | null;
@@ -15,33 +15,38 @@ interface HangMotion {
   readonly step: number;
 }
 
+/** Reduce motion: a new print starts unseen and the others are already in their places. */
+function startOf(entry: PrintEntry | null, step: number, reduceMotion: boolean): HangStart {
+  if (!entry) return STILL;
+  return reduceMotion ? { ...STILL, opacity: entry.kind === 'drop' ? 0 : 1 } : hangStart(entry, step);
+}
+
 /**
- * A strip print settling after something new was hung (#114). Each entry plays once: going away and coming back
- * doesn't play it again. Reduce motion: a new print fades in over 120ms and the others are simply in their places.
+ * A strip print settling after something new was hung (#114). It mounts at its start, and a layout effect moves an
+ * already-drawn print to its start before the frame is painted, so nothing shows at rest first. Each entry plays
+ * once (`hangStep`). Reduce motion: a new print fades in over 120ms and the others are simply in their places.
  */
 export function useHangMotion({ entry, play, step }: HangMotion) {
   const reduceMotion = useReducedMotion();
-  const x = useSharedValue(0);
-  const y = useSharedValue(0);
-  const opacity = useSharedValue(1);
+  const start = startOf(entry, step, reduceMotion);
+  const x = useSharedValue(start.x);
+  const y = useSharedValue(start.y);
+  const opacity = useSharedValue(start.opacity);
   const played = useRef<PrintEntry | null>(null);
   const waiting = useRef(false);
 
-  useEffect(() => {
-    const place = ({ x: atX, y: atY, opacity: seen }: { x: number; y: number; opacity: number }) => {
-      x.set(atX);
-      y.set(atY);
-      opacity.set(seen);
+  useLayoutEffect(() => {
+    const place = (at: HangStart) => {
+      x.set(at.x);
+      y.set(at.y);
+      opacity.set(at.opacity);
     };
-    if (!entry || played.current === entry) {
-      // A plan that went away before anyone saw it (the new print was taken down again): back to its place.
-      if (!entry && waiting.current) place(STILL);
-      waiting.current = false;
-      return;
-    }
-    place(reduceMotion ? { ...STILL, opacity: entry.kind === 'drop' ? 0 : 1 } : hangStart(entry, step));
-    waiting.current = !play;
-    if (!play) return;
+    const next = hangStep({ entry, played: played.current, play, waiting: waiting.current });
+    waiting.current = next === 'wait';
+    if (next === 'reset') place(STILL);
+    if (!entry || (next !== 'wait' && next !== 'play')) return;
+    place(startOf(entry, step, reduceMotion));
+    if (next === 'wait') return;
     played.current = entry;
     const timing = { duration: reduceMotion ? REDUCED_MS : MOTION.baseMs, easing: CALM };
     const delay = reduceMotion ? 0 : hangDelayMs(entry);

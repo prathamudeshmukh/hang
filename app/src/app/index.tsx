@@ -41,8 +41,8 @@ export default function Home() {
   const day = dayKey(today);
   const { status, lastSync } = useAuth();
   const syncFailed = lastSync.kind === 'error';
-  // Home is only mounted for someone signed in (or signing out).
-  const account = status.kind === 'signedIn' || status.kind === 'signingOut' ? status.user.id : '';
+  // Home is only mounted for someone signed in, or signing out (null: forgets the arrival, #114).
+  const account = status.kind === 'signedIn' ? status.user.id : null;
   // A fresh `now` on every read: cards waiting for an image stop after 2 minutes (#34); the day still follows `today`.
   const home = useLiveQuery(() => readHome(appListSources, { now: new Date(), syncFailed }), `home:${day}:${syncFailed}`);
   const { refreshing, onRefresh } = useRefresh();

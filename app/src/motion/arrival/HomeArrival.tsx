@@ -19,13 +19,19 @@ const HomeArrivalContext = createContext<ArrivalState>({ arrival: 'still', start
 /** The account Home last arrived for in this app process: a font-size change remounts Home and must not replay it. */
 let playedFor: string | null = null;
 
-/** Wraps Home (#114): decides once, when Home mounts, whether it arrives, and starts it as the splash lifts. */
-export function HomeArrival({ account, children }: { readonly account: string; readonly children: ReactNode }) {
+/**
+ * Wraps Home (#114): decides once, when Home mounts, whether it arrives, and starts it as the splash lifts.
+ * `account` is null while signing out, which forgets the arrival, so signing back in plays it again.
+ */
+export function HomeArrival({ account, children }: { readonly account: string | null; readonly children: ReactNode }) {
   const reduceMotion = useReducedMotion();
-  const [arrival] = useState(() => arrivalFor({ playedFor, account, reduceMotion }));
+  const [arrival] = useState(() => (account === null ? 'still' : arrivalFor({ playedFor, account, reduceMotion })));
+  useEffect(() => {
+    if (account === null) playedFor = null;
+  }, [account]);
   const [started, setStarted] = useState(arrival === 'still');
   useEffect(() => {
-    if (arrival === 'still') return undefined;
+    if (arrival === 'still' || account === null) return undefined;
     return whenSplashHidden(() => {
       playedFor = account;
       setStarted(true);
