@@ -1,5 +1,6 @@
 import { useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { Arrive } from '@/motion/arrival/HomeArrival';
 import { calmLayout } from '@/motion/calm';
 import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
@@ -35,18 +36,22 @@ export function RoomGrid({ collections, onNaming }: RoomGridProps) {
   const width = useTileWidth();
   return (
     <>
-      <View style={homeStyles.sectionLabel}>
+      <Arrive part="room" style={homeStyles.sectionLabel}>
         <NameText token="titleS">Collections</NameText>
         {collections.length > 0 ? <RollingText text={countInWords(collections.length)}>{writeNote}</RollingText> : null}
-      </View>
+      </Arrive>
       <View style={styles.grid}>
         {collections.map((collection, place) => (
           <Animated.View key={collection.id} layout={calmLayout()}>
-            <RoomTile collection={collection} width={width} place={place} />
+            <Arrive part="room" order={place + 1}>
+              <RoomTile collection={collection} width={width} place={place} />
+            </Arrive>
           </Animated.View>
         ))}
         <Animated.View key="new" layout={calmLayout()}>
-          <NewRoomTile width={width} onNaming={onNaming} />
+          <Arrive part="room" order={collections.length + 1}>
+            <NewRoomTile width={width} onNaming={onNaming} />
+          </Arrive>
         </Animated.View>
       </View>
     </>

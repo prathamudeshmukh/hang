@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { dotAppears, dotLeaves, pillAppears, pillLeaves } from '@/motion/pillPresence';
+import { Arrive } from '@/motion/arrival/HomeArrival';
 import { Pill } from '@/theme/Pill';
 import { NameText } from '@/theme/Text';
 import { inboxPill } from './homeCopy';
@@ -79,15 +80,19 @@ export function RecentStrip({ recent, inboxCount }: { readonly recent: readonly 
   useScrollersOrigin(HOME_SCOPE.strip, ids, stripStep);
   return (
     <>
-      <View style={styles.sectionLabel}>
+      <Arrive part="section" style={styles.sectionLabel}>
         <Label unsorted={inboxCount > 0} />
         <LayoutAnimationConfig skipEntering>
           {inboxCount > 0 ? <InboxPill inboxCount={inboxCount} /> : null}
         </LayoutAnimationConfig>
-      </View>
+      </Arrive>
       <HeroScope scope={HOME_SCOPE.strip}>
         <ScrollView ref={attachStrip} onScroll={onStripScroll} scrollEventThrottle={SCROLL_THROTTLE_MS} horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripContent}>
-          {recent.map((print) => <StripPrint key={print.card.id} print={print} onOpen={openFeed} hang={printEntry(plan, print.card.id)} play={play} />)}
+          {recent.map((print, order) => (
+            <Arrive key={print.card.id} part="print" order={order}>
+              <StripPrint print={print} onOpen={openFeed} hang={printEntry(plan, print.card.id)} play={play} />
+            </Arrive>
+          ))}
         </ScrollView>
       </HeroScope>
     </>
