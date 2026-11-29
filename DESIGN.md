@@ -261,6 +261,25 @@ image is drawn, so there's never a flash.
 | **Entering a room** | A 2px ink underline draws left to right under the collection title (600ms), once the push has settled. Not in the Inbox | Each entry into a collection |
 | **Finishing a read** | One vermilion stroke strikes through "unread", then *read · 8 Nov* fades in | Once, on reaching ~95% |
 
+### Home: what changed (#114)
+
+Home moves only when something changed, and each moment plays once. Chosen 2026-11-29 from
+`.lavish/home-motion.html`.
+
+| Moment | Motion | When |
+|---|---|---|
+| **The lights come up** | Date fades (340ms) · greeting rises 8dp (600ms, +60ms) · section names · strip prints drop 6dp, 45ms apart · Rediscover, whose develop starts with it · rooms rise 6dp, 60ms apart. Settled by ~1.1s | The first time Home is shown for an account in each app process, as the splash lifts (or right after sign-in). Never on a font-size remount, a resume, a refresh or coming back from the feed |
+| **A new piece is hung** | The other strip prints slide along from where they hung (340ms); new prints drop 10dp in, front first, 45ms apart, then fill in as usual | Any print new to the strip since Home was last on screen (shared here or synced in). A print shared from another app waits at its start until you come back |
+| **A room rehangs** | The big picture steps into the top corner, the corner steps down, the bottom one fades (340ms), the newest fades into the big cell (600ms, +200ms). A room that moved up on the wall slides there first (340ms) | A new downloaded picture became the room's newest. Plays the first time at least half the tile is on screen after it. A shade becoming a picture fills in (700ms); anything else cross-fades (340ms) |
+| **Words change in place** | The changed word steps up and out (180ms), the new one rises in (340ms); only the words from the first that differs move | The Inbox count, room counts, the Collections count, the greeting turning over. The Inbox pill and its dot fade in (340ms) and out (180ms) |
+
+**Prints press in:** anything square that opens something (strip prints, Rediscover, room tiles, the grid cards
+everywhere) sinks to 0.97 over 120ms under the finger and comes back over 180ms, on top of the ripple. Round
+controls, ＋ New room and feed pages keep the ripple only.
+
+Turned down: a custom pull to refresh that hangs the mark's tiles (big for what it gives; a still mark can't say
+"still working" without looping). Scroll parallax on the greeting and room tiles waits on a try on the phone (#115).
+
 ### Reduce motion
 
 When the system setting is on: every transition becomes a 120ms crossfade, and the rewards

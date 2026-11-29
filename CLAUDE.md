@@ -175,6 +175,15 @@ says from the scroll offset whether the top shade shows (past the title room, or
 colour each edge sits on; `useEdgeShades` re-renders only when that changes. A collection's status-bar icons follow the
 same crossing (`bandStatusBar`). `Shade` and `useQuickFade` live in `src/theme/`, shared with the feed.
 
+Home motion (#114, DESIGN.md §7 "Home: what changed"): `src/motion/` holds what's shared: `calm.ts` (the curve,
+`calmLayout`), `RollingText` (pure `wordRoll`), `PrintPressable` (press-in on every print), `pillPresence`, and the
+arrival (`arrival/`: pure `arrivalFor`/`arrivalCue`, `HomeArrival` + `Arrive`, and `splash.ts`, which `_layout`
+marks once the splash hides). `src/home/motion/` is Home's: pure `stripHang` (a new print vs the ids Home last showed,
+held in `RecentStrip` state; prints wait at their start while `useHomeOnScreen` is false) and pure `tileChange` /
+`mostlyOnScreen` / `mosaicFrames` (`useTileMove` keeps each tile's last-seen mosaic and listens to Home's
+`HomeScroll` signal only while a change waits to be seen; `RehangingMosaic` plays it). Reanimated layout animations
+follow the system Reduce motion setting on their own.
+
 Room colours (`src/rooms/`, #85): after every sync `roomColourSync` (wired in `appSession.ts` beside thumbnails)
 runs pure `roomHue` (votes = newest 12 palettes, `vibrant ?? dominant`) → `roomColours` (rich per scheme, three print
 colours, a grey fallback, each through `readableFill` for 4.5:1) and stores the result in the local-only
