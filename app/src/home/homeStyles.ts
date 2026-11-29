@@ -12,6 +12,8 @@ export const HOME_SIZE = {
 
 const SECTION_GAP = 18;
 const STRIP_GAP = 8;
+/** One place along Recently saved: a print and the gap after it. */
+export const STRIP_STEP = HOME_SIZE.stripWidth + STRIP_GAP;
 const ROW_GAP = 10;
 const HOWTO_STEP_GAP = 12;
 const HOWTO_TEXT_GAP = 14;

@@ -3,6 +3,7 @@ import { useFeedOpener } from '@/feed/useFeedOpener';
 import { HeroScope } from '@/hero/HeroFace';
 import { HOME_SCOPE } from '@/hero/origins';
 import { useScroller, useScrollersOrigin } from '@/hero/useOrigins';
+import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { dotAppears, dotLeaves, pillAppears, pillLeaves } from '@/motion/pillPresence';
@@ -11,6 +12,8 @@ import { NameText } from '@/theme/Text';
 import { inboxPill } from './homeCopy';
 import type { RecentPrint } from './homeLists';
 import { useHomeStyles } from './homeStyles';
+import { printEntry, stripHang, type StripHang } from './motion/stripHang';
+import { useHomeOnScreen } from './motion/useHomeOnScreen';
 import { StripPrint } from './StripPrint';
 
 const SCROLL_THROTTLE_MS = 32;
@@ -43,10 +46,35 @@ function InboxPill({ inboxCount }: { readonly inboxCount: number }) {
   );
 }
 
+/**
+ * What changed since Home was last on screen (#114): new prints drop in and the others move along. Kept for this
+ * Home only, so a cold start shows the arrival instead (idea 1).
+ */
+function useStripHang(ids: readonly string[]): { readonly plan: StripHang | null; readonly play: boolean } {
+  const play = useHomeOnScreen();
+  const shown = ids.join(' ');
+  const [seen, setSeen] = useState<{ readonly shown: string | null; readonly plan: StripHang | null }>({ shown: null, plan: null });
+  const lastShown = seen.shown === null ? null : idsOf(seen.shown);
+  // While nobody can see Home, prints wait at their starting places for this plan.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the strip's order, not each new array of it
+  const waiting = useMemo(() => stripHang(lastShown, ids), [seen.shown, shown]);
+  if (!play) return { plan: waiting, play };
+  // React's "state from the previous render": seeing the strip plays the plan and remembers what was seen.
+  if (seen.shown !== shown) {
+    const next = { shown, plan: stripHang(lastShown, ids) };
+    setSeen(next);
+    return { plan: next.plan, play };
+  }
+  return { plan: seen.plan, play };
+}
+
+const idsOf = (shown: string): readonly string[] => (shown.length > 0 ? shown.split(' ') : []);
+
 export function RecentStrip({ recent, inboxCount }: { readonly recent: readonly RecentPrint[]; readonly inboxCount: number }) {
   const styles = useHomeStyles();
   const ids = recent.map(({ card }) => card.id);
   const openFeed = useFeedOpener(ids, HOME_SCOPE.strip);
+  const { plan, play } = useStripHang(ids);
   const { attach: attachStrip, onScroll: onStripScroll, step: stripStep } = useScroller('x');
   useScrollersOrigin(HOME_SCOPE.strip, ids, stripStep);
   return (
@@ -59,7 +87,7 @@ export function RecentStrip({ recent, inboxCount }: { readonly recent: readonly 
       </View>
       <HeroScope scope={HOME_SCOPE.strip}>
         <ScrollView ref={attachStrip} onScroll={onStripScroll} scrollEventThrottle={SCROLL_THROTTLE_MS} horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripContent}>
-          {recent.map((print) => <StripPrint key={print.card.id} print={print} onOpen={openFeed} />)}
+          {recent.map((print) => <StripPrint key={print.card.id} print={print} onOpen={openFeed} hang={printEntry(plan, print.card.id)} play={play} />)}
         </ScrollView>
       </HeroScope>
     </>
