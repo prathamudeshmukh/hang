@@ -18,6 +18,7 @@ import { SyncProblem } from '@/home/SyncProblem';
 import { useLiveQuery } from '@/home/useLiveQuery';
 import { useRefresh } from '@/home/useRefresh';
 import { useKeyboardRoom } from '@/home/useKeyboardRoom';
+import { createScrollSignal, HomeScroll } from '@/home/motion/homeScroll';
 import { useToday } from '@/home/useToday';
 import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
@@ -44,19 +45,22 @@ export default function Home() {
   const { attach: attachPage, onScroll: onPageScroll, step: pageStep } = useScroller('y');
   const [naming, setNaming] = useState(false);
   const { ref: pageRef, bottomPadding } = useKeyboardRoom(attachPage, naming);
+  const [scrollSignal] = useState(createScrollSignal);
   const [featureWallEnd, setFeatureWallEnd] = useState(0);
   const { shades, onScroll: onEdgesScroll, onLayout: onScreenLayout } = useEdgeShades({ clearUntil: SPACE.screenTop, deepEnd: featureWallEnd });
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       onPageScroll(event);
       onEdgesScroll(event);
+      scrollSignal.emit();
     },
-    [onPageScroll, onEdgesScroll],
+    [onPageScroll, onEdgesScroll, scrollSignal],
   );
   const onFeatureWallLayout = useCallback((event: LayoutChangeEvent) => setFeatureWallEnd(event.nativeEvent.layout.y + event.nativeEvent.layout.height), []);
 
   return (
     <PageScroller.Provider value={pageStep}>
+    <HomeScroll.Provider value={scrollSignal}>
     <View style={styles.wall} onLayout={onScreenLayout}>
     <ScrollView
       ref={pageRef}
@@ -87,6 +91,7 @@ export default function Home() {
     </ScrollView>
     <BarShades shades={shades} />
     </View>
+    </HomeScroll.Provider>
     </PageScroller.Provider>
   );
 }

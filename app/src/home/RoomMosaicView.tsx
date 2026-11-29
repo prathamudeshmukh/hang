@@ -13,7 +13,7 @@ interface CellProps {
 }
 
 /** A picture is never tinted; a shade draws through Paper, the room colour's gentle gradient (#85). */
-function Cell({ cell, colours }: CellProps) {
+export function Cell({ cell, colours }: CellProps) {
   const styles = useRoomTileStyles();
   const { scheme } = useTheme();
   if (cell.kind === 'picture') return <Image source={{ uri: cell.uri }} style={styles.cell} contentFit="cover" accessible={false} />;

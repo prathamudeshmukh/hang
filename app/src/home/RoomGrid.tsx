@@ -1,4 +1,6 @@
 import { useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { calmLayout } from '@/motion/calm';
 import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
 import { SPACE } from '@/theme/tokens';
@@ -38,8 +40,14 @@ export function RoomGrid({ collections, onNaming }: RoomGridProps) {
         {collections.length > 0 ? <RollingText text={countInWords(collections.length)}>{writeNote}</RollingText> : null}
       </View>
       <View style={styles.grid}>
-        {collections.map((collection) => <RoomTile key={collection.id} collection={collection} width={width} />)}
-        <NewRoomTile key="new" width={width} onNaming={onNaming} />
+        {collections.map((collection, place) => (
+          <Animated.View key={collection.id} layout={calmLayout()}>
+            <RoomTile collection={collection} width={width} place={place} />
+          </Animated.View>
+        ))}
+        <Animated.View key="new" layout={calmLayout()}>
+          <NewRoomTile width={width} onNaming={onNaming} />
+        </Animated.View>
       </View>
     </>
   );
