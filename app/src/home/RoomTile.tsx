@@ -1,5 +1,6 @@
 import { Link } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
 import { useTheme } from '@/theme/theme';
 import { countInWords } from './homeCopy';
@@ -12,6 +13,8 @@ interface RoomTileProps {
   readonly collection: CollectionRow;
   readonly width: number;
 }
+
+const writeNote = (part: string) => <NoteText>{part}</NoteText>;
 
 /** "Fun, two things": a screen reader hears what the count counts. */
 const labelOf = ({ name, count }: CollectionRow) => `${name}, ${countInWords(count)} ${count === 1 ? 'thing' : 'things'}`;
@@ -26,7 +29,7 @@ export function RoomTile({ collection, width }: RoomTileProps) {
         <RoomMosaicView mosaic={roomMosaic(collection)} colours={collection.colours} />
         <View style={styles.label}>
           <NameText token="titleS" numberOfLines={1} style={styles.name}>{collection.name}</NameText>
-          <NoteText>{String(collection.count)}</NoteText>
+          <RollingText text={String(collection.count)}>{writeNote}</RollingText>
         </View>
       </Pressable>
     </Link>

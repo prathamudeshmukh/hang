@@ -4,6 +4,8 @@ import { HeroScope } from '@/hero/HeroFace';
 import { HOME_SCOPE } from '@/hero/origins';
 import { useScroller, useScrollersOrigin } from '@/hero/useOrigins';
 import { ScrollView, View } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
+import { dotAppears, dotLeaves, pillAppears, pillLeaves } from '@/motion/pillPresence';
 import { Pill } from '@/theme/Pill';
 import { NameText } from '@/theme/Text';
 import { inboxPill } from './homeCopy';
@@ -19,7 +21,9 @@ function Label({ unsorted }: { readonly unsorted: boolean }) {
   return (
     <View style={styles.sectionName} accessible accessibilityRole="header">
       <NameText token="titleS">Recently saved</NameText>
-      {unsorted ? <View style={styles.inboxDot} /> : null}
+      <LayoutAnimationConfig skipEntering>
+        {unsorted ? <Animated.View entering={dotAppears} exiting={dotLeaves} style={styles.inboxDot} /> : null}
+      </LayoutAnimationConfig>
     </View>
   );
 }
@@ -32,7 +36,11 @@ const openInbox = () => router.push('/inbox');
  */
 function InboxPill({ inboxCount }: { readonly inboxCount: number }) {
   const { label, accessibilityLabel } = inboxPill(inboxCount);
-  return <Pill testID="inbox" label={label} size="s" accessibilityRole="link" accessibilityLabel={accessibilityLabel} onPress={openInbox} />;
+  return (
+    <Animated.View entering={pillAppears} exiting={pillLeaves} style={{ transformOrigin: 'right' }}>
+      <Pill testID="inbox" label={label} size="s" rolling accessibilityRole="link" accessibilityLabel={accessibilityLabel} onPress={openInbox} />
+    </Animated.View>
+  );
 }
 
 export function RecentStrip({ recent, inboxCount }: { readonly recent: readonly RecentPrint[]; readonly inboxCount: number }) {
@@ -45,7 +53,9 @@ export function RecentStrip({ recent, inboxCount }: { readonly recent: readonly 
     <>
       <View style={styles.sectionLabel}>
         <Label unsorted={inboxCount > 0} />
-        {inboxCount > 0 ? <InboxPill inboxCount={inboxCount} /> : null}
+        <LayoutAnimationConfig skipEntering>
+          {inboxCount > 0 ? <InboxPill inboxCount={inboxCount} /> : null}
+        </LayoutAnimationConfig>
       </View>
       <HeroScope scope={HOME_SCOPE.strip}>
         <ScrollView ref={attachStrip} onScroll={onStripScroll} scrollEventThrottle={SCROLL_THROTTLE_MS} horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripContent}>

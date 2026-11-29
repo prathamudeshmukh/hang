@@ -1,4 +1,5 @@
 import { useWindowDimensions, View } from 'react-native';
+import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
 import { SPACE } from '@/theme/tokens';
 import { countInWords } from './homeCopy';
@@ -13,6 +14,8 @@ function useTileWidth(): number {
   const { width } = useWindowDimensions();
   return Math.floor((width - 2 * SPACE.margin - (TILES_PER_ROW - 1) * TILE_COLUMN_GAP) / TILES_PER_ROW);
 }
+
+const writeNote = (part: string) => <NoteText>{part}</NoteText>;
 
 type RoomGridProps = {
   readonly collections: readonly CollectionRow[];
@@ -32,7 +35,7 @@ export function RoomGrid({ collections, onNaming }: RoomGridProps) {
     <>
       <View style={homeStyles.sectionLabel}>
         <NameText token="titleS">Collections</NameText>
-        {collections.length > 0 ? <NoteText>{countInWords(collections.length)}</NoteText> : null}
+        {collections.length > 0 ? <RollingText text={countInWords(collections.length)}>{writeNote}</RollingText> : null}
       </View>
       <View style={styles.grid}>
         {collections.map((collection) => <RoomTile key={collection.id} collection={collection} width={width} />)}

@@ -1,4 +1,7 @@
 import { Pressable, type PressableProps } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { calmLayout } from '@/motion/calm';
+import { RollingText } from '@/motion/RollingText';
 import { makeStyles, useTheme } from './theme';
 import { RADIUS, SPACE } from './tokens';
 import { ActionText } from './Text';
@@ -12,7 +15,11 @@ interface PillProps extends Omit<PressableProps, 'children' | 'style'> {
   readonly label: string;
   readonly kind?: PillKind;
   readonly size?: PillSize;
+  /** A label that changes in place (a count): the changed word rolls and the pill resizes with it (#114). */
+  readonly rolling?: boolean;
 }
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const SIZES = {
   m: { height: SPACE.touch, paddingX: 20, token: 'action' },
@@ -27,14 +34,20 @@ const useStyles = makeStyles(({ color }) => ({
 }));
 
 /** Round to touch (DESIGN.md §1): every control is a pill, labelled with a word, never an icon and a label. */
-export function Pill({ label, kind = 'outline', size = 'm', disabled, accessibilityState, ...rest }: PillProps) {
+export function Pill({ label, kind = 'outline', size = 'm', rolling = false, disabled, accessibilityState, ...rest }: PillProps) {
   const styles = useStyles();
   const { color } = useTheme();
   const { height, paddingX, token } = SIZES[size];
   const slop = (SPACE.touch - height) / 2;
   const labelColor = { filled: color.wall, outline: color.ink, accent: color.onAccent }[kind];
+  const write = (text: string) => (
+    <ActionText token={token} style={{ color: labelColor }}>
+      {text}
+    </ActionText>
+  );
   return (
-    <Pressable
+    <AnimatedPressable
+      layout={rolling ? calmLayout() : undefined}
       accessibilityRole="button"
       android_ripple={{ color: color.ripple }}
       disabled={disabled}
@@ -43,9 +56,7 @@ export function Pill({ label, kind = 'outline', size = 'm', disabled, accessibil
       {...rest}
       accessibilityState={{ ...accessibilityState, disabled: Boolean(disabled) }}
     >
-      <ActionText token={token} style={{ color: labelColor }}>
-        {label}
-      </ActionText>
-    </Pressable>
+      {rolling ? <RollingText text={label}>{write}</RollingText> : write(label)}
+    </AnimatedPressable>
   );
 }

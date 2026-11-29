@@ -19,10 +19,13 @@ import { useLiveQuery } from '@/home/useLiveQuery';
 import { useRefresh } from '@/home/useRefresh';
 import { useKeyboardRoom } from '@/home/useKeyboardRoom';
 import { useToday } from '@/home/useToday';
+import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
 import { useAuth } from '@/auth/useAuth';
 import { useTheme } from '@/theme/theme';
 import { SPACE } from '@/theme/tokens';
+
+const writeGreeting = (part: string) => <NameText token="display">{part}</NameText>;
 
 /** Offsets only matter when a flight comes back, so a few reports a frame is plenty. */
 const SCROLL_THROTTLE_MS = 32;
@@ -66,7 +69,9 @@ export default function Home() {
       <View onLayout={onFeatureWallLayout} style={[styles.featureWall, { paddingTop: insets.top + SPACE.screenTop }]}>
         <View testID="home-greeting" accessible accessibilityRole="header">
           <NoteText>{dayLine(today)}</NoteText>
-          <NameText token="display" style={styles.greeting}>{greetingFor(today)}</NameText>
+          <View style={styles.greeting}>
+            <RollingText text={greetingFor(today)}>{writeGreeting}</RollingText>
+          </View>
         </View>
         <SyncProblem />
         {home.wall === 'hanging' ? <RecentStrip recent={home.recent} inboxCount={home.inboxCount} /> : null}
