@@ -170,6 +170,11 @@ Rediscover's develop. No collection tint (DESIGN.md §3). Dev tools (`src/dev/`)
 `EXPO_PUBLIC_HANG_DEV_TOOLS=1` (`e2e/run.sh` sets it): `hang://dev/rediscover` backdates the newest ready item on the
 device so Rediscover has a pick.
 
+Bar shades (`src/barShades/`, #99): Home, Inbox and collections lay `BarShades` over their scroll. Pure `edgeShades`
+says from the scroll offset whether the top shade shows (past the title room, or past a collection's band) and which wall
+colour each edge sits on; `useEdgeShades` re-renders only when that changes. A collection's status-bar icons follow the
+same crossing (`bandStatusBar`). `Shade` and `useQuickFade` live in `src/theme/`, shared with the feed.
+
 Room colours (`src/rooms/`, #85): after every sync `roomColourSync` (wired in `appSession.ts` beside thumbnails)
 runs pure `roomHue` (votes = newest 12 palettes, `vibrant ?? dominant`) → `roomColours` (rich per scheme, three print
 colours, a grey fallback, each through `readableFill` for 4.5:1) and stores the result in the local-only

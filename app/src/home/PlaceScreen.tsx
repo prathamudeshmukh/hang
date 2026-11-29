@@ -1,9 +1,11 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, type ReactElement } from 'react';
+import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { RefreshControl, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BarShades } from '@/barShades/BarShades';
+import { useEdgeShades } from '@/barShades/useEdgeShades';
 import { Card } from '@/grid/Card';
 import type { CardModel } from '@/grid/cardModel';
 import { columnsFor } from '@/grid/columns';
@@ -25,7 +27,7 @@ import { readPlace, type Place, type PlaceList } from './homeLists';
 import { SyncProblem } from './SyncProblem';
 import { useLiveQuery } from './useLiveQuery';
 import { useRefresh } from './useRefresh';
-import { useBandStatusBar } from './useBandStatusBar';
+import { bandStatusBar } from './bandStatusBar';
 
 const NO_CARDS: readonly CardModel[] = [];
 const placeKey = (place: Place) => (place.kind === 'inbox' ? 'inbox' : `collection:${place.id}`);
@@ -127,19 +129,36 @@ function Wall({ scope, cards, header, painted, onScroll }: WallProps) {
   );
 }
 
+/**
+ * The bar shades of a place (#99). With a painted band, the top shade waits until the band has left the status bar,
+ * which is also when the status bar's icons go back to the theme's (#85); until the band is measured, it waits.
+ */
+function usePlaceEdges(painted: boolean) {
+  const { top } = useSafeAreaInsets();
+  const [bandEnd, setBandEnd] = useState<number | null>(null);
+  const onBandLayout = useCallback((event: LayoutChangeEvent) => setBandEnd(event.nativeEvent.layout.y + event.nativeEvent.layout.height), []);
+  const clearUntil = painted ? (bandEnd ?? Number.POSITIVE_INFINITY) - top : SPACE.screenTop;
+  const edges = useEdgeShades({ clearUntil, deepEnd: 0 });
+  return { edges, onBandLayout };
+}
+
 /** The Inbox or one collection as a masonry wall, newest first unless filtered or shuffled (DESIGN.md §8, #42). */
 export function PlaceScreen({ place }: { readonly place: Place }) {
   const list = useLiveQuery(() => readPlace(appListSources, place, new Date()), placeKey(place));
   const controls = usePlaceView(list?.cards ?? NO_CARDS);
   const scope = placeKey(place);
+  const styles = useGridStyles();
   const { scheme } = useTheme();
-  const { top } = useSafeAreaInsets();
-  const statusBar = useBandStatusBar(list?.room?.[scheme].fill.ink ?? null, top);
-  const header = <PlaceHeader place={place} list={list} controls={controls} onBandLayout={statusBar.onBandLayout} />;
+  const ink = list?.room?.[scheme].fill.ink ?? null;
+  const { edges, onBandLayout } = usePlaceEdges(ink !== null);
+  const header = <PlaceHeader place={place} list={list} controls={controls} onBandLayout={onBandLayout} />;
   return (
     <HeroScope scope={scope}>
-      <StatusBar style={statusBar.style} />
-      <Wall scope={scope} cards={controls.view.cards} header={header} painted={Boolean(list?.room)} onScroll={statusBar.onScroll} />
+      <StatusBar style={bandStatusBar({ ink, underBand: !edges.shades.top.shown })} />
+      <View style={styles.wall} onLayout={edges.onLayout}>
+        <Wall scope={scope} cards={controls.view.cards} header={header} painted={ink !== null} onScroll={edges.onScroll} />
+        <BarShades shades={edges.shades} />
+      </View>
     </HeroScope>
   );
 }

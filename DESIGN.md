@@ -300,6 +300,16 @@ While something is unsorted, *Recently saved* carries the vermilion dot and, at 
 Nothing unsorted, no pill. At large font sizes the row wraps and the pill drops under the name. Rejected: a *see all*
 print at the end of the strip (found only by scrolling, and square means content).
 
+### Shades at the system bars (#99)
+
+Home, the Inbox and collections scroll pictures under the status bar and the navigation bar, so each bar gets a
+wall-coloured shade: 85% of the wall across the bar itself, then a fade to clear over the 24dp beyond it. The bottom
+one is always there; under the gesture handle it is only a faint wash. The top one arrives (quick fade) only once
+something scrolls under the status bar, never over a screen's title or a collection's painted band, so nothing changes
+at rest. Each takes the colour of the wall it sits on (`wallDeep` over Home's feature wall). Rejected: Android's own
+contrast band (a flat grey, not the wall), shading only for 3-button navigation (Expo can't tell the mode; a height
+cutoff is a guess, a native check is too much), and a shade that follows the scroll frame by frame.
+
 ### Rooms on Home (#106)
 
 Under *Collections · ten*, rooms hang as a two-column wall of square tiles (12dp between columns, 16dp between

@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { RefreshControl, ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountLine } from '@/auth/AccountLine';
+import { BarShades } from '@/barShades/BarShades';
+import { useEdgeShades } from '@/barShades/useEdgeShades';
 import { PageScroller, useScroller } from '@/hero/useOrigins';
 import { appListSources } from '@/home/appListSources';
 import { RoomGrid } from '@/home/RoomGrid';
@@ -39,18 +41,29 @@ export default function Home() {
   const { attach: attachPage, onScroll: onPageScroll, step: pageStep } = useScroller('y');
   const [naming, setNaming] = useState(false);
   const { ref: pageRef, bottomPadding } = useKeyboardRoom(attachPage, naming);
+  const [featureWallEnd, setFeatureWallEnd] = useState(0);
+  const { shades, onScroll: onEdgesScroll, onLayout: onScreenLayout } = useEdgeShades({ clearUntil: SPACE.screenTop, deepEnd: featureWallEnd });
+  const onScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      onPageScroll(event);
+      onEdgesScroll(event);
+    },
+    [onPageScroll, onEdgesScroll],
+  );
+  const onFeatureWallLayout = useCallback((event: LayoutChangeEvent) => setFeatureWallEnd(event.nativeEvent.layout.y + event.nativeEvent.layout.height), []);
 
   return (
     <PageScroller.Provider value={pageStep}>
+    <View style={styles.wall} onLayout={onScreenLayout}>
     <ScrollView
       ref={pageRef}
-      onScroll={onPageScroll}
+      onScroll={onScroll}
       scrollEventThrottle={SCROLL_THROTTLE_MS}
       style={styles.wall}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + SPACE.screenBottom + bottomPadding }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[color.ink]} progressBackgroundColor={color.raised} />}
     >
-      <View style={[styles.featureWall, { paddingTop: insets.top + SPACE.screenTop }]}>
+      <View onLayout={onFeatureWallLayout} style={[styles.featureWall, { paddingTop: insets.top + SPACE.screenTop }]}>
         <View testID="home-greeting" accessible accessibilityRole="header">
           <NoteText>{dayLine(today)}</NoteText>
           <NameText token="display" style={styles.greeting}>{greetingFor(today)}</NameText>
@@ -67,6 +80,8 @@ export default function Home() {
       <RoomGrid collections={home.collections} onNaming={setNaming} />
       <AccountLine />
     </ScrollView>
+    <BarShades shades={shades} />
+    </View>
     </PageScroller.Provider>
   );
 }

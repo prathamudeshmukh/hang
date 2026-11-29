@@ -6,10 +6,11 @@ import { NameText, NoteText } from '@/theme/Text';
 import type { FeedPageViewProps } from '../FeedPageView';
 import type { ImageMedia } from '../feedPage';
 import { PAGE_ACTIONS, stepOf } from '../pageA11y';
-import { Shade } from '../Shade';
+import { Shade } from '@/theme/Shade';
+import { useQuickFade } from '@/theme/useQuickFade';
 import { useFeedTextFade, useHiddenUnderFlyer } from '../useFeedHero';
 import { useImagePageStyles } from './imagePageStyles';
-import { useChromeFade, useImageChrome } from './useImageChrome';
+import { useImageChrome } from './useImageChrome';
 import { ZoomableImage } from './ZoomableImage';
 
 const TITLE_LINES = 2;
@@ -22,7 +23,7 @@ export function ImagePageView({ page, image, height, bottomInset, onOpen, onMove
   const underFlyer = useHiddenUnderFlyer(id);
   const { hidden, zoomable, onTap, onZoomChange } = useImageChrome(id);
   const textFade = useFeedTextFade();
-  const chromeFade = useChromeFade(hidden);
+  const chromeFade = useQuickFade(hidden);
   const picture = { id, thumb: image.media.uri, original: image.original, ratio: image.media.naturalRatio };
   // The gestures are rebuilt when the page size changes, so keep it stable between renders.
   const pageSize = useMemo(() => ({ width, height }), [width, height]);

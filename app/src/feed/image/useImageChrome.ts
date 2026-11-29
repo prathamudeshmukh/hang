@@ -1,18 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
-import { MOTION } from '@/theme/tokens';
 import { chromeHiddenOn } from './imageChrome';
 import { useImageViewer, useViewerState } from './imageViewerContext';
 import type { ZoomableHandle } from './ZoomableImage';
-
-/** Chrome fades out and in; with reduce motion it just goes (DESIGN.md §7). */
-export function useChromeFade(hidden: boolean) {
-  const reduceMotion = useReducedMotion();
-  return useAnimatedStyle(() => {
-    const opacity = hidden ? 0 : 1;
-    return { opacity: reduceMotion ? opacity : withTiming(opacity, { duration: MOTION.quickMs }) };
-  });
-}
 
 /**
  * An image page's side of the feed's viewer (#60): its taps and zoom drive the shared chrome, and while

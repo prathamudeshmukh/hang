@@ -21,7 +21,7 @@ import { feedBottomInset } from './feedLayout';
 import { useFeedStyles } from './feedStyles';
 import { createImageViewer } from './image/imageChrome';
 import { ImageViewerProvider, useImageViewer, useViewerState } from './image/imageViewerContext';
-import { useChromeFade } from './image/useImageChrome';
+import { useQuickFade } from '@/theme/useQuickFade';
 import { MoveSheet } from './MoveSheet';
 import { TopShade } from './TopShade';
 import type { CardModel } from '@/grid/cardModel';
@@ -67,7 +67,7 @@ function Counter({ text, hidden }: { readonly text: string | null; readonly hidd
   const styles = useFeedStyles();
   const insets = useSafeAreaInsets();
   const textFade = useFeedTextFade();
-  const chromeFade = useChromeFade(hidden);
+  const chromeFade = useQuickFade(hidden);
   if (text === null) return null;
   return (
     <Animated.View style={[styles.counter, { top: insets.top + SPACE.tight }, textFade, chromeFade]} pointerEvents="none">
