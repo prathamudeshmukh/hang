@@ -4,7 +4,7 @@
 # an imageless link is a wall label (#58), which puts the note one level down.
 appId: com.prathamesh.hang
 ---
-# Home's "Recently saved" label opens the Inbox; it's there once the share has left an item unsorted.
+# Home's Inbox pill opens the Inbox; it's there once the share has left an item unsorted.
 - extendedWaitUntil:
     visible:
       id: inbox

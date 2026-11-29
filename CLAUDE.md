@@ -133,7 +133,7 @@ even an empty one (a `sync_state` cursor only appears when rows arrive); a faile
 `empty` is the how-to (`src/home/howto/`): geometry as plain shapes in `howtoShapes.ts`, drawn by `HowToArt` in the
 `SKETCH` tokens, copy in `howtoCopy.ts`. Hang's mark is drawn there as its tiles (`markBounds`): `react-native-svg` ignores `x`/`y` on a
 nested `<Svg>` and stops drawing after it. E2E waits on `testID="home-greeting"` (not `home`: Maestro also matches `android:id/home`); `inbox`
-is the "Recently saved" label, present only while something is unsorted.
+is the *Inbox · twelve* pill beside "Recently saved" (#97, copy in `inboxPill`), present only while something is unsorted.
 
 Feed (`src/feed/`, #31): grid cards, strip prints and Rediscover call `openFeed(ids, start)` (`appFeed.ts`); the ids go
 through an in-memory `feedSession` (latest only; a restored route falls back to its start item), not the URL. `readFeed`

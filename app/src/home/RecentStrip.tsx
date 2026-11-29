@@ -1,38 +1,38 @@
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useFeedOpener } from '@/feed/useFeedOpener';
 import { HeroScope } from '@/hero/HeroFace';
 import { HOME_SCOPE } from '@/hero/origins';
 import { useScroller, useScrollersOrigin } from '@/hero/useOrigins';
-import { Pressable, ScrollView, View } from 'react-native';
-import { NameText, NoteText } from '@/theme/Text';
-import { useTheme } from '@/theme/theme';
-import { countInWords } from './homeCopy';
+import { ScrollView, View } from 'react-native';
+import { Pill } from '@/theme/Pill';
+import { NameText } from '@/theme/Text';
+import { inboxPill } from './homeCopy';
 import type { RecentPrint } from './homeLists';
 import { useHomeStyles } from './homeStyles';
 import { StripPrint } from './StripPrint';
 
 const SCROLL_THROTTLE_MS = 32;
 
-function Label() {
-  return <NameText token="titleS">Recently saved</NameText>;
+/** The section's name, with the unsorted dot while the Inbox holds something. A heading, not a control (#97). */
+function Label({ unsorted }: { readonly unsorted: boolean }) {
+  const styles = useHomeStyles();
+  return (
+    <View style={styles.sectionName} accessible accessibilityRole="header">
+      <NameText token="titleS">Recently saved</NameText>
+      {unsorted ? <View style={styles.inboxDot} /> : null}
+    </View>
+  );
 }
 
-/** The whole label row opens the Inbox; it exists only while something is unsorted (#30). */
-function InboxLabel({ inboxCount }: { readonly inboxCount: number }) {
-  const styles = useHomeStyles();
-  const { color } = useTheme();
-  const unsorted = `${countInWords(inboxCount)} unsorted`;
-  return (
-    <Link href="/inbox" asChild>
-      <Pressable testID="inbox" accessibilityRole="link" accessibilityLabel={`Recently saved, ${unsorted}. Open the Inbox`} android_ripple={{ color: color.ripple }} style={styles.sectionLabel}>
-        <View style={styles.sectionName}>
-          <Label />
-          <View style={styles.inboxDot} />
-        </View>
-        <NoteText>{unsorted}</NoteText>
-      </Pressable>
-    </Link>
-  );
+const openInbox = () => router.push('/inbox');
+
+/**
+ * The only way into the Inbox, shaped like a control (DESIGN.md §1); there only while something is unsorted (#30, #97).
+ * Not a `Link asChild`: its injected `style` would replace the pill's own and leave bare text.
+ */
+function InboxPill({ inboxCount }: { readonly inboxCount: number }) {
+  const { label, accessibilityLabel } = inboxPill(inboxCount);
+  return <Pill testID="inbox" label={label} size="s" accessibilityRole="link" accessibilityLabel={accessibilityLabel} onPress={openInbox} />;
 }
 
 export function RecentStrip({ recent, inboxCount }: { readonly recent: readonly RecentPrint[]; readonly inboxCount: number }) {
@@ -43,13 +43,10 @@ export function RecentStrip({ recent, inboxCount }: { readonly recent: readonly 
   useScrollersOrigin(HOME_SCOPE.strip, ids, stripStep);
   return (
     <>
-      {inboxCount > 0 ? (
-        <InboxLabel inboxCount={inboxCount} />
-      ) : (
-        <View style={styles.sectionLabel}>
-          <Label />
-        </View>
-      )}
+      <View style={styles.sectionLabel}>
+        <Label unsorted={inboxCount > 0} />
+        {inboxCount > 0 ? <InboxPill inboxCount={inboxCount} /> : null}
+      </View>
       <HeroScope scope={HOME_SCOPE.strip}>
         <ScrollView ref={attachStrip} onScroll={onStripScroll} scrollEventThrottle={SCROLL_THROTTLE_MS} horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripContent}>
           {recent.map((print) => <StripPrint key={print.card.id} print={print} onOpen={openFeed} />)}

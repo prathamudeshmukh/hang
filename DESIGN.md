@@ -293,6 +293,13 @@ Mocked and turned down: serif titles and a "first page" for articles; a film-bla
 the play disc on videos; a hanging quote mark for posts (breaks the ruled post); a bare print or source-only note for
 images; the host as a nameplate for links (every link from one site still looks the same).
 
+### The way into the Inbox (#97)
+
+While something is unsorted, *Recently saved* carries the vermilion dot and, at the row's right, an outline `s` pill
+*Inbox · twelve* (words up to twelve, digits after). Only the pill opens the Inbox; the name is a plain heading.
+Nothing unsorted, no pill. At large font sizes the row wraps and the pill drops under the name. Rejected: a *see all*
+print at the end of the strip (found only by scrolling, and square means content).
+
 ### Rooms on Home (#106)
 
 Under *Collections · ten*, rooms hang as a two-column wall of square tiles (12dp between columns, 16dp between

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { countInWords, dayKey, dayLine, greetingFor, savedMonthNote } from './homeCopy.ts';
+import { countInWords, dayKey, dayLine, greetingFor, inboxPill, savedMonthNote } from './homeCopy.ts';
 
 const at = (hour: number, minute = 0) => new Date(2026, 10, 8, hour, minute);
 
@@ -56,5 +56,19 @@ describe('countInWords', () => {
 
   it('uses digits above twelve', () => {
     assert.equal(countInWords(13), '13');
+  });
+});
+
+describe('inboxPill', () => {
+  it('names the Inbox and counts in words up to twelve', () => {
+    assert.equal(inboxPill(12).label, 'Inbox · twelve');
+  });
+
+  it('counts in digits above twelve', () => {
+    assert.equal(inboxPill(37).label, 'Inbox · 37');
+  });
+
+  it('tells TalkBack where it goes and what waits there', () => {
+    assert.equal(inboxPill(1).accessibilityLabel, 'Open the Inbox, one unsorted');
   });
 });

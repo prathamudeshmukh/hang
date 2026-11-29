@@ -39,3 +39,9 @@ export function savedMonthNote(createdAt: string, today: Date): string | null {
 export function countInWords(count: number): string {
   return COUNT_WORDS[count] ?? String(count);
 }
+
+/** The way into the Inbox on Home (#97): the pill names where it goes; TalkBack also hears what waits there. */
+export function inboxPill(unsorted: number): { readonly label: string; readonly accessibilityLabel: string } {
+  const count = countInWords(unsorted);
+  return { label: `Inbox · ${count}`, accessibilityLabel: `Open the Inbox, ${count} unsorted` };
+}

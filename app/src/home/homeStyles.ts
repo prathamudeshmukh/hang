@@ -25,13 +25,15 @@ export const useHomeStyles = makeStyles(({ color }) => ({
   /** Today on a shade deeper wall (#79), bleeding to the screen edges and up behind the status bar. */
   featureWall: { backgroundColor: color.wallDeep, marginHorizontal: -SPACE.margin, paddingHorizontal: SPACE.margin, paddingBottom: SECTION_GAP },
   greeting: { marginTop: SPACE.caption },
-  /** One style object: expo-router's `Link asChild` rejects style arrays. */
+  /** At large font sizes the Inbox pill wraps under the name rather than cutting it (#97). */
   sectionLabel: {
     marginTop: SECTION_GAP,
     minHeight: SPACE.touch,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    rowGap: SPACE.caption,
   },
   sectionName: { flexDirection: 'row', alignItems: 'center', gap: SPACE.caption },
   inboxDot: { width: HOME_SIZE.inboxDot, height: HOME_SIZE.inboxDot, borderRadius: HOME_SIZE.inboxDot / 2, backgroundColor: color.accent },
