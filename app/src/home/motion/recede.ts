@@ -1,6 +1,6 @@
 import { MOTION } from '../../theme/tokens.ts';
 
-const { greetingSpeed, fadeDp, shrinkTo, dateFadeDp } = MOTION.recede;
+const { greetingSpeed, fadeDp, shrinkTo, dateFadeDp, drift } = MOTION.recede;
 
 export interface GreetingLook {
   readonly translateY: number;
@@ -28,4 +28,30 @@ export function greetingRecede(offset: number): GreetingLook {
 export function dateRecede(offset: number): number {
   'worklet';
   return 1 - progress(offset, dateFadeDp);
+}
+
+export interface TilePlace {
+  /** Where the tile's mosaic starts on Home's page, and its side. */
+  readonly top: number;
+  readonly size: number;
+  /** Home's scroll offset and the screen's height. */
+  readonly offset: number;
+  readonly viewport: number;
+}
+
+/** Where a room's tile hangs on screen (#115): -1 with its middle at the top edge, 0 in the middle, 1 at the bottom. */
+export function tileDrift({ top, size, offset, viewport }: TilePlace): number {
+  'worklet';
+  const half = viewport / 2;
+  const fromMiddle = top + size / 2 - offset - half;
+  return Math.min(1, Math.max(-1, fromMiddle / half));
+}
+
+/**
+ * How far a tile's picture sits from the middle of its cell: up low on the screen, down high up, so as the page
+ * scrolls the picture trails its frame like a print behind glass (#115). The picture is cut taller to cover it.
+ */
+export function pictureShift(tileAt: number, cellHeight: number): number {
+  'worklet';
+  return -tileAt * drift * cellHeight;
 }

@@ -8,6 +8,7 @@ import { SPACE } from '@/theme/tokens';
 import { countInWords } from './homeCopy';
 import type { CollectionRow } from './homeLists';
 import { useHomeStyles } from './homeStyles';
+import { HungTile, useGridTop } from './motion/TileDepth';
 import { NewRoomTile } from './NewRoomTile';
 import { RoomTile } from './RoomTile';
 import { TILE_COLUMN_GAP, TILES_PER_ROW, useRoomTileStyles } from './roomTileStyles';
@@ -34,19 +35,20 @@ export function RoomGrid({ collections, onNaming }: RoomGridProps) {
   const homeStyles = useHomeStyles();
   const styles = useRoomTileStyles();
   const width = useTileWidth();
+  const { gridTop, onLayout: onGridLayout } = useGridTop();
   return (
     <>
       <Arrive part="room" style={homeStyles.sectionLabel}>
         <NameText token="titleS">Collections</NameText>
         {collections.length > 0 ? <RollingText text={countInWords(collections.length)}>{writeNote}</RollingText> : null}
       </Arrive>
-      <View style={styles.grid}>
+      <View style={styles.grid} onLayout={onGridLayout}>
         {collections.map((collection, place) => (
-          <Animated.View key={collection.id} layout={calmLayout()}>
+          <HungTile key={collection.id} gridTop={gridTop} size={width}>
             <Arrive part="room" order={place + 1}>
               <RoomTile collection={collection} width={width} place={place} />
             </Arrive>
-          </Animated.View>
+          </HungTile>
         ))}
         <Animated.View key="new" layout={calmLayout()}>
           <Arrive part="room" order={collections.length + 1}>

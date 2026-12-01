@@ -71,24 +71,24 @@ function Rehang({ move: { from, to, afterMs }, colours, size }: RehangProps) {
   const arrivingLook = useAnimatedStyle(() => ({ opacity: arriving.get(), transform: [{ scale: lerp(NEWEST_FROM_SCALE, 1, arriving.get()) }] }));
   return (
     <View style={[styles.tile, { width: size, height: size, backgroundColor: color.wall }]}>
-      <Animated.View style={[styles.cell, frameStyle(bottom), leavingLook]}><Cell cell={from[2]} colours={colours} /></Animated.View>
-      <Travelling from={top} to={bottom} progress={travel}><Cell cell={from[1]} colours={colours} /></Travelling>
+      <Animated.View style={[styles.cell, frameStyle(bottom), leavingLook]}><Cell cell={from[2]} colours={colours} height={bottom.height} /></Animated.View>
+      <Travelling from={top} to={bottom} progress={travel}><Cell cell={from[1]} colours={colours} height={bottom.height} /></Travelling>
       {/* What the bottom cell hangs next (a shade keeps to its cell, so it can differ) shows as the corner arrives. */}
-      <Animated.View style={[styles.cell, frameStyle(bottom), arrivedLook]}><Cell cell={to[2]} colours={colours} /></Animated.View>
-      <Travelling from={big} to={top} progress={travel}><Cell cell={from[0]} colours={colours} /></Travelling>
-      <Animated.View style={[styles.cell, frameStyle(big), arrivingLook]}><Cell cell={to[0]} colours={colours} /></Animated.View>
+      <Animated.View style={[styles.cell, frameStyle(bottom), arrivedLook]}><Cell cell={to[2]} colours={colours} height={bottom.height} /></Animated.View>
+      <Travelling from={big} to={top} progress={travel}><Cell cell={from[0]} colours={colours} height={top.height} /></Travelling>
+      <Animated.View style={[styles.cell, frameStyle(big), arrivingLook]}><Cell cell={to[0]} colours={colours} height={big.height} /></Animated.View>
     </View>
   );
 }
 
 /** Anything else that changed on the tile: the new tile under the old, which fades away. */
-function CrossFade({ move, colours, durationMs }: { readonly move: TileMove; readonly colours: RoomColours | null; readonly durationMs: number }) {
+function CrossFade({ move, colours, size, durationMs }: RehangProps & { readonly durationMs: number }) {
   const shown = useRun(0, { durationMs, delayMs: move.afterMs });
   const look = useAnimatedStyle(() => ({ opacity: shown.get() }));
   return (
     <View>
-      <RoomMosaicView mosaic={move.to} colours={colours} />
-      <Animated.View style={[StyleSheet.absoluteFill, look]}><RoomMosaicView mosaic={move.from} colours={colours} /></Animated.View>
+      <RoomMosaicView mosaic={move.to} colours={colours} size={size} />
+      <Animated.View style={[StyleSheet.absoluteFill, look]}><RoomMosaicView mosaic={move.from} colours={colours} size={size} /></Animated.View>
     </View>
   );
 }
@@ -96,9 +96,9 @@ function CrossFade({ move, colours, durationMs }: { readonly move: TileMove; rea
 /** A room's tile changing while someone looks at it (#114). Reduce motion: every change is a 120ms cross-fade. */
 export function RehangingMosaic({ move, colours, size }: RehangProps) {
   const reduceMotion = useReducedMotion();
-  if (reduceMotion) return <CrossFade move={{ ...move, afterMs: 0 }} colours={colours} durationMs={REDUCED_MS} />;
+  if (reduceMotion) return <CrossFade move={{ ...move, afterMs: 0 }} colours={colours} size={size} durationMs={REDUCED_MS} />;
   if (move.change === 'rehang') return <Rehang move={move} colours={colours} size={size} />;
-  return <CrossFade move={move} colours={colours} durationMs={move.change === 'fillIn' ? MOTION.fillInMs : MOTION.baseMs} />;
+  return <CrossFade move={move} colours={colours} size={size} durationMs={move.change === 'fillIn' ? MOTION.fillInMs : MOTION.baseMs} />;
 }
 
 const frameStyle = ({ x, y, width, height }: Frame) => ({ left: x, top: y, width, height });
