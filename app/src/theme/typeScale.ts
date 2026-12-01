@@ -26,6 +26,8 @@ interface ScaleEntry {
 }
 
 export const TYPE_SCALE = {
+  /** Home's greeting and a collection's or the Inbox's title: room to fall back as the page scrolls (#115). */
+  displayL: { voice: 'name', font: FONT_FILE.displayBook, size: 56, leading: 1.0, tracking: -0.03 },
   display: { voice: 'name', font: FONT_FILE.displayBook, size: 40, leading: 1.0, tracking: -0.03 },
   titleL: { voice: 'name', font: FONT_FILE.displayBook, size: 30, leading: 1.05, tracking: -0.02 },
   title: { voice: 'name', font: FONT_FILE.displayRegular, size: 26, leading: 1.1, tracking: -0.02 },

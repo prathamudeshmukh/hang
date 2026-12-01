@@ -3,7 +3,7 @@ import { useTheme } from './theme';
 import type { Palette } from './tokens';
 import { postFitStyle, textStyle, type PostFitStep, type TypeToken } from './typeScale';
 
-type NameToken = 'display' | 'titleL' | 'title' | 'titleS' | 'bodyRead' | 'post' | 'byline' | 'imprint';
+type NameToken = 'displayL' | 'display' | 'titleL' | 'title' | 'titleS' | 'bodyRead' | 'post' | 'byline' | 'imprint';
 type ActionToken = 'action' | 'actionS' | 'card';
 type InkColor = keyof Pick<Palette, 'ink' | 'ink2' | 'ink3' | 'accent' | 'screenInk'>;
 

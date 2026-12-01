@@ -28,6 +28,8 @@ import { SyncProblem } from './SyncProblem';
 import { useLiveQuery } from './useLiveQuery';
 import { useRefresh } from './useRefresh';
 import { bandStatusBar } from './bandStatusBar';
+import { DepthScroller, ListDepth } from './motion/pageDepth';
+import { RecedingTitle } from './motion/Receding';
 
 const NO_CARDS: readonly CardModel[] = [];
 const placeKey = (place: Place) => (place.kind === 'inbox' ? 'inbox' : `collection:${place.id}`);
@@ -45,10 +47,12 @@ function PlaceTitle({ place, list }: Pick<PlaceHeaderProps, 'place' | 'list'>) {
   const styles = useGridStyles();
   const reduceMotion = useReducedMotion();
   return (
-    <View style={styles.title}>
-      <NameText token="display">{list?.title ?? 'Gone'}</NameText>
-      <RoomUnderline entry={roomEntry({ place: place.kind, reduceMotion })} />
-    </View>
+    <RecedingTitle>
+      <View style={styles.title}>
+        <NameText token="displayL">{list?.title ?? 'Gone'}</NameText>
+        <RoomUnderline entry={roomEntry({ place: place.kind, reduceMotion })} />
+      </View>
+    </RecedingTitle>
   );
 }
 
@@ -119,6 +123,7 @@ function Wall({ scope, cards, header, painted, onScroll }: WallProps) {
         style={styles.wall}
         contentContainerStyle={{ ...styles.content, paddingTop: painted ? 0 : insets.top + SPACE.screenTop, paddingBottom: insets.bottom + SPACE.screenBottom }}
         onScroll={onScroll}
+        renderScrollComponent={DepthScroller}
         data={cards}
         keyExtractor={(card) => card.id}
         renderItem={({ item }) => <Card card={item} onOpen={openFeed} />}
@@ -156,7 +161,9 @@ export function PlaceScreen({ place }: { readonly place: Place }) {
     <HeroScope scope={scope}>
       <StatusBar style={bandStatusBar({ ink, underBand: !edges.shades.top.shown })} />
       <View style={styles.wall} onLayout={edges.onLayout}>
-        <Wall scope={scope} cards={controls.view.cards} header={header} painted={ink !== null} onScroll={edges.onScroll} />
+        <ListDepth>
+          <Wall scope={scope} cards={controls.view.cards} header={header} painted={ink !== null} onScroll={edges.onScroll} />
+        </ListDepth>
         <BarShades shades={edges.shades} />
       </View>
     </HeroScope>

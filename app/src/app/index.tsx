@@ -21,7 +21,7 @@ import { useRefresh } from '@/home/useRefresh';
 import { useKeyboardRoom } from '@/home/useKeyboardRoom';
 import { createScrollSignal, HomeScroll } from '@/home/motion/homeScroll';
 import { PageDepth, usePageDepth } from '@/home/motion/pageDepth';
-import { RecedingDate, RecedingGreeting } from '@/home/motion/Receding';
+import { RecedingDate, RecedingTitle } from '@/home/motion/Receding';
 import { useToday } from '@/home/useToday';
 import { Arrive, HomeArrival } from '@/motion/arrival/HomeArrival';
 import { RollingText } from '@/motion/RollingText';
@@ -30,7 +30,7 @@ import { useAuth } from '@/auth/useAuth';
 import { useTheme } from '@/theme/theme';
 import { SPACE } from '@/theme/tokens';
 
-const writeGreeting = (part: string) => <NameText token="display">{part}</NameText>;
+const writeGreeting = (part: string) => <NameText token="displayL">{part}</NameText>;
 
 /** Every frame: the greeting and the tile pictures follow the finger (#115); the JS listeners are cheap. */
 const SCROLL_THROTTLE_MS = 16;
@@ -87,11 +87,11 @@ export default function Home() {
               <NoteText>{dayLine(today)}</NoteText>
             </Arrive>
           </RecedingDate>
-          <RecedingGreeting>
+          <RecedingTitle>
             <Arrive part="greeting" style={styles.greeting}>
               <RollingText text={greetingFor(today)}>{writeGreeting}</RollingText>
             </Arrive>
-          </RecedingGreeting>
+          </RecedingTitle>
         </View>
         <SyncProblem />
         {home.wall === 'hanging' ? <RecentStrip recent={home.recent} inboxCount={home.inboxCount} /> : null}

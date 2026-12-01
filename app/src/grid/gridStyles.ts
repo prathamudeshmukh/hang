@@ -13,7 +13,8 @@ export const useGridStyles = makeStyles(({ color }) => ({
   header: { paddingHorizontal: SPACE.gutter / 2, paddingBottom: SPACE.rhythm * 2, gap: SPACE.tight },
   /** A collection's painted title (#85): out to the screen edges and up behind the status bar. */
   bandPlace: { marginHorizontal: -SPACE.margin, marginBottom: SPACE.rhythm },
-  band: { paddingHorizontal: SPACE.margin, paddingBottom: SPACE.rhythm * 2 },
+  /** Clips the title as it falls back (#115), so it sinks into the room's colour rather than over the cards. */
+  band: { paddingHorizontal: SPACE.margin, paddingBottom: SPACE.rhythm * 2, overflow: 'hidden' },
   /** As wide as the title, so its underline is too. */
   title: { alignSelf: 'flex-start', gap: SPACE.tight },
   cell: { paddingHorizontal: SPACE.gutter / 2, paddingBottom: SPACE.rhythm },

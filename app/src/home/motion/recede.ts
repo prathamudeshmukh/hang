@@ -1,8 +1,8 @@
 import { MOTION } from '../../theme/tokens.ts';
 
-const { greetingSpeed, fadeDp, shrinkTo, dateFadeDp, drift } = MOTION.recede;
+const { titleSpeed, fadeDp, shrinkTo, dateFadeDp, drift } = MOTION.recede;
 
-export interface GreetingLook {
+export interface TitleLook {
   readonly translateY: number;
   readonly opacity: number;
   readonly scale: number;
@@ -15,13 +15,27 @@ function progress(offset: number, span: number): number {
 }
 
 /**
- * The greeting falling back as Home scrolls (#115): it moves at `greetingSpeed` of the page (so it trails it by the
- * rest), fading and shrinking until it's gone, where it stays.
+ * A page's title falling back as it scrolls (#115): it moves at `titleSpeed` of the page (so it trails it by the
+ * rest), fading and shrinking until the page has scrolled `span`, where it stays.
  */
-export function greetingRecede(offset: number): GreetingLook {
+export function titleRecede(offset: number, span: number): TitleLook {
   'worklet';
-  const at = progress(offset, fadeDp);
-  return { translateY: at * fadeDp * (1 - greetingSpeed), opacity: 1 - at, scale: 1 - at * (1 - shrinkTo) };
+  const at = progress(offset, span);
+  return { translateY: at * span * (1 - titleSpeed), opacity: 1 - at, scale: 1 - at * (1 - shrinkTo) };
+}
+
+export interface TitleSize {
+  /** The title's laid-out height: its lines and anything under them shorter than a line (a margin, an underline). */
+  readonly height: number;
+  /** One line of it, at the font scale in use. */
+  readonly lineHeight: number;
+}
+
+/** How far the page scrolls while a title falls back: a line further for each line it wraps to (#115). */
+export function recedeSpan({ height, lineHeight }: TitleSize): number {
+  'worklet';
+  const lines = Math.max(1, Math.floor(height / lineHeight));
+  return fadeDp + (lines - 1) * lineHeight;
 }
 
 /** The date line scrolls with the page and fades first, so Today's header leaves as one (#115). */

@@ -1,27 +1,44 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { dateRecede, greetingRecede, pictureShift, tileDrift } from './recede.ts';
+import { dateRecede, pictureShift, recedeSpan, tileDrift, titleRecede } from './recede.ts';
 
-describe('greetingRecede', () => {
-  it('leaves the greeting as it is at the top of Home', () => {
-    assert.deepEqual(greetingRecede(0), { translateY: 0, opacity: 1, scale: 1 });
+describe('titleRecede', () => {
+  const span = 180;
+
+  it('leaves the title as it is at the top of the page', () => {
+    assert.deepEqual(titleRecede(0, span), { translateY: 0, opacity: 1, scale: 1 });
   });
 
   it('falls back at 0.65 of the page, half faded and half shrunk halfway', () => {
-    const { translateY, opacity, scale } = greetingRecede(70);
-    assert.equal(translateY, 70 * 0.35);
+    const { translateY, opacity, scale } = titleRecede(90, span);
+    assert.equal(translateY, 90 * 0.35);
     assert.equal(opacity, 0.5);
     assert.equal(scale, 0.97);
   });
 
-  it('is gone at 94% once Home has scrolled 140dp, and stays put past it', () => {
-    assert.deepEqual(greetingRecede(400), greetingRecede(140));
-    assert.deepEqual(greetingRecede(140), { translateY: 140 * 0.35, opacity: 0, scale: 0.94 });
+  it('is gone at 94% once the page has scrolled its span, and stays put past it', () => {
+    assert.deepEqual(titleRecede(600, span), titleRecede(span, span));
+    assert.deepEqual(titleRecede(span, span), { translateY: span * 0.35, opacity: 0, scale: 0.94 });
   });
 
   it('does not move while the page is pulled past its top', () => {
-    assert.deepEqual(greetingRecede(-30), greetingRecede(0));
+    assert.deepEqual(titleRecede(-30, span), titleRecede(0, span));
+  });
+});
+
+describe('recedeSpan', () => {
+  it('fades a one-line title over 180dp, counting its margin or underline as part of the line', () => {
+    assert.equal(recedeSpan({ height: 56 + 14, lineHeight: 56 }), 180);
+  });
+
+  it('stretches by each line a long title wraps to, so the second line has as long to go', () => {
+    assert.equal(recedeSpan({ height: 2 * 56 + 14, lineHeight: 56 }), 180 + 56);
+    assert.equal(recedeSpan({ height: 3 * 73 + 8, lineHeight: 73 }), 180 + 2 * 73);
+  });
+
+  it('uses the one-line span before the title has been measured', () => {
+    assert.equal(recedeSpan({ height: 0, lineHeight: 56 }), 180);
   });
 });
 
