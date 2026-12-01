@@ -156,6 +156,11 @@ export const MOTION = {
   fillInMs: 700,
   /** A print sinking under the finger (#114): in quickly, back over `quickMs`. */
   press: { scale: 0.97, inMs: 120 },
+  /**
+   * Home recedes as it scrolls (#115): the greeting falls back at `greetingSpeed` of the page, fading and shrinking
+   * to `shrinkTo` over `fadeDp`; the date fades over `dateFadeDp`; tile pictures shift up to `drift` of their cell.
+   */
+  recede: { greetingSpeed: 0.65, fadeDp: 140, shrinkTo: 0.94, dateFadeDp: 70, drift: 0.08 },
   /** Today's Rediscover print developing (DESIGN.md §7). */
   develop: { durationMs: 1600, blur: 8, brightness: 1.3 },
   /** Calm ease-out; no bounce or overshoot anywhere. */

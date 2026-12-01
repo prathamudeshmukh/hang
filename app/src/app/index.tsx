@@ -21,6 +21,7 @@ import { useRefresh } from '@/home/useRefresh';
 import { useKeyboardRoom } from '@/home/useKeyboardRoom';
 import { createScrollSignal, HomeScroll } from '@/home/motion/homeScroll';
 import { PageDepth, usePageDepth } from '@/home/motion/pageDepth';
+import { RecedingDate, RecedingGreeting } from '@/home/motion/Receding';
 import { useToday } from '@/home/useToday';
 import { Arrive, HomeArrival } from '@/motion/arrival/HomeArrival';
 import { RollingText } from '@/motion/RollingText';
@@ -81,12 +82,16 @@ export default function Home() {
     >
       <View onLayout={onFeatureWallLayout} style={[styles.featureWall, { paddingTop: insets.top + SPACE.screenTop }]}>
         <View testID="home-greeting" accessible accessibilityRole="header">
-          <Arrive part="date">
-            <NoteText>{dayLine(today)}</NoteText>
-          </Arrive>
-          <Arrive part="greeting" style={styles.greeting}>
-            <RollingText text={greetingFor(today)}>{writeGreeting}</RollingText>
-          </Arrive>
+          <RecedingDate>
+            <Arrive part="date">
+              <NoteText>{dayLine(today)}</NoteText>
+            </Arrive>
+          </RecedingDate>
+          <RecedingGreeting>
+            <Arrive part="greeting" style={styles.greeting}>
+              <RollingText text={greetingFor(today)}>{writeGreeting}</RollingText>
+            </Arrive>
+          </RecedingGreeting>
         </View>
         <SyncProblem />
         {home.wall === 'hanging' ? <RecentStrip recent={home.recent} inboxCount={home.inboxCount} /> : null}
