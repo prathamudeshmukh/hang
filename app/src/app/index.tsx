@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { RefreshControl, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountLine } from '@/auth/AccountLine';
 import { BarShades } from '@/barShades/BarShades';
@@ -19,6 +20,7 @@ import { useLiveQuery } from '@/home/useLiveQuery';
 import { useRefresh } from '@/home/useRefresh';
 import { useKeyboardRoom } from '@/home/useKeyboardRoom';
 import { createScrollSignal, HomeScroll } from '@/home/motion/homeScroll';
+import { PageDepth, usePageDepth } from '@/home/motion/pageDepth';
 import { useToday } from '@/home/useToday';
 import { Arrive, HomeArrival } from '@/motion/arrival/HomeArrival';
 import { RollingText } from '@/motion/RollingText';
@@ -29,8 +31,8 @@ import { SPACE } from '@/theme/tokens';
 
 const writeGreeting = (part: string) => <NameText token="display">{part}</NameText>;
 
-/** Offsets only matter when a flight comes back, so a few reports a frame is plenty. */
-const SCROLL_THROTTLE_MS = 32;
+/** Every frame: the greeting and the tile pictures follow the finger (#115); the JS listeners are cheap. */
+const SCROLL_THROTTLE_MS = 16;
 
 /** Home (SPEC #16, DESIGN.md sheet): Today on the feature wall (greeting → Recently saved, holding the Inbox → Rediscover; the how-to while it is empty, #75), then collections. */
 export default function Home() {
@@ -48,7 +50,8 @@ export default function Home() {
   const { refreshing, onRefresh } = useRefresh();
   const { attach: attachPage, onScroll: onPageScroll, step: pageStep } = useScroller('y');
   const [naming, setNaming] = useState(false);
-  const { ref: pageRef, bottomPadding } = useKeyboardRoom(attachPage, naming);
+  const { ref: keyboardRef, bottomPadding } = useKeyboardRoom(attachPage, naming);
+  const { ref: pageRef, offset: pageOffset } = usePageDepth(keyboardRef);
   const [scrollSignal] = useState(createScrollSignal);
   const [featureWallEnd, setFeatureWallEnd] = useState(0);
   const { shades, onScroll: onEdgesScroll, onLayout: onScreenLayout } = useEdgeShades({ clearUntil: SPACE.screenTop, deepEnd: featureWallEnd });
@@ -66,8 +69,9 @@ export default function Home() {
     <HomeArrival account={account}>
     <PageScroller.Provider value={pageStep}>
     <HomeScroll.Provider value={scrollSignal}>
+    <PageDepth.Provider value={pageOffset}>
     <View style={styles.wall} onLayout={onScreenLayout}>
-    <ScrollView
+    <Animated.ScrollView
       ref={pageRef}
       onScroll={onScroll}
       scrollEventThrottle={SCROLL_THROTTLE_MS}
@@ -99,9 +103,10 @@ export default function Home() {
       <Arrive part="room" order={home.collections.length + 2}>
         <AccountLine />
       </Arrive>
-    </ScrollView>
+    </Animated.ScrollView>
     <BarShades shades={shades} />
     </View>
+    </PageDepth.Provider>
     </HomeScroll.Provider>
     </PageScroller.Provider>
     </HomeArrival>
