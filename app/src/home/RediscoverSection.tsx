@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { CardMediaBox } from '@/grid/CardMediaBox';
 import { PrintPaper, useSwatch } from '@/grid/PrintPaper';
 import { Develop } from '@/rewards/Develop';
 import { rediscoverEntry } from '@/rewards/rediscoverEntry';
 import { NameText, NoteText } from '@/theme/Text';
+import { Arrive, useArrivalDelay } from '@/motion/arrival/HomeArrival';
+import { PrintPressable } from '@/motion/PrintPressable';
 import { useTheme } from '@/theme/theme';
 import { hero } from '@/hero/appHero';
 import { HeroFace, HeroScope } from '@/hero/HeroFace';
@@ -37,13 +39,15 @@ export function RediscoverSection({ pick, day }: { readonly pick: RediscoverPick
   const swatch = useSwatch(card);
   useStampOnFirstShow(pick, day);
   useScrollersOrigin(HOME_SCOPE.rediscover, [card.id], null);
+  const developAfterMs = useArrivalDelay('rediscover');
   return (
     <HeroScope scope={HOME_SCOPE.rediscover}>
-      <View style={styles.sectionLabel}>
+      <Arrive part="section" order={1} style={styles.sectionLabel}>
         <NameText token="titleS">Rediscover</NameText>
         {pick.savedNote ? <NoteText>{pick.savedNote}</NoteText> : null}
-      </View>
-      <Pressable
+      </Arrive>
+      <Arrive part="rediscover">
+      <PrintPressable
         testID={`rediscover:${card.url}`}
         accessibilityRole="link"
         accessibilityLabel={`Rediscover: ${card.accessibilityLabel}`}
@@ -52,7 +56,7 @@ export function RediscoverSection({ pick, day }: { readonly pick: RediscoverPick
         onPress={() => hero.open({ ids: [card.id], card, scope: HOME_SCOPE.rediscover })}
         style={styles.rediscover}
       >
-        <Develop entry={rediscoverEntry({ stampedWhenFirstShown, reduceMotion })}>
+        <Develop entry={rediscoverEntry({ stampedWhenFirstShown, reduceMotion })} startAfterMs={developAfterMs}>
           <HeroFace id={card.id} drawnOnLayout={!card.media?.uri} style={styles.rediscoverFrame}>
             {card.media ? (
               <CardMediaBox id={card.id} media={{ ...card.media, ratio: SQUARE }} swatch={swatch} />
@@ -65,7 +69,8 @@ export function RediscoverSection({ pick, day }: { readonly pick: RediscoverPick
           <NameText token="titleS" numberOfLines={TITLE_LINES}>{card.title ?? card.site}</NameText>
           <NoteText numberOfLines={1}>{card.note}</NoteText>
         </View>
-      </Pressable>
+      </PrintPressable>
+      </Arrive>
     </HeroScope>
   );
 }

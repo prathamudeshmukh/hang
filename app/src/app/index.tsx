@@ -18,11 +18,16 @@ import { SyncProblem } from '@/home/SyncProblem';
 import { useLiveQuery } from '@/home/useLiveQuery';
 import { useRefresh } from '@/home/useRefresh';
 import { useKeyboardRoom } from '@/home/useKeyboardRoom';
+import { createScrollSignal, HomeScroll } from '@/home/motion/homeScroll';
 import { useToday } from '@/home/useToday';
+import { Arrive, HomeArrival } from '@/motion/arrival/HomeArrival';
+import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
 import { useAuth } from '@/auth/useAuth';
 import { useTheme } from '@/theme/theme';
 import { SPACE } from '@/theme/tokens';
+
+const writeGreeting = (part: string) => <NameText token="display">{part}</NameText>;
 
 /** Offsets only matter when a flight comes back, so a few reports a frame is plenty. */
 const SCROLL_THROTTLE_MS = 32;
@@ -34,26 +39,33 @@ export default function Home() {
   const { color } = useTheme();
   const today = useToday();
   const day = dayKey(today);
-  const syncFailed = useAuth().lastSync.kind === 'error';
+  const { status, lastSync } = useAuth();
+  const syncFailed = lastSync.kind === 'error';
+  // Home is only mounted for someone signed in, or signing out (null: forgets the arrival, #114).
+  const account = status.kind === 'signedIn' ? status.user.id : null;
   // A fresh `now` on every read: cards waiting for an image stop after 2 minutes (#34); the day still follows `today`.
   const home = useLiveQuery(() => readHome(appListSources, { now: new Date(), syncFailed }), `home:${day}:${syncFailed}`);
   const { refreshing, onRefresh } = useRefresh();
   const { attach: attachPage, onScroll: onPageScroll, step: pageStep } = useScroller('y');
   const [naming, setNaming] = useState(false);
   const { ref: pageRef, bottomPadding } = useKeyboardRoom(attachPage, naming);
+  const [scrollSignal] = useState(createScrollSignal);
   const [featureWallEnd, setFeatureWallEnd] = useState(0);
   const { shades, onScroll: onEdgesScroll, onLayout: onScreenLayout } = useEdgeShades({ clearUntil: SPACE.screenTop, deepEnd: featureWallEnd });
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       onPageScroll(event);
       onEdgesScroll(event);
+      scrollSignal.emit();
     },
-    [onPageScroll, onEdgesScroll],
+    [onPageScroll, onEdgesScroll, scrollSignal],
   );
   const onFeatureWallLayout = useCallback((event: LayoutChangeEvent) => setFeatureWallEnd(event.nativeEvent.layout.y + event.nativeEvent.layout.height), []);
 
   return (
+    <HomeArrival account={account}>
     <PageScroller.Provider value={pageStep}>
+    <HomeScroll.Provider value={scrollSignal}>
     <View style={styles.wall} onLayout={onScreenLayout}>
     <ScrollView
       ref={pageRef}
@@ -65,23 +77,33 @@ export default function Home() {
     >
       <View onLayout={onFeatureWallLayout} style={[styles.featureWall, { paddingTop: insets.top + SPACE.screenTop }]}>
         <View testID="home-greeting" accessible accessibilityRole="header">
-          <NoteText>{dayLine(today)}</NoteText>
-          <NameText token="display" style={styles.greeting}>{greetingFor(today)}</NameText>
+          <Arrive part="date">
+            <NoteText>{dayLine(today)}</NoteText>
+          </Arrive>
+          <Arrive part="greeting" style={styles.greeting}>
+            <RollingText text={greetingFor(today)}>{writeGreeting}</RollingText>
+          </Arrive>
         </View>
         <SyncProblem />
         {home.wall === 'hanging' ? <RecentStrip recent={home.recent} inboxCount={home.inboxCount} /> : null}
         {/* Polite: a screen reader hears the wall change from waiting to the how-to (#75). */}
-        <View accessibilityLiveRegion="polite">
-          {home.wall === 'empty' ? <HowToWall /> : null}
-          {home.wall === 'waiting' ? <WaitingWall /> : null}
-        </View>
+        <Arrive part="print">
+          <View accessibilityLiveRegion="polite">
+            {home.wall === 'empty' ? <HowToWall /> : null}
+            {home.wall === 'waiting' ? <WaitingWall /> : null}
+          </View>
+        </Arrive>
         {home.rediscover ? <RediscoverSection key={`${home.rediscover.card.id}:${day}`} pick={home.rediscover} day={day} /> : null}
       </View>
       <RoomGrid collections={home.collections} onNaming={setNaming} />
-      <AccountLine />
+      <Arrive part="room" order={home.collections.length + 2}>
+        <AccountLine />
+      </Arrive>
     </ScrollView>
     <BarShades shades={shades} />
     </View>
+    </HomeScroll.Provider>
     </PageScroller.Provider>
+    </HomeArrival>
   );
 }

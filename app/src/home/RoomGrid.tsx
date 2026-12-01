@@ -1,4 +1,8 @@
 import { useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { Arrive } from '@/motion/arrival/HomeArrival';
+import { calmLayout } from '@/motion/calm';
+import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
 import { SPACE } from '@/theme/tokens';
 import { countInWords } from './homeCopy';
@@ -13,6 +17,8 @@ function useTileWidth(): number {
   const { width } = useWindowDimensions();
   return Math.floor((width - 2 * SPACE.margin - (TILES_PER_ROW - 1) * TILE_COLUMN_GAP) / TILES_PER_ROW);
 }
+
+const writeNote = (part: string) => <NoteText>{part}</NoteText>;
 
 type RoomGridProps = {
   readonly collections: readonly CollectionRow[];
@@ -30,13 +36,23 @@ export function RoomGrid({ collections, onNaming }: RoomGridProps) {
   const width = useTileWidth();
   return (
     <>
-      <View style={homeStyles.sectionLabel}>
+      <Arrive part="room" style={homeStyles.sectionLabel}>
         <NameText token="titleS">Collections</NameText>
-        {collections.length > 0 ? <NoteText>{countInWords(collections.length)}</NoteText> : null}
-      </View>
+        {collections.length > 0 ? <RollingText text={countInWords(collections.length)}>{writeNote}</RollingText> : null}
+      </Arrive>
       <View style={styles.grid}>
-        {collections.map((collection) => <RoomTile key={collection.id} collection={collection} width={width} />)}
-        <NewRoomTile key="new" width={width} onNaming={onNaming} />
+        {collections.map((collection, place) => (
+          <Animated.View key={collection.id} layout={calmLayout()}>
+            <Arrive part="room" order={place + 1}>
+              <RoomTile collection={collection} width={width} place={place} />
+            </Arrive>
+          </Animated.View>
+        ))}
+        <Animated.View key="new" layout={calmLayout()}>
+          <Arrive part="room" order={collections.length + 1}>
+            <NewRoomTile width={width} onNaming={onNaming} />
+          </Arrive>
+        </Animated.View>
       </View>
     </>
   );

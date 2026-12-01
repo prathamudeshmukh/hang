@@ -154,6 +154,8 @@ export const MOTION = {
   slowMs: 600,
   /** A thumbnail cross-fading over its dashed box (DESIGN.md §7 "fetching fills in"). */
   fillInMs: 700,
+  /** A print sinking under the finger (#114): in quickly, back over `quickMs`. */
+  press: { scale: 0.97, inMs: 120 },
   /** Today's Rediscover print developing (DESIGN.md §7). */
   develop: { durationMs: 1600, blur: 8, brightness: 1.3 },
   /** Calm ease-out; no bounce or overshoot anywhere. */

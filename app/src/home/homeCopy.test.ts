@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { countInWords, dayKey, dayLine, greetingFor, inboxPill, savedMonthNote } from './homeCopy.ts';
+import { countInWords, dayKey, dayLine, greetingFor, inboxPill, nextGreetingChange, savedMonthNote } from './homeCopy.ts';
 
 const at = (hour: number, minute = 0) => new Date(2026, 10, 8, hour, minute);
 
@@ -70,5 +70,23 @@ describe('inboxPill', () => {
 
   it('tells TalkBack where it goes and what waits there', () => {
     assert.equal(inboxPill(1).accessibilityLabel, 'Open the Inbox, one unsorted');
+  });
+});
+
+describe('nextGreetingChange', () => {
+  it('is noon in the morning, when it turns to afternoon', () => {
+    assert.deepEqual(nextGreetingChange(new Date(2026, 10, 29, 9, 30)), new Date(2026, 10, 29, 12, 0));
+  });
+
+  it('is six in the afternoon, when it turns to evening', () => {
+    assert.deepEqual(nextGreetingChange(new Date(2026, 10, 29, 12, 0)), new Date(2026, 10, 29, 18, 0));
+  });
+
+  it('is five the next morning in the evening', () => {
+    assert.deepEqual(nextGreetingChange(new Date(2026, 10, 29, 22, 15)), new Date(2026, 10, 30, 5, 0));
+  });
+
+  it('is five the same morning in the small hours', () => {
+    assert.deepEqual(nextGreetingChange(new Date(2026, 10, 30, 2, 0)), new Date(2026, 10, 30, 5, 0));
   });
 });

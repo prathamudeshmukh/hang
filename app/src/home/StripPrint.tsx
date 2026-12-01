@@ -1,14 +1,18 @@
 import { memo } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { CardMediaBox } from '@/grid/CardMediaBox';
 import { HeroFace } from '@/hero/HeroFace';
 import { PrintPaper, useSwatch } from '@/grid/PrintPaper';
 import { sameCard, type CardModel } from '@/grid/cardModel';
 import { TextArrival } from '@/rewards/TextArrival';
 import { ActionText, NameText, NoteText } from '@/theme/Text';
+import { PrintPressable } from '@/motion/PrintPressable';
 import { useTheme } from '@/theme/theme';
 import type { RecentPrint } from './homeLists';
-import { HOME_SIZE, useHomeStyles } from './homeStyles';
+import type { PrintEntry } from './motion/stripHang';
+import { useHangMotion } from './motion/useHangMotion';
+import { HOME_SIZE, STRIP_STEP, useHomeStyles } from './homeStyles';
 
 const STRIP_RATIO = HOME_SIZE.stripHeight / HOME_SIZE.stripWidth;
 const LINES = { inPrint: 5, site: 1, caption: 2 } as const;
@@ -66,14 +70,19 @@ interface StripPrintProps {
   readonly print: RecentPrint;
   /** Opens the feed through the strip; must keep its identity, since redraws only follow the print. */
   readonly onOpen: (card: CardModel) => void;
+  /** How it settles after something new was hung (#114), and whether Home is on screen to see it. */
+  readonly hang: PrintEntry | null;
+  readonly play: boolean;
 }
 
-export const StripPrint = memo(function StripPrint({ print, onOpen }: StripPrintProps) {
+export const StripPrint = memo(function StripPrint({ print, onOpen, hang, play }: StripPrintProps) {
   const styles = useHomeStyles();
   const { color } = useTheme();
   const { card, inInbox } = print;
+  const settle = useHangMotion({ entry: hang, play, step: STRIP_STEP });
   return (
-    <Pressable
+    <Animated.View style={settle}>
+    <PrintPressable
       testID={`item:${card.url}`}
       accessibilityRole="link"
       accessibilityLabel={inInbox ? `${card.accessibilityLabel}, ${IN_INBOX}` : card.accessibilityLabel}
@@ -88,6 +97,8 @@ export const StripPrint = memo(function StripPrint({ print, onOpen }: StripPrint
         {inInbox ? <View style={[styles.inboxDot, styles.printDot]} /> : null}
         <Caption card={card} />
       </TextArrival>
-    </Pressable>
+    </PrintPressable>
+    </Animated.View>
   );
-}, (previous, next) => previous.print.inInbox === next.print.inInbox && sameCard(previous.print.card, next.print.card));
+}, (previous, next) =>
+  previous.hang === next.hang && previous.play === next.play && previous.print.inInbox === next.print.inInbox && sameCard(previous.print.card, next.print.card));

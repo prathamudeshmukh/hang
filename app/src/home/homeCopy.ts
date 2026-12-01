@@ -17,6 +17,15 @@ export function greetingFor(now: Date): string {
   return 'Good evening';
 }
 
+const GREETING_CHANGES = [MORNING_FROM_HOUR, AFTERNOON_FROM_HOUR, EVENING_FROM_HOUR] as const;
+
+/** When the greeting next turns over, so a Home left open rolls to it (#114). */
+export function nextGreetingChange(now: Date): Date {
+  const hour = GREETING_CHANGES.find((from) => from > now.getHours());
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour ?? MORNING_FROM_HOUR);
+  return hour === undefined ? new Date(next.getFullYear(), next.getMonth(), next.getDate() + 1, MORNING_FROM_HOUR) : next;
+}
+
 export function dayLine(now: Date): string {
   return `${WEEKDAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}`;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
+import { nextGreetingChange } from './homeCopy';
 
 function msUntilNextMidnight(now: Date): number {
   const midnight = new Date(now);
@@ -8,7 +9,7 @@ function msUntilNextMidnight(now: Date): number {
 }
 
 /**
- * Now, refreshed when the app comes back to the front and at local midnight, so the greeting,
+ * Now, refreshed when the app comes back to the front, at local midnight and when the greeting turns over, so the greeting,
  * the date and Rediscover's day never go stale on a Home left open.
  */
 export function useToday(): Date {
@@ -22,7 +23,8 @@ export function useToday(): Date {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => setToday(new Date()), msUntilNextMidnight(today));
+    const untilGreeting = nextGreetingChange(today).getTime() - today.getTime();
+    const timer = setTimeout(() => setToday(new Date()), Math.min(msUntilNextMidnight(today), untilGreeting));
     return () => clearTimeout(timer);
   }, [today]);
 

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { markSplashHidden } from '@/motion/arrival/splash';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import * as SystemUI from 'expo-system-ui';
@@ -52,7 +53,9 @@ export default function RootLayout() {
   }, [database.status]);
 
   useEffect(() => {
-    if (settled) SplashScreen.hide();
+    if (!settled) return;
+    SplashScreen.hide();
+    markSplashHidden();
   }, [settled]);
 
   // Only the main app syncs on foreground, reconnect, Realtime and retries; the share sheet syncs once on close.
