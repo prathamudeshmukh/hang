@@ -125,6 +125,21 @@ export const RADIUS = { print: 2, sheet: 24, pill: 999 } as const;
 /** A room tile's thumbnails (#117): a faint hairline keeps a pale picture off a pale fill, on any colour. */
 export const PEEK_EDGE = 'rgba(0,0,0,0.14)';
 
+/**
+ * A room tile's edge (#117, DESIGN.md §5): a soft two-layer drop shadow and a paper grain. On a room's colour the grain
+ * soft-lights at full strength; on plain paper it's much fainter, multiplied in light and screened in dark.
+ */
+export const ROOM_EDGE = {
+  shadow: {
+    dark: [{ y: 3, blur: 9, color: 'rgba(0,0,0,0.30)' }, { y: 15, blur: 33, color: 'rgba(0,0,0,0.22)' }],
+    light: [{ y: 1.5, blur: 4.5, color: 'rgba(21,29,24,0.12)' }, { y: 12, blur: 27, color: 'rgba(21,29,24,0.12)' }],
+  },
+  grain: {
+    painted: { blend: 'soft-light', opacity: 1 },
+    paper: { light: { blend: 'multiply', opacity: 0.1 }, dark: { blend: 'screen', opacity: 0.06 } },
+  },
+} as const;
+
 /** Home's rooms (#117): thumbnail gap, the space above the empty-rooms line, and the name field's side padding. */
 export const ROOM_SPACE = { peekGap: 4, emptiesTop: 24, fieldX: 20 } as const;
 

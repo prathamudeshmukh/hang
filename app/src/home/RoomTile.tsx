@@ -1,10 +1,11 @@
 import { Link } from 'expo-router';
 import type { ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { RollingText } from '@/motion/RollingText';
 import { PrintPressable } from '@/motion/PrintPressable';
 import type { RoomColours } from '@/rooms/roomColours';
 import { Paper } from '@/theme/Paper';
+import { roomEdge } from '@/theme/roomEdge';
 import { NameText, NoteText } from '@/theme/Text';
 import { useTheme } from '@/theme/theme';
 import { SPACE } from '@/theme/tokens';
@@ -34,6 +35,16 @@ function Field({ colours, style, children }: { readonly colours: RoomColours | n
   return <Paper fill={colours[scheme].fill} style={style}>{children}</Paper>;
 }
 
+// Metro picks grain@3x.png by the screen's density; an import can't resolve a name with no plain file behind it.
+const GRAIN = require('../../assets/images/grain.png');
+
+/** Paper grain over the fill and under the words and thumbnails, clipped by the tile (#117). */
+function Grain({ painted }: { readonly painted: boolean }) {
+  const { scheme } = useTheme();
+  const { blend, opacity } = roomEdge({ scheme, painted }).grain;
+  return <Image source={GRAIN} resizeMode="repeat" accessible={false} style={[StyleSheet.absoluteFill, { mixBlendMode: blend, opacity }]} />;
+}
+
 /** How the name and count fit above the thumbnails at the current text size. */
 function useTileWords(size: number) {
   const { fontScale } = useWindowDimensions();
@@ -51,20 +62,21 @@ function Peek({ shows, move, size }: { readonly shows: TileState; readonly move:
 /** A room on Home (#117): a field of its colour, its name and count, and three thumbnails along its foot. */
 export function RoomTile({ collection, width, place }: RoomTileProps) {
   const styles = useRoomTileStyles();
-  const { color } = useTheme();
+  const { color, scheme } = useTheme();
   const { frame, onLayout, shows, move } = useTileMove({ peek: roomPeek(collection), colours: collection.colours }, place);
   const { nameLines, showCount, spare } = useTileWords(width);
   const side = peekSide(width);
   return (
     <Link href={{ pathname: '/collection/[id]', params: { id: collection.id } }} asChild>
       <PrintPressable accessibilityRole="link" accessibilityLabel={roomLabel(collection.name, collection.count)} android_ripple={{ color: color.ripple, foreground: true }} style={{ width }}>
-        <View ref={frame} onLayout={onLayout} collapsable={false}>
+        <View ref={frame} onLayout={onLayout} collapsable={false} style={[styles.frame, { boxShadow: roomEdge({ scheme, painted: true }).shadow }]}>
           <Field colours={shows.colours} style={[styles.tile, { width }]}>
             {move?.change.fill ? (
               <FadingFill key={move.id} afterMs={move.afterMs}>
                 <Field colours={move.from.colours} style={[StyleSheet.absoluteFill, styles.ground]} />
               </FadingFill>
             ) : null}
+            <Grain painted={shows.colours !== null} />
             <View style={styles.face}>
               <View>
                 <NameText token="title" numberOfLines={nameLines}>{collection.name}</NameText>

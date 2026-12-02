@@ -24,6 +24,8 @@ export const peekSide = (size: number) => (size - 2 * TILE.padding - (PEEK_PICTU
 
 export const useRoomTileStyles = makeStyles(({ color }) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: TILE.columnGap, rowGap: TILE.rowGap },
+  /** Carries the shadow: the tile itself clips its grain and thumbnails. */
+  frame: { borderRadius: RADIUS.print },
   tile: { aspectRatio: 1, borderRadius: RADIUS.print, overflow: 'hidden', backgroundColor: color.raised },
   ground: { backgroundColor: color.raised },
   face: { flex: 1, padding: TILE.padding, justifyContent: 'space-between' },
