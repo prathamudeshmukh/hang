@@ -184,6 +184,14 @@ held in `RecentStrip` state; prints wait at their start while `useHomeOnScreen` 
 `HomeScroll` signal only while a change waits to be seen; `RehangingMosaic` plays it). Reanimated layout animations
 follow the system Reduce motion setting on their own.
 
+Receding pages (#115, DESIGN.md §7): Home's `Animated.ScrollView` and the collection/Inbox FlashList (through
+`renderScrollComponent={DepthScroller}` under `ListDepth`) give their scroll offset on the UI thread through the
+`PageDepth` context (`src/home/motion/pageDepth.tsx`). Pure worklet maths in `recede.ts` (`titleRecede`, `recedeSpan`,
+`dateRecede`, `tileDrift`, `pictureShift`; tokens `MOTION.recede`). `RecedingTitle`/`RecedingDate` wrap the titles;
+`HungTile` gives each Home room tile its place on screen and `DriftingPicture` shifts its picture cells. Both check
+`useReducedMotion` themselves: unlike layout animations, scroll-driven styles don't follow it on their own (Reanimated
+reads Android's *Remove animations*, `transition_animation_scale`).
+
 Room colours (`src/rooms/`, #85): after every sync `roomColourSync` (wired in `appSession.ts` beside thumbnails)
 runs pure `roomHue` (votes = newest 12 palettes, `vibrant ?? dominant`) → `roomColours` (rich per scheme, three print
 colours, a grey fallback, each through `readableFill` for 4.5:1) and stores the result in the local-only

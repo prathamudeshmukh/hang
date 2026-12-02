@@ -33,7 +33,7 @@ export function RoomTile({ collection, width, place }: RoomTileProps) {
     <Link href={{ pathname: '/collection/[id]', params: { id: collection.id } }} asChild>
       <PrintPressable accessibilityRole="link" accessibilityLabel={labelOf(collection)} android_ripple={{ color: color.ripple, foreground: true }} style={{ width }}>
         <View ref={frame} onLayout={onLayout} collapsable={false}>
-          {move ? <RehangingMosaic key={move.id} move={move} colours={collection.colours} size={width} /> : <RoomMosaicView mosaic={shows} colours={collection.colours} />}
+          {move ? <RehangingMosaic key={move.id} move={move} colours={collection.colours} size={width} /> : <RoomMosaicView mosaic={shows} colours={collection.colours} size={width} />}
         </View>
         <View style={styles.label}>
           <NameText token="titleS" numberOfLines={1} style={styles.name}>{collection.name}</NameText>

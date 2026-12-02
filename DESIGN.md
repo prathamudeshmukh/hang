@@ -173,7 +173,8 @@ Newsreader's optical-size axis is set automatically from the point size.
 
 | Token | Face | Size / line | Weight | Use |
 |---|---|---|---|---|
-| `display` | Newsreader | 40 / 1.0, −3% | 350 | Collection title, "Good evening" |
+| `display-l` | Newsreader | 56 / 1.0, −3% | 350 | Page titles: "Good evening", a collection's, the Inbox's. One line; a long one wraps (#115) |
+| `display` | Newsreader | 40 / 1.0, −3% | 350 | *Hang* on sign-in, a label page's title in the feed |
 | `title-l` | Newsreader | 30 / 1.05, −2% | 350 | Swipe feed title |
 | `title` | Newsreader | 26 / 1.1, −2% | 400 | Reader headline |
 | `title-s` | Newsreader | 18 / 1.15 | 400 | Section names, Rediscover, room labels and a room of words' title on Home |
@@ -278,12 +279,26 @@ everywhere) sinks to 0.97 over 120ms under the finger and comes back over 180ms,
 controls, ＋ New room and feed pages keep the ripple only.
 
 Turned down: a custom pull to refresh that hangs the mark's tiles (big for what it gives; a still mark can't say
-"still working" without looping). Scroll parallax on the greeting and room tiles waits on a try on the phone (#115).
+"still working" without looping).
+
+### Pages recede as they scroll (#115)
+
+Kept 2026-12-02 after a try on the phone. Both follow the finger only; nothing plays by itself.
+
+| What | Motion |
+|---|---|
+| **A page's title falls back** | Home's greeting, a collection's title and the Inbox's move at 0.25 of the scroll, so they nearly hold still while the page slides over them, fading and shrinking to 94% toward their margin. The fade lasts until what follows the title (20dp below) has covered it, so a wrapped title takes longer. A collection's band clips its title as it sinks. Home's date line scrolls with the page and fades over the first 70dp |
+| **Room pictures drift** | On Home, each room tile's picture cells are cut 16% taller than the cell and shift by up to 8% of it, by where the tile hangs on screen, so a picture scrolls a little slower than its frame: centred mid-screen, lower in its cell near the top. Shades and words stay still |
+
+Tried first: the greeting at 40pt and 0.65 of the scroll, fading over 180dp. Too little room to fall back, and on a
+collection it still read as scrolling up. Turned down: a two-line 76pt greeting, a "what's new" headline or a
+picture mosaic in the greeting's place, drift on the feed's cards (the hero would land off).
 
 ### Reduce motion
 
 When the system setting is on: every transition becomes a 120ms crossfade, and the rewards
-show their end state instantly. Nothing is lost except the movement itself.
+show their end state instantly. Pages scroll flat: titles and pictures stay put (#115). Nothing is lost except the
+movement itself.
 
 ### Haptics
 

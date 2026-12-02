@@ -79,6 +79,10 @@ describe('type scale (DESIGN.md §4)', () => {
     assert.deepEqual(textStyle('note'), { fontFamily: 'Newsreader-Text-Italic', fontSize: 13, lineHeight: 18, letterSpacing: 0 });
   });
 
+  it('sets the receding titles (Home greeting, a collection or the Inbox) a size up from display, #115', () => {
+    assert.deepEqual(textStyle('displayL'), { fontFamily: 'Newsreader-Display-Book', fontSize: 56, lineHeight: 56, letterSpacing: -1.68 });
+  });
+
   it('keeps every functional size at 12 or more', () => {
     assert.equal(Object.values(TYPE_SCALE).every(({ size }) => size >= 12), true);
   });
