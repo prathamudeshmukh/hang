@@ -12,7 +12,7 @@ import { listCard, type CardContext } from '../grid/listCard.ts';
 import { dayKey, savedMonthNote } from './homeCopy.ts';
 import { wallState, type WallState } from './homeWall.ts';
 import { pickRediscover, rediscoverWindow } from './rediscover.ts';
-import { MOSAIC_PICTURES, type MosaicSource } from './roomMosaic.ts';
+import { PEEK_PICTURES, type PeekSource } from './roomPeek.ts';
 import { roomOrder } from './roomOrder.ts';
 
 /** SPEC §5 "Recently saved": the latest 12 items by created_at. */
@@ -32,13 +32,26 @@ export interface RediscoverPick {
   readonly stampedToday: boolean;
 }
 
-/** A room's tile on Home (#106): what `roomMosaic` hangs, and what orders it. */
-export interface CollectionRow extends MosaicSource {
+/** A room with something in it, as its tile on Home shows it (#117): what `roomPeek` sees, and what orders it. */
+export interface CollectionRow extends PeekSource {
   readonly id: string;
   readonly name: string;
-  /** The room's colour (#85): its shades fill the cells pictures can't; null when nothing it holds gives one (#96). */
+  readonly count: number;
+  /** The room's colour (#85), its tile's fill; null when nothing it holds gives one (#96). */
   readonly colours: RoomColours | null;
   readonly newestAt: string | null;
+}
+
+/** A room with nothing in it yet: only its name, in the line under the tiles (#117). */
+export interface EmptyRoom {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** Home's rooms (#117): tiles for the ones with something in them, newest first; the rest in the order they were made. */
+export interface HomeRooms {
+  readonly hanging: readonly CollectionRow[];
+  readonly empty: readonly EmptyRoom[];
 }
 
 /** Home's shape (SPEC #16): the feature wall's state, Recently saved (holding the Inbox), one Rediscover pick, collections. */
@@ -47,7 +60,7 @@ export interface HomeLists {
   readonly recent: readonly RecentPrint[];
   readonly inboxCount: number;
   readonly rediscover: RediscoverPick | null;
-  readonly collections: readonly CollectionRow[];
+  readonly rooms: HomeRooms;
 }
 
 export type Place = { readonly kind: 'inbox' } | { readonly kind: 'collection'; readonly id: string };
@@ -92,8 +105,8 @@ function readRediscover(sources: ListSources, context: CardContext): RediscoverP
 /** What a room of words is called on its tile: its newest item's name, as its card would say it. */
 const wordsOf = (item: NewestItem) => item.title ?? item.sharedTitle ?? item.siteName ?? hostOf(item.sourceUrl);
 
-function readCollections(sources: ListSources, counts: ReadonlyMap<string | null, number>, rooms: ReadonlyMap<string, RoomColours>): readonly CollectionRow[] {
-  const pictures = sources.thumbs.picturesByCollection(MOSAIC_PICTURES);
+function readRooms(sources: ListSources, counts: ReadonlyMap<string | null, number>, rooms: ReadonlyMap<string, RoomColours>): HomeRooms {
+  const pictures = sources.thumbs.picturesByCollection(PEEK_PICTURES);
   const newest = sources.items.newestByCollection();
   const rows = sources.collections.list().map(({ id, name }): CollectionRow => {
     const item = newest.get(id);
@@ -107,7 +120,11 @@ function readCollections(sources: ListSources, counts: ReadonlyMap<string | null
       newestWords: item ? wordsOf(item) : null,
     };
   });
-  return roomOrder(rows);
+  const isHanging = (row: CollectionRow) => row.count > 0;
+  return {
+    hanging: roomOrder(rows.filter(isHanging)),
+    empty: rows.filter((row) => !isHanging(row)).map(({ id, name }) => ({ id, name })),
+  };
 }
 
 export function readHome(sources: ListSources, { now, syncFailed }: HomeMoment): HomeLists {
@@ -120,7 +137,7 @@ export function readHome(sources: ListSources, { now, syncFailed }: HomeMoment):
     recent,
     inboxCount: counts.get(null) ?? 0,
     rediscover: readRediscover(sources, context),
-    collections: readCollections(sources, counts, context.rooms),
+    rooms: readRooms(sources, counts, context.rooms),
   };
 }
 

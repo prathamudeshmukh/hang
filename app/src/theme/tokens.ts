@@ -122,6 +122,12 @@ export const SKETCH: Readonly<Record<Scheme, SketchPalette>> = {
 
 export const RADIUS = { print: 2, sheet: 24, pill: 999 } as const;
 
+/** A room tile's thumbnails (#117): a faint hairline keeps a pale picture off a pale fill, on any colour. */
+export const PEEK_EDGE = 'rgba(0,0,0,0.14)';
+
+/** Home's rooms (#117): thumbnail gap, the space above the empty-rooms line, and the name field's side padding. */
+export const ROOM_SPACE = { peekGap: 4, emptiesTop: 24, fieldX: 20 } as const;
+
 /** Grid and screen rhythm (DESIGN.md §8). */
 export const SPACE = {
   margin: 16,
@@ -154,15 +160,19 @@ export const MOTION = {
   slowMs: 600,
   /** A thumbnail cross-fading over its dashed box (DESIGN.md §7 "fetching fills in"). */
   fillInMs: 700,
+  /**
+   * A room's thumbnail row changing (#117): a new picture drops `dropDp` in from `dropScale`, `dropAfterMs` behind the
+   * others starting to slide; one that leaves slides `leaveDp` out as it fades.
+   */
+  peek: { dropDp: -14, dropScale: 0.92, dropAfterMs: 120, leaveDp: 12 },
   /** A print sinking under the finger (#114): in quickly, back over `quickMs`. */
   press: { scale: 0.97, inMs: 120 },
   /**
    * Pages recede as they scroll (#115): a title (Home's greeting, a collection's or the Inbox's) falls back at
    * `titleSpeed` of the page, so it nearly holds still while the page slides over it, fading and shrinking to
-   * `shrinkTo` until what follows it, `clearDp` below, has covered it; Home's date fades over `dateFadeDp`; its tile
-   * pictures shift up to `drift` of their cell.
+   * `shrinkTo` until what follows it, `clearDp` below, has covered it; Home's date fades over `dateFadeDp`.
    */
-  recede: { titleSpeed: 0.25, clearDp: 20, shrinkTo: 0.94, dateFadeDp: 70, drift: 0.08 },
+  recede: { titleSpeed: 0.25, clearDp: 20, shrinkTo: 0.94, dateFadeDp: 70 },
   /** Today's Rediscover print developing (DESIGN.md §7). */
   develop: { durationMs: 1600, blur: 8, brightness: 1.3 },
   /** Calm ease-out; no bounce or overshoot anywhere. */

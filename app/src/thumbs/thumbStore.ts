@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
-import { items, thumbFiles, type ThumbFile } from '../db/schema.ts';
+import { items, thumbFiles, type ItemKind, type ThumbFile } from '../db/schema.ts';
 import type { HangDb } from '../db/types.ts';
 
 export interface MissingThumb {
@@ -20,7 +20,10 @@ export interface ThumbStore {
   all(): readonly ThumbFile[];
   /** Live items' files, for the lists. */
   fileUris(): ReadonlyMap<string, string>;
-  /** Each collection's newest live items that have a file, newest first, at most `limit`: its tile on Home (#106). */
+  /**
+   * Each collection's live items that have a file, at most `limit`, for its tile on Home (#117): photos, videos and posts
+   * first, newest first within each, one per picture (`image_url`), from whichever of its items ranks first.
+   */
   picturesByCollection(limit: number): ReadonlyMap<string, readonly string[]>;
 }
 
@@ -29,6 +32,9 @@ export interface RecordedThumb {
   readonly fileUri: string;
   readonly thumbPath: string;
 }
+
+/** A room's tile shows these first (#117): a card of words cropped to a thumbnail says little. */
+const PHOTO_KINDS: readonly ItemKind[] = ['image', 'video', 'post'];
 
 /** No file yet, or one made from another path; a file recorded before paths were kept counts as another path. */
 const noCurrentFile = or(isNull(thumbFiles.itemId), isNull(thumbFiles.thumbPath), ne(thumbFiles.thumbPath, items.thumbPath));
@@ -79,16 +85,30 @@ export function createThumbStore(db: HangDb): ThumbStore {
           .map(({ itemId, fileUri }) => [itemId, fileUri] as const),
       ),
     picturesByCollection: (limit) => {
-      // Ranked in SQLite so Home, re-read on every sync write, reads at most `limit` rows a room, not the library.
-      const ranked = db
+      // Ranked in SQLite so Home, re-read on every sync write, gets back at most `limit` rows a room, not the library.
+      const photoFirst = sql<number>`case when ${items.kind} in ${PHOTO_KINDS} then 0 else 1 end`;
+      const unique = db
         .select({
           collectionId: items.collectionId,
           fileUri: thumbFiles.fileUri,
-          rank: sql<number>`row_number() over (partition by ${items.collectionId} order by ${items.createdAt} desc, ${items.id} desc)`.as('rank'),
+          createdAt: items.createdAt,
+          itemId: items.id,
+          photoFirst: photoFirst.as('photo_first'),
+          // The copy kept is the one that ranks best: a picture saved once as a photo keeps a photo's place.
+          copy: sql<number>`row_number() over (partition by ${items.collectionId}, coalesce(${items.imageUrl}, ${items.id}) order by ${photoFirst}, ${items.createdAt} desc, ${items.id} desc)`.as('copy'),
         })
         .from(thumbFiles)
         .innerJoin(items, eq(items.id, thumbFiles.itemId))
         .where(and(isNull(items.deletedAt), isNotNull(items.collectionId)))
+        .as('unique_pictures');
+      const ranked = db
+        .select({
+          collectionId: unique.collectionId,
+          fileUri: unique.fileUri,
+          rank: sql<number>`row_number() over (partition by ${unique.collectionId} order by ${unique.photoFirst}, ${unique.createdAt} desc, ${unique.itemId} desc)`.as('rank'),
+        })
+        .from(unique)
+        .where(eq(unique.copy, 1))
         .as('ranked');
       const rows = db.select({ collectionId: ranked.collectionId, fileUri: ranked.fileUri })
         .from(ranked)

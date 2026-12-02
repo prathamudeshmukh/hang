@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { items, thumbFiles, type ItemStatus } from '../db/schema.ts';
+import { items, thumbFiles, type ItemKind, type ItemStatus } from '../db/schema.ts';
 import { createTestDeps } from '../db/testing/testDb.ts';
 import type { HangDb } from '../db/types.ts';
 import { createThumbStore, type ThumbStore } from './thumbStore.ts';
@@ -13,10 +13,12 @@ interface Seed {
   readonly thumbPath?: string | null;
   readonly deletedAt?: string | null;
   readonly collectionId?: string | null;
+  readonly kind?: ItemKind | null;
+  readonly imageUrl?: string | null;
 }
 
-function seed(db: HangDb, { id, createdAt, status = 'ready', thumbPath = `u/thumbs/${id}.webp`, deletedAt = null, collectionId = null }: Seed): void {
-  db.insert(items).values({ id, sourceUrl: `https://a.test/${id}`, status, thumbPath, createdAt, deletedAt, collectionId }).run();
+function seed(db: HangDb, { id, createdAt, status = 'ready', thumbPath = `u/thumbs/${id}.webp`, deletedAt = null, collectionId = null, kind = null, imageUrl = `https://a.test/${id}.jpg` }: Seed): void {
+  db.insert(items).values({ id, sourceUrl: `https://a.test/${id}`, status, thumbPath, createdAt, deletedAt, collectionId, kind, imageUrl }).run();
 }
 
 const recordFile = (store: ThumbStore, itemId: string, thumbPath = `u/thumbs/${itemId}.webp`) =>
@@ -72,6 +74,31 @@ describe('thumb store', () => {
     seed(db, { id: 'gone', createdAt: '2026-11-10T00:00:00Z', collectionId: 'c1', deletedAt: '2026-11-11T00:00:00Z' });
     ['oldest', 'older', 'newer', 'gone'].forEach((id) => recordFile(store, id));
     assert.deepEqual([...store.picturesByCollection(2)], [['c1', ['file:///thumbs/newer.webp', 'file:///thumbs/older.webp']]]);
+  });
+
+  it('gives photos, videos and posts before cards, newest first within each (#117)', () => {
+    seed(db, { id: 'oldPhoto', createdAt: '2026-11-01T00:00:00Z', collectionId: 'c1', kind: 'image' });
+    seed(db, { id: 'video', createdAt: '2026-11-02T00:00:00Z', collectionId: 'c1', kind: 'video' });
+    seed(db, { id: 'newCard', createdAt: '2026-11-09T00:00:00Z', collectionId: 'c1', kind: 'article' });
+    seed(db, { id: 'olderCard', createdAt: '2026-11-03T00:00:00Z', collectionId: 'c1', kind: 'link' });
+    ['oldPhoto', 'video', 'newCard', 'olderCard'].forEach((id) => recordFile(store, id));
+    assert.deepEqual(store.picturesByCollection(3).get('c1'), ['file:///thumbs/video.webp', 'file:///thumbs/oldPhoto.webp', 'file:///thumbs/newCard.webp']);
+  });
+
+  it('gives the same picture saved twice once, from its newest item (#117)', () => {
+    seed(db, { id: 'first', createdAt: '2026-11-01T00:00:00Z', collectionId: 'c1', imageUrl: 'https://a.test/card.png' });
+    seed(db, { id: 'again', createdAt: '2026-11-02T00:00:00Z', collectionId: 'c1', imageUrl: 'https://a.test/card.png' });
+    seed(db, { id: 'other', createdAt: '2026-10-01T00:00:00Z', collectionId: 'c1' });
+    ['first', 'again', 'other'].forEach((id) => recordFile(store, id));
+    assert.deepEqual(store.picturesByCollection(3).get('c1'), ['file:///thumbs/again.webp', 'file:///thumbs/other.webp']);
+  });
+
+  it('keeps a picture saved as a photo and again as a card in the photo\'s rank (#117)', () => {
+    seed(db, { id: 'photo', createdAt: '2026-11-01T00:00:00Z', collectionId: 'c1', kind: 'image', imageUrl: 'https://a.test/p.jpg' });
+    seed(db, { id: 'card', createdAt: '2026-11-02T00:00:00Z', collectionId: 'c1', kind: 'link' });
+    seed(db, { id: 'asCard', createdAt: '2026-11-03T00:00:00Z', collectionId: 'c1', kind: 'link', imageUrl: 'https://a.test/p.jpg' });
+    ['photo', 'card', 'asCard'].forEach((id) => recordFile(store, id));
+    assert.deepEqual(store.picturesByCollection(3).get('c1'), ['file:///thumbs/photo.webp', 'file:///thumbs/card.webp']);
   });
 
   it('gives Inbox items no pictures', () => {

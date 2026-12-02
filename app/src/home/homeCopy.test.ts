@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { countInWords, dayKey, dayLine, greetingFor, inboxPill, nextGreetingChange, savedMonthNote } from './homeCopy.ts';
+import { countInWords, dayKey, dayLine, greetingFor, inboxPill, nextGreetingChange, roomLabel, savedMonthNote } from './homeCopy.ts';
 
 const at = (hour: number, minute = 0) => new Date(2026, 10, 8, hour, minute);
 
@@ -56,6 +56,17 @@ describe('countInWords', () => {
 
   it('uses digits above twelve', () => {
     assert.equal(countInWords(13), '13');
+  });
+});
+
+describe('roomLabel (#117)', () => {
+  it('says what a room\'s count counts', () => {
+    assert.equal(roomLabel('AI', 8), 'AI, eight things');
+    assert.equal(roomLabel('Fun', 1), 'Fun, one thing');
+  });
+
+  it('says an empty room has nothing yet', () => {
+    assert.equal(roomLabel('Science', 0), 'Science, nothing yet');
   });
 });
 

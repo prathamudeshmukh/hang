@@ -5,11 +5,10 @@ import { calmLayout } from '@/motion/calm';
 import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
 import { SPACE } from '@/theme/tokens';
+import { EmptyRooms } from './EmptyRooms';
 import { countInWords } from './homeCopy';
-import type { CollectionRow } from './homeLists';
+import type { HomeRooms } from './homeLists';
 import { useHomeStyles } from './homeStyles';
-import { HungTile, useGridTop } from './motion/TileDepth';
-import { NewRoomTile } from './NewRoomTile';
 import { RoomTile } from './RoomTile';
 import { TILE_COLUMN_GAP, TILES_PER_ROW, useRoomTileStyles } from './roomTileStyles';
 
@@ -22,40 +21,38 @@ function useTileWidth(): number {
 const writeNote = (part: string) => <NoteText>{part}</NoteText>;
 
 type RoomGridProps = {
-  readonly collections: readonly CollectionRow[];
+  readonly rooms: HomeRooms;
   /** Whether ＋ New room's name field is focused, so Home moves for its keyboard and no other (#111). */
   readonly onNaming: (naming: boolean) => void;
 };
 
 /**
- * Home's rooms as a wall of mosaic tiles, two to a row, ending in a place for a new one (#106). One wrapping list with
- * a key per tile, so a room arriving from a sync never remounts ＋ New room while its name is being typed.
+ * Home's rooms (#117): a tile for each room with something in it, two to a row, newest first; then one line for the
+ * empty ones and ＋ New room. Keyed per room, so a room arriving from a sync never remounts the name being typed.
  */
-export function RoomGrid({ collections, onNaming }: RoomGridProps) {
+export function RoomGrid({ rooms: { hanging, empty }, onNaming }: RoomGridProps) {
   const homeStyles = useHomeStyles();
   const styles = useRoomTileStyles();
   const width = useTileWidth();
-  const { gridTop, onLayout: onGridLayout } = useGridTop();
+  const total = hanging.length + empty.length;
   return (
     <>
       <Arrive part="room" style={homeStyles.sectionLabel}>
         <NameText token="titleS">Collections</NameText>
-        {collections.length > 0 ? <RollingText text={countInWords(collections.length)}>{writeNote}</RollingText> : null}
+        {total > 0 ? <RollingText text={countInWords(total)}>{writeNote}</RollingText> : null}
       </Arrive>
-      <View style={styles.grid} onLayout={onGridLayout}>
-        {collections.map((collection, place) => (
-          <HungTile key={collection.id} gridTop={gridTop} size={width}>
+      <View style={styles.grid}>
+        {hanging.map((collection, place) => (
+          <Animated.View key={collection.id} layout={calmLayout()}>
             <Arrive part="room" order={place + 1}>
               <RoomTile collection={collection} width={width} place={place} />
             </Arrive>
-          </HungTile>
+          </Animated.View>
         ))}
-        <Animated.View key="new" layout={calmLayout()}>
-          <Arrive part="room" order={collections.length + 1}>
-            <NewRoomTile width={width} onNaming={onNaming} />
-          </Arrive>
-        </Animated.View>
       </View>
+      <Arrive part="room" order={hanging.length + 1}>
+        <EmptyRooms rooms={empty} onNaming={onNaming} />
+      </Arrive>
     </>
   );
 }

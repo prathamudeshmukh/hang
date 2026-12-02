@@ -5,8 +5,8 @@ import Animated, { useAnimatedRef, useScrollOffset, type AnimatedRef, type Share
 type PageHandle = ComponentRef<typeof ScrollView>;
 
 /**
- * A page's scroll offset on the UI thread (#115), for what follows the finger frame by frame (a receding title,
- * Home's drifting tile pictures). The JS `onScroll` listeners (hero offsets, bar shades, rehangs) are untouched.
+ * A page's scroll offset on the UI thread (#115), for what follows the finger frame by frame (a receding title and
+ * Home's date). The JS `onScroll` listeners (hero offsets, bar shades, room tiles being seen) are untouched.
  */
 export const PageDepth = createContext<SharedValue<number> | null>(null);
 
