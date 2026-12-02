@@ -1,6 +1,6 @@
 import { MOTION } from '../../theme/tokens.ts';
 
-const { titleSpeed, fadeDp, shrinkTo, dateFadeDp, drift } = MOTION.recede;
+const { titleSpeed, clearDp, shrinkTo, dateFadeDp, drift } = MOTION.recede;
 
 export interface TitleLook {
   readonly translateY: number;
@@ -24,18 +24,13 @@ export function titleRecede(offset: number, span: number): TitleLook {
   return { translateY: at * span * (1 - titleSpeed), opacity: 1 - at, scale: 1 - at * (1 - shrinkTo) };
 }
 
-export interface TitleSize {
-  /** The title's laid-out height: its lines and anything under them shorter than a line (a margin, an underline). */
-  readonly height: number;
-  /** One line of it, at the font scale in use. */
-  readonly lineHeight: number;
-}
-
-/** How far the page scrolls while a title falls back: a line further for each line it wraps to (#115). */
-export function recedeSpan({ height, lineHeight }: TitleSize): number {
+/**
+ * How far the page scrolls while a title falls back (#115): until what follows it (a collection's band edge, Home's
+ * next row) has slid over the whole title, given its laid-out `height`. A title that wraps is taller, so takes longer.
+ */
+export function recedeSpan(height: number): number {
   'worklet';
-  const lines = Math.max(1, Math.floor(height / lineHeight));
-  return fadeDp + (lines - 1) * lineHeight;
+  return (height + clearDp) / (1 - titleSpeed);
 }
 
 /** The date line scrolls with the page and fades first, so Today's header leaves as one (#115). */

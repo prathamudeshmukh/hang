@@ -1,7 +1,6 @@
 import { useCallback, useContext, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
-import { textStyle } from '@/theme/typeScale';
 import { PageDepth } from './pageDepth';
 import { dateRecede, recedeSpan, titleRecede } from './recede';
 
@@ -16,23 +15,17 @@ function useDepth() {
   return reduceMotion ? null : offset;
 }
 
-/** One line of a `displayL` title at the font scale in use: how a wrapped title is told from a one-line one. */
-function useTitleLine(): number {
-  const { fontScale } = useWindowDimensions();
-  return (textStyle('displayL').lineHeight ?? 0) * fontScale;
-}
-
 /**
  * A page's title (Home's greeting, a collection's or the Inbox's, set in `displayL`) falls back as the page scrolls
- * (#115), shrinking toward the margin it's set from. A title that wraps takes a line longer to go per line.
+ * (#115): it nearly holds still while the page slides over it, fading and shrinking toward its margin until what
+ * follows it has covered it. A title that wraps is taller, so takes longer to go.
  */
 export function RecedingTitle({ children }: RecedingProps) {
   const offset = useDepth();
-  const lineHeight = useTitleLine();
   const height = useSharedValue(0);
   const onLayout = useCallback((event: LayoutChangeEvent) => height.set(event.nativeEvent.layout.height), [height]);
   const look = useAnimatedStyle(() => {
-    const { translateY, opacity, scale } = titleRecede(offset ? offset.get() : 0, recedeSpan({ height: height.get(), lineHeight }));
+    const { translateY, opacity, scale } = titleRecede(offset ? offset.get() : 0, recedeSpan(height.get()));
     return { opacity, transform: [{ translateY }, { scale }] };
   });
   return <Animated.View onLayout={onLayout} style={[styles.fromMargin, look]}>{children}</Animated.View>;

@@ -158,10 +158,11 @@ export const MOTION = {
   press: { scale: 0.97, inMs: 120 },
   /**
    * Pages recede as they scroll (#115): a title (Home's greeting, a collection's or the Inbox's) falls back at
-   * `titleSpeed` of the page, fading and shrinking to `shrinkTo` over `fadeDp` and a line more for each it wraps to;
-   * Home's date fades over `dateFadeDp`; its tile pictures shift up to `drift` of their cell.
+   * `titleSpeed` of the page, so it nearly holds still while the page slides over it, fading and shrinking to
+   * `shrinkTo` until what follows it, `clearDp` below, has covered it; Home's date fades over `dateFadeDp`; its tile
+   * pictures shift up to `drift` of their cell.
    */
-  recede: { titleSpeed: 0.65, fadeDp: 180, shrinkTo: 0.94, dateFadeDp: 70, drift: 0.08 },
+  recede: { titleSpeed: 0.25, clearDp: 20, shrinkTo: 0.94, dateFadeDp: 70, drift: 0.08 },
   /** Today's Rediscover print developing (DESIGN.md §7). */
   develop: { durationMs: 1600, blur: 8, brightness: 1.3 },
   /** Calm ease-out; no bounce or overshoot anywhere. */
