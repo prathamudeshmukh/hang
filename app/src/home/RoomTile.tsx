@@ -5,10 +5,10 @@ import { RollingText } from '@/motion/RollingText';
 import { PrintPressable } from '@/motion/PrintPressable';
 import type { RoomColours } from '@/rooms/roomColours';
 import { Paper } from '@/theme/Paper';
-import { roomEdge } from '@/theme/roomEdge';
+import { grainTiles, roomEdge } from '@/theme/roomEdge';
 import { NameText, NoteText } from '@/theme/Text';
 import { useTheme } from '@/theme/theme';
-import { SPACE } from '@/theme/tokens';
+import { ROOM_EDGE, SPACE } from '@/theme/tokens';
 import { textStyle } from '@/theme/typeScale';
 import { countInWords, roomLabel } from './homeCopy';
 import type { CollectionRow } from './homeLists';
@@ -38,11 +38,22 @@ function Field({ colours, style, children }: { readonly colours: RoomColours | n
 // Metro picks grain@3x.png by the screen's density; an import can't resolve a name with no plain file behind it.
 const GRAIN = require('../../assets/images/grain.png');
 
-/** Paper grain over the fill and under the words and thumbnails, clipped by the tile (#117). */
-function Grain({ painted }: { readonly painted: boolean }) {
+/**
+ * Paper grain over the fill and under the words and thumbnails, clipped by the tile (#117). Laid out tile by tile:
+ * Android's `resizeMode="repeat"` drew the noise once in the corner.
+ */
+function Grain({ painted, size }: { readonly painted: boolean; readonly size: number }) {
   const { scheme } = useTheme();
   const { blend, opacity } = roomEdge({ scheme, painted }).grain;
-  return <Image source={GRAIN} resizeMode="repeat" accessible={false} style={[StyleSheet.absoluteFill, { mixBlendMode: blend, opacity }]} />;
+  const { tileDp } = ROOM_EDGE.grain;
+  const places = grainTiles(size, tileDp);
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
+      {places.map(({ x, y }) => (
+        <Image key={`${x},${y}`} source={GRAIN} accessible={false} style={{ position: 'absolute', left: x, top: y, width: tileDp, height: tileDp, mixBlendMode: blend }} />
+      ))}
+    </View>
+  );
 }
 
 /** How the name and count fit above the thumbnails at the current text size. */
@@ -76,7 +87,7 @@ export function RoomTile({ collection, width, place }: RoomTileProps) {
                 <Field colours={move.from.colours} style={[StyleSheet.absoluteFill, styles.ground]} />
               </FadingFill>
             ) : null}
-            <Grain painted={shows.colours !== null} />
+            <Grain painted={shows.colours !== null} size={width} />
             <View style={styles.face}>
               <View>
                 <NameText token="title" numberOfLines={nameLines}>{collection.name}</NameText>

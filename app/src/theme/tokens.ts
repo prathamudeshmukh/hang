@@ -137,6 +137,8 @@ export const ROOM_EDGE = {
   grain: {
     painted: { blend: 'soft-light', opacity: 1 },
     paper: { light: { blend: 'multiply', opacity: 0.1 }, dark: { blend: 'screen', opacity: 0.06 } },
+    /** The noise tile's side: `scripts/grain` draws 256px for 3×. */
+    tileDp: 256 / 3,
   },
 } as const;
 
