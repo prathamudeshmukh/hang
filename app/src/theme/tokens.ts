@@ -127,7 +127,8 @@ export const PEEK_EDGE = 'rgba(0,0,0,0.14)';
 
 /**
  * A room tile's edge (#117, DESIGN.md §5): a soft two-layer drop shadow and a paper grain. On a room's colour the grain
- * soft-lights at full strength; on plain paper it's much fainter, multiplied in light and screened in dark.
+ * soft-lights at about half the mock's strength (lowered twice on the phone); on plain paper it's much fainter,
+ * multiplied in light and screened in dark.
  */
 export const ROOM_EDGE = {
   shadow: {
@@ -135,8 +136,8 @@ export const ROOM_EDGE = {
     light: [{ y: 1.5, blur: 4.5, color: 'rgba(21,29,24,0.12)' }, { y: 12, blur: 27, color: 'rgba(21,29,24,0.12)' }],
   },
   grain: {
-    painted: { blend: 'soft-light', opacity: 1 },
-    paper: { light: { blend: 'multiply', opacity: 0.1 }, dark: { blend: 'screen', opacity: 0.06 } },
+    painted: { blend: 'soft-light', opacity: 0.525 },
+    paper: { light: { blend: 'multiply', opacity: 0.0525 }, dark: { blend: 'screen', opacity: 0.0315 } },
     /** The noise tile's side: `scripts/grain` draws 256px for 3×. */
     tileDp: 256 / 3,
   },

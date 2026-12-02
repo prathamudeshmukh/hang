@@ -214,8 +214,8 @@ Elevation is nearly flat: no shadows on the wall. Sheets cast one (`0 -8 24 / 25
 - **Room tile shadow**, two layers: dark `0 3 9 / 30%` + `0 15 33 / 22%` (black); light `0 1.5 4.5 / 12%` +
   `0 12 27 / 12%` (ink `#151D18`).
 - **Paper grain:** a fine greyscale noise (`assets/images/grain@3x.png`, rendered by `npm run grain`) over the fill,
-  clipped to the tile, under the words and thumbnails. Soft-light at full strength on a room's colour; on plain
-  paper multiply at 10% in light, screen at 6% in dark.
+  clipped to the tile, under the words and thumbnails. Soft-light at 52.5% on a room's colour; on plain paper
+  multiply at 5.25% in light, screen at 3.15% in dark (about half the mock's strength, lowered twice on the phone).
 Post cards are drawn with **top and bottom rules**, not boxes.
 
 ---
