@@ -24,6 +24,8 @@ import { ImageViewerProvider, useImageViewer, useViewerState } from './image/ima
 import { useQuickFade } from '@/theme/useQuickFade';
 import { MoveSheet } from './MoveSheet';
 import { TopShade } from './TopShade';
+import { FilingActionsProvider } from './filing/filingActions';
+import { useFiling } from './filing/useFiling';
 import type { CardModel } from '@/grid/cardModel';
 import { reportMediaDrawn, useFeedHero, useFeedTextFade } from './useFeedHero';
 
@@ -93,6 +95,8 @@ function Pager({ session, pages, height, onShown }: PagerProps) {
   const list = useRef<FlatList<FeedPage>>(null);
   const { index, onViewableItemsChanged } = useCurrentPage(session, pages);
   const step = useStep(list, index, pages.length);
+  const advance = useCallback(() => step('next'), [step]);
+  const filing = useFiling(advance);
   const shownCard = pages[index]?.card ?? null;
   useEffect(() => onShown(shownCard), [onShown, shownCard]);
   const viewer = useImageViewer();
@@ -112,7 +116,7 @@ function Pager({ session, pages, height, onShown }: PagerProps) {
   );
 
   return (
-    <>
+    <FilingActionsProvider value={filing}>
       <FlatList
         ref={list}
         data={pages}
@@ -128,12 +132,14 @@ function Pager({ session, pages, height, onShown }: PagerProps) {
         initialNumToRender={1}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={VISIBLE_TO_COUNT}
+        onScrollBeginDrag={filing.cancel}
+        keyboardShouldPersistTaps="handled"
       />
       <StatusBar style="light" hidden={chromeHidden} />
       <TopShade hidden={chromeHidden} />
       <Counter text={counterText(index, pages.length)} hidden={chromeHidden} />
       <MoveSheetHost page={pages.find(({ card }) => card.id === movingId) ?? null} onClose={() => setMovingId(null)} />
-    </>
+    </FilingActionsProvider>
   );
 }
 

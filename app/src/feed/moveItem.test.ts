@@ -44,3 +44,20 @@ describe('moveItem', () => {
     assert.deepEqual(calls, ['warn Could not move an item: collection c9 not found', 'tell']);
   });
 });
+
+describe('moveItem result', () => {
+  it('says the item moved', () => {
+    const { moveItem } = setup();
+    assert.equal(moveItem({ id: 'i1', from: null, to: 'c1' }), true);
+  });
+
+  it('says it did not when filing fails or there was nothing to do', () => {
+    const failing = setup({
+      file: () => {
+        throw new Error('locked');
+      },
+    });
+    const { moveItem } = setup();
+    assert.deepEqual([failing.moveItem({ id: 'i1', from: null, to: 'c1' }), moveItem({ id: 'i1', from: 'c1', to: 'c1' })], [false, false]);
+  });
+});

@@ -1,0 +1,77 @@
+# #91: one tap files an Inbox item from its feed page. Starts in the run's room (end of share-into-new-room):
+# Move sends the item back to the Inbox, then its Inbox page files it into the room with one chip.
+# Env (from run.sh): URL_PATTERN, ROOM.
+appId: com.prathamesh.hang
+---
+- tapOn:
+    id: ${URL_PATTERN}
+- extendedWaitUntil:
+    visible:
+      id: feed
+    timeout: 5000
+# A sorted page keeps Move.
+- assertNotVisible:
+    id: feed-filing
+- tapOn:
+    id: feed-move
+- tapOn:
+    id: chip:Inbox
+- assertVisible: moved to Inbox
+- back
+- back
+- extendedWaitUntil:
+    visible:
+      id: inbox
+    timeout: 5000
+- tapOn:
+    id: inbox
+- tapOn:
+    id: ${URL_PATTERN}
+- extendedWaitUntil:
+    visible:
+      id: feed-filing
+    timeout: 5000
+# A new room sorts last (fixed order), past the screen's edge: swipe the row to it.
+- repeat:
+    while:
+      notVisible:
+        id: chip:${ROOM}
+    times: 8
+    commands:
+      - swipe:
+          from:
+            id: feed-filing
+          direction: LEFT
+- tapOn:
+    id: chip:${ROOM}
+# With more unsorted items the feed moves on after its pause (MOTION.filedPauseMs); the filed page is one back.
+- runFlow:
+    when:
+      visible:
+        id: feed-counter
+    commands:
+      - extendedWaitUntil:
+          notVisible: moved to ${ROOM}
+          timeout: 3000
+      - swipe:
+          direction: DOWN
+- assertVisible: moved to ${ROOM}
+# The filed page keeps its row for this visit: its room selected, the Inbox there to un-file it.
+- assertVisible:
+    id: chip:${ROOM}
+    selected: true
+- repeat:
+    while:
+      notVisible:
+        id: chip:Inbox
+    times: 8
+    commands:
+      - swipe:
+          from:
+            id: feed-filing
+          direction: LEFT
+- assertVisible:
+    id: chip:Inbox
+- back
+- assertNotVisible:
+    id: ${URL_PATTERN}

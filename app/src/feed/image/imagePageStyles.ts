@@ -16,6 +16,8 @@ export const useImagePageStyles = makeStyles(({ color }) => ({
     gap: SPACE.rhythm,
   },
   words: { gap: SPACE.caption },
+  /** The chrome's own gap already spaces the row from the pills (#91). */
+  filing: { marginBottom: 0 },
   pills: { flexDirection: 'row', gap: SPACE.chip },
   /** The flyer stands in for it on the way back (#33). */
   hidden: { opacity: 0 },

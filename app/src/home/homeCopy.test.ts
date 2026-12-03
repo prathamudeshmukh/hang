@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { countInWords, dayKey, dayLine, greetingFor, inboxPill, nextGreetingChange, roomLabel, savedMonthNote } from './homeCopy.ts';
+import { countInWords, dayKey, dayLine, emptyWallNote, greetingFor, inboxPill, nextGreetingChange, roomLabel, savedMonthNote } from './homeCopy.ts';
 
 const at = (hour: number, minute = 0) => new Date(2026, 10, 8, hour, minute);
 
@@ -99,5 +99,15 @@ describe('nextGreetingChange', () => {
 
   it('is five the same morning in the small hours', () => {
     assert.deepEqual(nextGreetingChange(new Date(2026, 10, 30, 2, 0)), new Date(2026, 10, 30, 5, 0));
+  });
+});
+
+describe('emptyWallNote (#91)', () => {
+  it('says everything is hung in an empty Inbox', () => {
+    assert.equal(emptyWallNote('inbox'), 'Everything’s hung.');
+  });
+
+  it('keeps the share how-to for an empty collection', () => {
+    assert.equal(emptyWallNote('collection'), 'An empty wall. Share anything from another app to hang it here.');
   });
 });

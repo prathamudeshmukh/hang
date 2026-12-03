@@ -128,3 +128,25 @@ describe('readFeed moves', () => {
     assert.equal(readFeed(s.sources, { ids: ['a'], origins }, CARD_NOW)[0].note, 'fetching…');
   });
 });
+
+describe('readFeed filing (#91)', () => {
+  let s: ReturnType<typeof setup>;
+  beforeEach(() => {
+    s = setup();
+    s.save('loose', null);
+    s.save('hung');
+  });
+
+  it('gives an unsorted page the filing row and a sorted one none', () => {
+    const ids = ['loose', 'hung'];
+    const pages = readFeed(s.sources, { ids, origins: originsOf(s.sources, ids) }, CARD_NOW);
+    assert.deepEqual(pages.map(({ filing }) => filing?.choices.map(({ name }) => name) ?? null), [['Reading', 'Recipes'], null]);
+  });
+
+  it('keeps the row on a page filed since the feed opened, with its place selected', () => {
+    const origins = originsOf(s.sources, ['loose']);
+    s.items.file('loose', 'c2');
+    const [page] = readFeed(s.sources, { ids: ['loose'], origins }, CARD_NOW);
+    assert.equal(page.filing?.selected, 'c2');
+  });
+});

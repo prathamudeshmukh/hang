@@ -1,6 +1,7 @@
 import { joinNote } from '../grid/catalogueNote.ts';
 import { postWords, sameCard, type CardMedia, type CardModel } from '../grid/cardModel.ts';
 import { actionFor, movedNote, PICTURE_LOST, type FeedAction } from './feedCopy.ts';
+import { sameFiling, type Filing } from './filing/filing.ts';
 
 export type FeedMedia =
   /** Thumbnails crop to fill the top of the page (#31). */
@@ -66,12 +67,14 @@ export interface FeedPage {
   readonly action: FeedAction;
   /** Where it hangs now; null is the Inbox. */
   readonly placeId: string | null;
+  /** *Where does it hang?* on the page, while it's unsorted or was filed this visit (#91). */
+  readonly filing: Filing | null;
   readonly accessibilityLabel: string;
 }
 
 /** Pages are rebuilt on every live-query refresh; this keeps unchanged ones from redrawing. */
 export function samePage(a: FeedPage, b: FeedPage): boolean {
-  return sameCard(a.card, b.card) && a.note === b.note && a.summary === b.summary && a.opening?.text === b.opening?.text && a.placeId === b.placeId;
+  return sameCard(a.card, b.card) && a.note === b.note && a.summary === b.summary && a.opening?.text === b.opening?.text && a.placeId === b.placeId && sameFiling(a.filing, b.filing);
 }
 
 export interface FeedPageExtras {
@@ -81,6 +84,7 @@ export interface FeedPageExtras {
   /** Set when the item was moved since the feed opened: the place's name, or null if it isn't on the device. */
   readonly movedTo?: string | null;
   readonly placeId: string | null;
+  readonly filing?: Filing | null;
   /** *saved 3 days ago*; only a link's note carries it (#54). */
   readonly saved?: string | null;
 }
@@ -142,6 +146,7 @@ export function toFeedPage(card: CardModel, extras: FeedPageExtras): FeedPage {
     opening,
     action: actionFor(card.variant),
     placeId: extras.placeId,
+    filing: extras.filing ?? null,
     accessibilityLabel: labelOf(card, media),
   };
 }

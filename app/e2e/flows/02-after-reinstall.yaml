@@ -11,3 +11,4 @@ name: Still there after reinstall
 - runFlow: rediscover.yaml
 # Last: it takes the run's item out of the Inbox, which everything above relies on.
 - runFlow: share-into-new-room.yaml
+- runFlow: file-from-feed.yaml

@@ -8,6 +8,7 @@ import type { FeedPageViewProps } from '../FeedPageView';
 import type { Opening } from '../feedPage';
 import { PAGE_ACTIONS, stepOf } from '../pageA11y';
 import { useFeedTextFade, useHiddenUnderFlyer } from '../useFeedHero';
+import { FilingRow } from '../filing/FilingRow';
 import { OpeningText } from './OpeningText';
 import { textBlockTop } from './textLayout';
 import { useTextPageStyles } from './textPageStyles';
@@ -39,9 +40,12 @@ export function TextPageView({ page, opening, height, bottomInset, onOpen, onMov
         </View>
         <OpeningText opening={opening} onPress={() => onOpen(page)} onLaidOut={laidOut} />
       </Animated.View>
+      <Animated.View style={textFade}>
+        {page.filing ? <FilingRow page={page} filing={page.filing} bottomInset={bottomInset} /> : null}
+      </Animated.View>
       <Animated.View style={[styles.pills, textFade]}>
         <Pill kind="filled" label={page.action} testID="feed-open" onPress={() => onOpen(page)} />
-        <Pill label="Move" testID="feed-move" onPress={() => onMove(page)} />
+        {page.filing ? null : <Pill label="Move" testID="feed-move" onPress={() => onMove(page)} />}
       </Animated.View>
     </View>
   );

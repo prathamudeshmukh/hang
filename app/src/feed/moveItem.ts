@@ -16,17 +16,18 @@ export interface Move {
   readonly to: string | null;
 }
 
-/** The tick confirms a move that is on disk, so it only comes after the write. */
+/** The tick confirms a move that is on disk, so it only comes after the write. True when the item moved. */
 export function createMoveItem({ file, tick, warn, tellUser }: MoveItemPorts) {
-  return function moveItem({ id, from, to }: Move): void {
-    if (from === to) return;
+  return function moveItem({ id, from, to }: Move): boolean {
+    if (from === to) return false;
     try {
       file(id, to);
     } catch (error) {
       warn(`Could not move an item: ${errorMessage(error)}`);
       tellUser();
-      return;
+      return false;
     }
     tick();
+    return true;
   };
 }

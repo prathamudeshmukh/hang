@@ -296,6 +296,8 @@ Storage bucket `media` (private): `{user_id}/thumbs/{item_id}.webp` and
 - **Inbox** = `collection_id is null and deleted_at is null`.
 - **Recently saved** = the latest 12 items by `created_at`; Inbox items are badged. Beside its name,
   an *Inbox · twelve* pill opens the Inbox; it's only there while something is unsorted (#97).
+- **Filing from the feed** (#91): an Inbox item's feed page offers every collection as chips; one tap sets
+  `collection_id` and pages to the next item. No pre-selection until the AI pick exists.
 - **Rediscover** (one per day, deterministic for that date): `created_at < now() − 30d`, not
   opened in 30 days, `rediscovered_on` empty or more than 60 days ago; prefers unread items. If no
   item qualifies, the section is hidden. The pick is stamped (`rediscovered_on` = today, local date)
