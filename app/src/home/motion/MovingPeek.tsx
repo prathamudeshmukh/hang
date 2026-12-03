@@ -28,21 +28,26 @@ interface Placed {
   readonly progress: SharedValue<number>;
 }
 
+// slotX is plain JS: the slots' x are worked out here, so the worklets only interpolate numbers on the UI thread.
 function Sliding({ uri, side, progress, from, to }: Placed & { readonly from: number; readonly to: number }) {
-  const look = useAnimatedStyle(() => ({ transform: [{ translateX: lerp(slotX(from, side), slotX(to, side), progress.get()) }] }));
+  const fromX = slotX(from, side);
+  const toX = slotX(to, side);
+  const look = useAnimatedStyle(() => ({ transform: [{ translateX: lerp(fromX, toX, progress.get()) }] }));
   return <Animated.View style={[styles.slot, look]}><Thumb uri={uri} side={side} /></Animated.View>;
 }
 
 function Dropping({ uri, side, progress, at }: Placed & { readonly at: number }) {
+  const x = slotX(at, side);
   const look = useAnimatedStyle(() => {
     const t = progress.get();
-    return { opacity: t, transform: [{ translateX: slotX(at, side) }, { translateY: lerp(dropDp, 0, t) }, { scale: lerp(dropScale, 1, t) }] };
+    return { opacity: t, transform: [{ translateX: x }, { translateY: lerp(dropDp, 0, t) }, { scale: lerp(dropScale, 1, t) }] };
   });
   return <Animated.View style={[styles.slot, look]}><Thumb uri={uri} side={side} /></Animated.View>;
 }
 
 function Leaving({ uri, side, progress, from }: Placed & { readonly from: number }) {
-  const look = useAnimatedStyle(() => ({ opacity: progress.get(), transform: [{ translateX: slotX(from, side) + lerp(leaveDp, 0, progress.get()) }] }));
+  const x = slotX(from, side);
+  const look = useAnimatedStyle(() => ({ opacity: progress.get(), transform: [{ translateX: x + lerp(leaveDp, 0, progress.get()) }] }));
   return <Animated.View style={[styles.slot, look]}><Thumb uri={uri} side={side} /></Animated.View>;
 }
 
