@@ -42,6 +42,24 @@ describe('backdateForRediscover', () => {
     assert.equal(deps.db.select().from(outbox).all().length, queued);
   });
 
+  it('passes over an item saved minutes ago, which its first syncs would put back (#128)', () => {
+    const { deps, share, ready } = setup();
+    share('settled');
+    ready('settled');
+    deps.clock.advance(DAY_MS);
+    share('fresh');
+    ready('fresh');
+
+    assert.equal(backdateForRediscover(deps.db, new Date(T0 + DAY_MS + 60_000)), 'settled');
+  });
+
+  it('takes a fresh item when nothing older is ready', () => {
+    const { share, ready, deps } = setup();
+    share('fresh');
+    ready('fresh');
+    assert.equal(backdateForRediscover(deps.db, new Date(T0 + 60_000)), 'fresh');
+  });
+
   it('does nothing when no item is ready', () => {
     const { deps, share } = setup();
     share('a');
