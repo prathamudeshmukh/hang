@@ -9,6 +9,7 @@ import { PAGE_ACTIONS, stepOf } from '../pageA11y';
 import { Shade } from '@/theme/Shade';
 import { useQuickFade } from '@/theme/useQuickFade';
 import { useFeedTextFade, useHiddenUnderFlyer } from '../useFeedHero';
+import { FilingRow } from '../filing/FilingRow';
 import { useImagePageStyles } from './imagePageStyles';
 import { useImageChrome } from './useImageChrome';
 import { ZoomableImage } from './ZoomableImage';
@@ -48,8 +49,9 @@ export function ImagePageView({ page, image, height, bottomInset, onOpen, onMove
           <NoteText testID="feed-note" numberOfLines={1}>{page.note}</NoteText>
           {page.showTitle && page.card.title ? <NameText token="titleL" numberOfLines={TITLE_LINES}>{page.card.title}</NameText> : null}
         </View>
+        {page.filing ? <FilingRow page={page} filing={page.filing} bottomInset={bottomInset} style={styles.filing} /> : null}
         <View style={styles.pills}>
-          <Pill kind="filled" label="Move" testID="feed-move" onPress={() => onMove(page)} />
+          {page.filing ? null : <Pill kind="filled" label="Move" testID="feed-move" onPress={() => onMove(page)} />}
           <Pill label={page.action} testID="feed-open" onPress={() => onOpen(page)} />
         </View>
       </Animated.View>

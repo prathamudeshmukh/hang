@@ -23,6 +23,7 @@ import { NameText, NoteText } from '@/theme/Text';
 import { useTheme } from '@/theme/theme';
 import { SPACE } from '@/theme/tokens';
 import { appListSources } from './appListSources';
+import { emptyWallNote } from './homeCopy';
 import { readPlace, type Place, type PlaceList } from './homeLists';
 import { SyncProblem } from './SyncProblem';
 import { useLiveQuery } from './useLiveQuery';
@@ -33,7 +34,6 @@ import { RecedingTitle } from './motion/Receding';
 
 const NO_CARDS: readonly CardModel[] = [];
 const placeKey = (place: Place) => (place.kind === 'inbox' ? 'inbox' : `collection:${place.id}`);
-const EMPTY_WALL = 'An empty wall. Share anything from another app to hang it here.';
 const GONE = 'This collection isn’t on this device any more.';
 
 interface PlaceHeaderProps {
@@ -84,7 +84,7 @@ function PlaceHeader({ place, list, controls, onBandLayout }: PlaceHeaderProps) 
       {list?.room ? <Band room={list.room} onLayout={onBandLayout}>{title}</Band> : title}
       <PlaceControls {...controls} />
       <SyncProblem />
-      {list?.cards.length === 0 ? <NoteText>{EMPTY_WALL}</NoteText> : null}
+      {list?.cards.length === 0 ? <NoteText>{emptyWallNote(place.kind)}</NoteText> : null}
       {list ? null : <NoteText>{GONE}</NoteText>}
     </View>
   );

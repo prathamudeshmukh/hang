@@ -63,3 +63,14 @@ export function inboxPill(unsorted: number): { readonly label: string; readonly 
   const count = countInWords(unsorted);
   return { label: `Inbox · ${count}`, accessibilityLabel: `Open the Inbox, ${count} unsorted` };
 }
+
+const EMPTY_WALL = {
+  /** An Inbox emptied by filing is done, not broken (#91). */
+  inbox: 'Everything’s hung.',
+  collection: 'An empty wall. Share anything from another app to hang it here.',
+} as const;
+
+/** What an empty Inbox or collection says under its title. */
+export function emptyWallNote(place: keyof typeof EMPTY_WALL): string {
+  return EMPTY_WALL[place];
+}

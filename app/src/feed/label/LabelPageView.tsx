@@ -8,6 +8,7 @@ import type { FeedPageViewProps } from '../FeedPageView';
 import { PAGE_ACTIONS, stepOf } from '../pageA11y';
 import { textBlockTop } from '../text/textLayout';
 import { useFeedTextFade, useHiddenUnderFlyer } from '../useFeedHero';
+import { FilingRow } from '../filing/FilingRow';
 import { useLabelPageStyles } from './labelPageStyles';
 
 const TITLE_LINES = 8;
@@ -40,9 +41,12 @@ export function LabelPageView({ page, height, bottomInset, onOpen, onMove, onSte
           {page.summary ? <NameText token="bodyRead" color="ink2" numberOfLines={page.summaryLines}>{page.summary}</NameText> : null}
         </Animated.View>
       </View>
+      <Animated.View style={textFade}>
+        {page.filing ? <FilingRow page={page} filing={page.filing} bottomInset={bottomInset} /> : null}
+      </Animated.View>
       <Animated.View style={[styles.pills, textFade]}>
         <Pill kind="filled" label={page.action} testID="feed-open" onPress={() => onOpen(page)} />
-        <Pill label="Move" testID="feed-move" onPress={() => onMove(page)} />
+        {page.filing ? null : <Pill label="Move" testID="feed-move" onPress={() => onMove(page)} />}
       </Animated.View>
     </PrintPaper>
   );

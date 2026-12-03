@@ -191,6 +191,8 @@ export const MOTION = {
    * `shrinkTo` until what follows it, `clearDp` below, has covered it; Home's date fades over `dateFadeDp`.
    */
   recede: { titleSpeed: 0.25, clearDp: 20, shrinkTo: 0.94, dateFadeDp: 70 },
+  /** Filing from a feed page (#91): how long *moved to X* shows before the next page comes. */
+  filedPauseMs: 400,
   /** Today's Rediscover print developing (DESIGN.md §7). */
   develop: { durationMs: 1600, blur: 8, brightness: 1.3 },
   /** Calm ease-out; no bounce or overshoot anywhere. */

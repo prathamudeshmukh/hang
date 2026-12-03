@@ -462,6 +462,15 @@ the colour. The print's frame grows to fill the page.
 lines, and the note adds how long it has hung (*aeon.co · saved 3 days ago*: today, yesterday, 2–6 days ago, last
 week, 2–4 weeks ago, then *in March*, or *in March 2025* from another year). Other kinds keep their note and two lines.
 Actions are pills: **Read/Watch** (filled `screen-ink`), **Later**, **Move**.
+**Filing from the page** (#91): an unsorted item's page (from any way in: Inbox, strip, Rediscover) carries
+*Where does it hang?* over one sideways-scrolling row of chips, just above the pills, in the collections' fixed
+order with nothing selected and no Inbox chip, ending in **+ New**. Move leaves these pages: the row does its job.
+Post fit and an article's opening count the row as taken. One tap files the item (the move tick), the note turns
+*moved to X*, and after a short pause (~400ms, `MOTION`) the feed pages to the next page, whatever it is; the last
+page stays. A swipe during the pause cancels it. A page filed this visit keeps its row (its chip filled, Inbox added
+at the end) until the feed closes: another chip re-files and moves on again; Inbox un-files and stays. **+ New**'s
+Enter creates, files and moves on; a refused name takes the prompt's place, and the row lifts above the keyboard.
+On image pages the row hides with the rest of the chrome. With TalkBack on, filing announces *Hung in X* and stays.
 **Projector spill** (#79): under a page with a picture, the picture itself, mirrored, blurred (radius 40) and at
 32%, glows down the top 70% of the room below the media box and fades into `screen`, as if the screen were lit by
 what's on it. The colour only ever comes from that page's picture; it leaves with the text on the way back. Not on
@@ -549,6 +558,7 @@ Short, warm and literal. Gallery language used lightly: *hang*, *wall*, *room*, 
 | Dismiss hint | Swipe down to leave it in Inbox |
 | Greeting | Good morning / Good afternoon / Good evening |
 | Empty collection | An empty wall. Share anything from another app to hang it here. |
+| Empty Inbox (#91) | Everything’s hung. |
 | Empty Home (how-to, #75) | Things get here from other apps. · **Open anything**: A page, a video, a post: whatever you’re looking at. · **Tap Share**: Usually in the top bar, or under ⋮. · **Pick Hang**: It may be under More. |
 | First pull on a new device | Bringing your wall over… |
 | Sign-in, shares waiting | 1 link waiting to hang. Sign in to keep it. / 3 links waiting to hang. Sign in to keep them. |

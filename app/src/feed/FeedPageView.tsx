@@ -16,6 +16,7 @@ import { usePictureFit } from './usePictureFit';
 import { OpeningText } from './text/OpeningText';
 import { TextPageView } from './text/TextPageView';
 import { useFeedTextFade } from './useFeedHero';
+import { FilingRow } from './filing/FilingRow';
 
 const TITLE_LINES = 3;
 
@@ -65,9 +66,10 @@ function MediaPageView({ page, height, bottomInset, onOpen, onMove, onStep, onMe
           {page.summary ? <NameText token="bodyRead" color="ink2" numberOfLines={page.summaryLines}>{page.summary}</NameText> : null}
           {page.opening ? <OpeningText opening={page.opening} onPress={() => onOpen(page)} /> : null}
         </View>
+        {page.filing ? <FilingRow page={page} filing={page.filing} bottomInset={bottomInset} /> : null}
         <View style={styles.pills}>
           <Pill kind="filled" label={page.action} testID="feed-open" onPress={() => onOpen(page)} />
-          <Pill label="Move" testID="feed-move" onPress={() => onMove(page)} />
+          {page.filing ? null : <Pill label="Move" testID="feed-move" onPress={() => onMove(page)} />}
         </View>
       </Animated.View>
     </View>

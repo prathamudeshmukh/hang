@@ -9,6 +9,7 @@ import { PICTURE_LOST } from '../feedCopy';
 import type { PostMedia } from '../feedPage';
 import { PAGE_ACTIONS, stepOf } from '../pageA11y';
 import { useFeedTextFade, useFeedTrailFade, useHiddenUnderFlyer } from '../useFeedHero';
+import { FilingRow } from '../filing/FilingRow';
 import { PostImprint } from './PostImprint';
 import { PostMeasure } from './PostMeasure';
 import { PostPicture } from './PostPicture';
@@ -107,8 +108,11 @@ export function PostPageView({ page, post, height, bottomInset, onOpen, onMove, 
           </View>
         </View>
       </View>
+      <Animated.View style={trailFade}>
+        {page.filing ? <FilingRow page={page} filing={page.filing} bottomInset={bottomInset} /> : null}
+      </Animated.View>
       <Animated.View style={[styles.pills, trailFade]}>
-        <Pill kind="filled" label="Move" testID="feed-move" onPress={() => onMove(page)} />
+        {page.filing ? null : <Pill kind="filled" label="Move" testID="feed-move" onPress={() => onMove(page)} />}
         <Pill label={page.action} testID="feed-open" onPress={() => onOpen(page)} />
       </Animated.View>
     </View>

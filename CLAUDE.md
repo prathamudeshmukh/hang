@@ -149,6 +149,12 @@ name field (pure rules in `newCollectionDraft.ts`; a draft with text survives a 
 sheet selects the new collection (Save still files; a refused name shows in the footer hint), Move moves into it and
 closes. Edge-to-edge means `adjustResize` doesn't lift the sheets: `useSheetLift` does. E2E waits on `testID="feed"`, `feed-counter`, `feed-move`.
 
+Filing from the page (`src/feed/filing/`, #91): `readFeed` gives an unsorted page (or one filed since the feed opened)
+a `filing` (pure `filingOf`: chips in `position` order, nothing pre-selected, Inbox only once filed). `FilingRow` draws
+it on all five page kinds through `CollectionChips layout="row"` in place of Move; the Pager's `useFiling` (context
+`FilingActionsProvider`) files, ticks, and after `MOTION.filedPauseMs` steps to the next page (`pendingAdvance`,
+cancelled by a drag). Pure `filingAdvance`: Inbox and TalkBack stay. E2E: `file-from-feed.yaml` ends flow 02.
+
 Hero (`src/hero/`, #32): every way into the feed goes through `hero.open({ ids, card, scope })` (`appHero.ts`), and the
 feed's `usePreventRemove` sends every way out through `hero.back`. `hero.ts` runs the trip (`trip.ts` reducer:
 boarding → flying → settling → leaving, or a plain fading cross-fade) with injected ports; `HeroLayer` (above `<Stack>`)
