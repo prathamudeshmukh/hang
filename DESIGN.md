@@ -69,7 +69,7 @@ and *Ultramarine* (cool white, blue accent, dropping vermilion) were turned down
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `wall` | `#EDF0EA` | `#161C18` | Default background: Home, collections, search, sheets |
-| `wallDeep` | `#E2E7DE` | `#111612` | The feature wall: Today on Home (greeting, Recently saved, Rediscover) |
+| `wallDeep` | `#E2E7DE` | `#111612` | The feature wall: Today on Home (greeting, Up next, Recently saved) |
 | `raised` | `#F9FAF6` | `#202823` | Chips, inputs, the share sheet's selected state |
 | `rule` | `#D6DCD2` | `#323C35` | Hairlines, dividers, unselected chip borders |
 | `ink` | `#151D18` | `#E6ECE6` | Primary text, primary buttons |
@@ -85,7 +85,7 @@ Light or dark follows the system setting. Never pure black on the wall. The dark
 ### The feature wall
 
 Galleries paint the wall behind the main piece a shade deeper. On Home, Today (greeting, Recently saved,
-Rediscover) sits on `wallDeep`, bleeding to the screen edges and up behind the status bar; the collections hang on
+Up next) sits on `wallDeep`, bleeding to the screen edges and up behind the status bar; the collections hang on
 the plain wall below. It is a tone, never an accent, and appears nowhere else.
 
 ### Accent: vermilion
@@ -132,7 +132,7 @@ better; a colour that can't is pushed away from its ink until it does. Inside a 
 |---|---|
 | Home · room tiles | The whole tile is the room's fill, written on in its ink, with three small thumbnails along its foot (§8 "Rooms on Home"); no colour → plain `raised`, and with no pictures either, the newest title in place of the thumbnails |
 | Collection header | The title painted in the colour from the top of the screen (behind the status bar) to just under the underline; the underline draws in its ink; the status bar icons follow it until it scrolls away. Kind filters, Shuffle and notes stay on the wall |
-| Prints without a picture | Articles without an image, videos without a poster, wall-label links, failed reads: on one of the room's three shades, picked by the item's id, the same in the collection, Recently saved and Rediscover |
+| Prints without a picture | Articles without an image, videos without a poster, wall-label links, failed reads: on one of the room's three shades, picked by the item's id, the same in the collection, Recently saved and Up next |
 | Fetching | A print still being read, and a picture still downloading, wait on their colour with *fetching…* instead of a dashed outline; the picture cross-fades over it. One that never comes or fails to load leaves the colour |
 | Hero | A text print's frame flies from its colour to the screening room's, and back |
 
@@ -177,7 +177,7 @@ Newsreader's optical-size axis is set automatically from the point size.
 | `display` | Newsreader | 40 / 1.0, −3% | 350 | *Hang* on sign-in, a label page's title in the feed |
 | `title-l` | Newsreader | 30 / 1.05, −2% | 350 | Swipe feed title |
 | `title` | Newsreader | 26 / 1.1, −2% | 400 | Reader headline |
-| `title-s` | Newsreader | 18 / 1.15 | 400 | Section names, Rediscover, room labels and a room of words' title on Home |
+| `title-s` | Newsreader | 18 / 1.15 | 400 | Section names, Up next's rows, room labels and a room of words' title on Home |
 | `body-read` | Newsreader | 17 / 1.6 | 400 | Reader body (user can adjust 15–21) |
 | `note` | Newsreader *italic* | 13 / 1.35 | 400 | Catalogue notes |
 | `byline` | Newsreader | 14 / 1.3 | 400 | A post card's author, above its words |
@@ -209,7 +209,7 @@ Minimum rendered size is 12sp for anything functional. Everything scales with th
 | Phone-level containers (screening room, reader) | 0 (full bleed) |
 
 Elevation is nearly flat: no shadows on the wall. Sheets cast one (`0 -8 24 / 25%`), and so do Home's room tiles
-(#117): a room is an object you walk into, a print is not. Prints, the strip and Rediscover stay flat.
+(#117): a room is an object you walk into, a print is not. Prints, the strip and Up next stay flat.
 
 - **Room tile shadow**, two layers: dark `0 3 9 / 30%` + `0 15 33 / 22%` (black); light `0 1.5 4.5 / 12%` +
   `0 12 27 / 12%` (ink `#151D18`).
@@ -248,7 +248,7 @@ The same print travels with you:
 | Grid card → swipe feed | The tapped image grows from its grid position to full-bleed; the wall cross-fades to `screen` (340ms) |
 | Feed → reader | The feed image settles into the reader's hero position; the text fades up 60ms behind |
 | Back | Exact reverse, back to the item's *current* grid position |
-| Home strip / Rediscover → feed | Same rule as grid cards |
+| Home strip / Up next → feed | Same rule as grid cards |
 
 The flyer moves on its own curve, `cubic-bezier(.3,0,.1,1)` over 340ms in both directions (`MOTION.flight`): the
 calm ease-out made a long trip jump and then drift, so the print now lifts off before it travels. The ground under
@@ -264,7 +264,7 @@ image is drawn, so there's never a flash.
 
 | Moment | Motion | Frequency |
 |---|---|---|
-| **Rediscover develops** | Blur 8→0, saturation 0→1, brightness 1.3→1 over 1600ms | First view per day: the sight that stamps the pick |
+| **From the back develops** | Blur 8→0, saturation 0→1, brightness 1.3→1 over 1600ms | Up next's *from the back* card (Rediscover's pick), first view per day: the sight that stamps it |
 | **Fetching fills in** | Two beats. Text lands: the card comes in from the fetching card's 50% ink (340ms); while an image is on its way its box stays dashed. Image lands: it cross-fades over the dashed box (700ms) | Once each, only while the card is on screen (grid and Recently saved) |
 | **Entering a room** | A 2px ink underline draws left to right under the collection title (600ms), once the push has settled. Not in the Inbox | Each entry into a collection |
 | **Finishing a read** | One vermilion stroke strikes through "unread", then *read · 8 Nov* fades in | Once, on reaching ~95% |
@@ -276,12 +276,12 @@ Home moves only when something changed, and each moment plays once. Chosen 2026-
 
 | Moment | Motion | When |
 |---|---|---|
-| **The lights come up** | Date fades (340ms) · greeting rises 8dp (600ms, +60ms) · section names · strip prints drop 6dp, 45ms apart · Rediscover, whose develop starts with it · rooms rise 6dp, 60ms apart. Settled by ~1.1s | The first time Home is shown for an account in each app process, as the splash lifts (or right after sign-in). Never on a font-size remount, a resume, a refresh or coming back from the feed |
+| **The lights come up** | Date fades (340ms) · greeting rises 8dp (600ms, +60ms) · section names · strip prints drop 6dp, 45ms apart · Up next's cards, the *from the back* one's develop starting with it · rooms rise 6dp, 60ms apart. Settled by ~1.1s | The first time Home is shown for an account in each app process, as the splash lifts (or right after sign-in). Never on a font-size remount, a resume, a refresh or coming back from the feed |
 | **A new piece is hung** | The other strip prints slide along from where they hung (340ms); new prints drop 10dp in, front first, 45ms apart, then fill in as usual | Any print new to the strip since Home was last on screen (shared here or synced in). A print shared from another app waits at its start until you come back |
 | **A room rehangs** | Each thumbnail slides to its new slot (600ms); a new one drops 14dp in from 92% (480ms, +120ms), wherever it ranks; one that leaves slides 12dp out and fades (340ms). The fill cross-fades when the room's colour changes (600ms); words ↔ pictures cross-fade (340ms). A room that moved up on the wall slides there first (340ms) | The room's thumbnails or colour changed: a new picture, a card ranked in after the photos, one that left, one that finished downloading. Plays the first time at least half the tile is on screen after it. Reduce motion: the tile changes in place |
 | **Words change in place** | The changed word steps up and out (180ms), the new one rises in (340ms); only the words from the first that differs move | The Inbox count, room counts, the Collections count, the greeting turning over. The Inbox pill and its dot fade in (340ms) and out (180ms) |
 
-**Prints press in:** anything square that opens something (strip prints, Rediscover, room tiles, the grid cards
+**Prints press in:** anything square that opens something (strip prints, Up next's cards, room tiles, the grid cards
 everywhere) sinks to 0.97 over 120ms under the finger and comes back over 180ms, on top of the ripple. Round
 controls, ＋ New room and feed pages keep the ripple only.
 
@@ -350,6 +350,29 @@ something scrolls under the status bar, never over a screen's title or a collect
 at rest. Each takes the colour of the wall it sits on (`wallDeep` over Home's feature wall). Rejected: Android's own
 contrast band (a flat grey, not the wall), shading only for 3-button navigation (Expo can't tell the mode; a height
 cutoff is a guess, a native check is too much), and a shade that follows the scroll frame by frame.
+
+### Up next on Home (#122)
+
+The top of Today, under the greeting, before *Recently saved*. Hang's answer to "what first?" (SPEC §5). The section
+name is a plain *Up next* in `title-s`: no "For you", no badge, no count.
+
+- **The pick and two:** the first card (Carry on → Still warm → Fits now → From the back; always the one tonight's
+  notification names) is a full-width 16:9 print, its title under it in Newsreader 22 (two lines). The other two are
+  rows: a 72dp square print, the title in `title-s` (two lines) and the note line. Fewer picks, fewer cards: one is
+  only the wide print; none, no section at all (no placeholder).
+- **The reason is the note,** in `ink-2` so it reads before anything else: *still warm · saved Sunday*,
+  *fits tonight · 33 min*, *from the back · saved in November*, *carry on · 12 min left* when known.
+- **Not now · Let go** are words on every card's note line, at its right (`action-s`, `ink-3`, 48dp targets). Seeing
+  them says you're allowed to say no. The same two words are in the feed's overflow. *Let go* never asks to confirm: a
+  line *Let go. · Undo* (note voice, 5s) takes it back. Archiving isn't destructive, so no vermilion.
+- **After a no:** the card fades (180ms) and the next candidate slides up into its place (340ms, calm curve). With
+  nothing next, the section closes the same way. Reduce motion: they swap in place.
+- **Taps:** a print opens the feed on that pick through the hero; the feed holds Up next's cards in this order.
+- **Flat,** like every print (§5).
+
+Chosen 2026-12-03 (`.lavish/up-next-cards.html`, real wall) over three equal rows (choosing comes back) and three
+portrait prints across (titles shrink to card size, reasons wrap); and over a ⋯ sheet (two taps per no, hidden) or
+swiping cards away (undiscoverable, and Home already scrolls).
 
 ### Rooms on Home (#117)
 
@@ -534,6 +557,8 @@ Short, warm and literal. Gallery language used lightly: *hang*, *wall*, *room*, 
 | Fetch failed | couldn't read this · retry |
 | Offline share | fetching… |
 | Delete confirm | Take it down? (vermilion **Take down**) |
+| Up next reasons | still warm · saved Sunday · fits tonight · 33 min · from the back · saved in November |
+| Up next actions | Not now · Let go · after Let go: *Let go.* **Undo** |
 
 ---
 
