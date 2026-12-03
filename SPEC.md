@@ -25,8 +25,10 @@ users in v1.
 
 1. **Saving is a chore.** Most read-later apps make you file at save time, or file nothing.
    Hang asks once, pre-selects an answer, and lets you skip the question.
-2. **Backlogs rot.** Saves are newest-first and never come back. Hang has Shuffle and a daily
-   Rediscover.
+2. **Backlogs rot.** Saves are newest-first and never come back, and a wall of them gives no
+   answer to "what first?". Hang opens on **Up next**: at most three picks, each saying why
+   (still warm, fits now, from the back), one evening notification naming one of them, and a
+   guilt-free **Let go** for what you'll never get to (§5, decided 2026-12-03).
 3. **Mixed content looks bad together.** Articles, videos, posts and images each get a
    card designed for them, hung on the same wall.
 
@@ -76,7 +78,7 @@ back to a generic link card (Open Graph image, title, site), never to a broken s
 | 13 | AI | **Claude Haiku 5.5**, one structured call per item → collection, title, summary, tags (with vision for images) |
 | 14 | Offline | Local SQLite copy of metadata, article text and downscaled images; offline shares queue; simple pull-and-push sync |
 | 15 | Search | On-device SQLite **FTS5** over title, site, summary, tags and article text; type filters |
-| 16 | Home | Recently saved strip (holds the Inbox) → one Rediscover pick → collections as colour-field tiles, newest first, empty rooms in one line (#117) |
+| 16 | Home | **Up next** (≤3 picks with reasons; Rediscover is its third slot) → Recently saved strip (holds the Inbox) → collections as colour-field tiles, newest first, empty rooms in one line (#117) |
 | 17 | Design | "Curious on a calm base": Gallery direction. Full detail in DESIGN.md |
 | 18 | Name | **Hang** |
 
@@ -99,11 +101,10 @@ back to a generic link card (Open Graph image, title, site), never to a broken s
 
 1. Semantic search (pgvector embeddings)
 2. Highlights and notes in the reader
-3. Smarter Rediscover: items gather "dust"; a "let go" action deletes them guilt-free
-4. TikTok / Instagram / X video embeds; X threads
-5. Custom cover and a chosen colour per collection
-6. iOS build, sharing a collection (#103), export
-7. Others adding links to a collection shared with them (#104; added 2026-11-20, needs its own decision against "Social features" above)
+3. TikTok / Instagram / X video embeds; X threads
+4. Custom cover and a chosen colour per collection
+5. iOS build, sharing a collection (#103), export
+6. Others adding links to a collection shared with them (#104; added 2026-11-20, needs its own decision against "Social features" above)
 
 ---
 
@@ -267,6 +268,9 @@ items (
   progress         real,             -- 0–1 reader scroll / video position fraction
   last_opened_at   timestamptz,
   rediscovered_on  date,             -- last day shown in Rediscover
+  archived_at      timestamptz,      -- "Let go": off the wall, still found by search, undoable
+  not_now_until    date,             -- Up next skips the item until this day
+  carry_on         boolean,          -- answered "Not yet" after opening: first in Fits now
 
   created_at, updated_at, deleted_at
 )
@@ -296,7 +300,32 @@ Storage bucket `media` (private): `{user_id}/thumbs/{item_id}.webp` and
   opened in 30 days, `rediscovered_on` empty or more than 60 days ago; prefers unread items. If no
   item qualifies, the section is hidden. The pick is stamped (`rediscovered_on` = today, local date)
   the first time Home shows it, and an item stamped today stays the pick until tomorrow, even once
-  opened. Opening an item from anywhere sets `last_opened_at`.
+  opened. Opening an item from anywhere sets `last_opened_at`. Rediscover is no longer its own
+  section: it fills Up next's *From the back* slot.
+- **Up next** (top of Home, decided 2026-12-03): at most three picks, one per slot, chosen once a
+  day and stable until tomorrow. Candidates are live, unarchived items (Inbox included) not opened
+  today, with `not_now_until` empty or past.
+  - *Still warm*: saved in the last 7 days and never opened.
+  - *Fits now*: `carry_on` items first; otherwise length (`duration_s`, `reading_min`) fits the
+    time of day (short by day, long in the evening).
+  - *From the back*: the Rediscover pick.
+  An empty slot is dropped; no item fills two slots. Each card's note says why it's there
+  (*still warm · 2 days*, *fits tonight · 24 min*, *from March*). **Not now** sets `not_now_until`
+  to 14 days ahead; **Let go** sets `archived_at`. Ignoring a card records nothing.
+- **Carry on**: on the first return to Hang after opening an item from anywhere, its card asks once
+  *Finished? · Not yet*. *Not yet* sets `carry_on`; *Finished?* or no answer clears it and sets
+  `read_at`. Never asked twice for the same opening.
+- **Archived** items (`archived_at` set) leave the wall: no grid, strip, feed, room count, room
+  colour, Rediscover or Up next. Search still finds them, and *Bring back* clears `archived_at`.
+  *Let go* is on Up next cards and in the feed's overflow.
+- **Evening notification** (local, `expo-notifications`): at most one a day, at a time set in
+  Settings (default evening), naming one item with its thumbnail, never a count. The pick follows
+  Carry on → Still warm → Fits now → From the back, is the item Home shows that day, and skips
+  anything named in the last 7 days. It's rescheduled on every open and sync for tonight, +1, +2,
+  +3 and +7 days, so it goes quiet on its own when Hang isn't opened. Tapping opens the feed on it.
+- **Measure** (dev tools only, never in the app): the share of saves opened or let go within 30
+  days. Baseline 2026-12-03: no save is 30 days old yet (first save 2026-11-11); of the 25 live
+  saves at least 14 days old, 6 were opened within 14 days (24%).
 - **Room tile** (Home, #117) = up to three of the collection's live items with a downloaded thumbnail (photos,
   videos and posts first, then newest; one per `image_url`), and its newest live item (for its title when there's
   neither picture nor colour, and for the order: newest `created_at` first), derived on the device. Empty rooms
@@ -347,7 +376,7 @@ and the thumbnail image (vision) for `image`/`video`/`link`; plus the user's col
 2. Android share target → translucent share sheet ("Where does it hang?")
 3. Extraction for all nine adapters in §4, with the generic fallback
 4. AI enrichment (§6)
-5. Home: Recently saved, Rediscover, Collections
+5. Home: Up next (with Rediscover as a slot), Recently saved, Collections; Let go (archive); one evening notification
 6. Collection masonry grid with type filters and Shuffle
 7. Swipe feed (screening room); inline YouTube/Vimeo/direct video
 8. Reader: themes, font size, remembered position, finish moment
@@ -361,7 +390,7 @@ and the thumbnail image (vision) for `image`/`video`/`link`; plus the user's col
 ### Out of v1
 
 Everything in *Deferred* (§3), plus: multi-device conflict handling beyond last write wins,
-notifications, widgets, import from other apps (Pocket/Raindrop export), web app.
+widgets (a later follow-up to the notification), other notifications, import from other apps (Pocket/Raindrop export), web app.
 
 ### Security requirements (non-negotiable)
 
