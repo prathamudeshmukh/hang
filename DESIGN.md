@@ -208,7 +208,14 @@ Minimum rendered size is 12sp for anything functional. Everything scales with th
 | Bottom sheets | **24px** top corners (`sheet`) |
 | Phone-level containers (screening room, reader) | 0 (full bleed) |
 
-Elevation is nearly flat: no shadows on the wall. Only sheets cast one (`0 -8 24 / 25%`).
+Elevation is nearly flat: no shadows on the wall. Sheets cast one (`0 -8 24 / 25%`), and so do Home's room tiles
+(#117): a room is an object you walk into, a print is not. Prints, the strip and Rediscover stay flat.
+
+- **Room tile shadow**, two layers: dark `0 3 9 / 30%` + `0 15 33 / 22%` (black); light `0 1.5 4.5 / 12%` +
+  `0 12 27 / 12%` (ink `#151D18`).
+- **Paper grain:** a fine greyscale noise (`assets/images/grain@3x.png`, rendered by `npm run grain`) over the fill,
+  clipped to the tile, under the words and thumbnails. Soft-light at 52.5% on a room's colour; on plain paper
+  multiply at 5.25% in light, screen at 3.15% in dark (about half the mock's strength, lowered twice on the phone).
 Post cards are drawn with **top and bottom rules**, not boxes.
 
 ---
@@ -350,7 +357,7 @@ Under *Collections · twelve* (every room, empty ones included), rooms with some
 wall of square tiles (12dp between columns, 16dp between rows). The colour carries the room; the pictures only hint.
 
 - **Field:** the whole tile is the room's fill (§3), written on in its ink. Grey rooms stay grey; a room whose pictures
-  give no colour is plain `raised` paper.
+  give no colour is plain `raised` paper. It casts a soft shadow and carries a paper grain (§5).
 - **Words:** inside, top-left, 12dp in: the name in `title` (26), up to two lines then cut off, and the count under it
   as a bare word in `note` (*eight*). A screen reader hears *AI, eight things*.
 - **Thumbnails:** three equal squares across the foot (about 50dp on a 412dp phone), 4dp apart, 2dp radius, a faint
