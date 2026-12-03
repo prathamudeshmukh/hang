@@ -45,7 +45,7 @@ describe('readHome', () => {
   });
 
   it('is empty on a new device, waiting for the first pull', () => {
-    assert.deepEqual(readHome(s.sources, AT), { wall: 'waiting', recent: [], inboxCount: 0, rediscover: null, collections: [] });
+    assert.deepEqual(readHome(s.sources, AT), { wall: 'waiting', recent: [], inboxCount: 0, rediscover: null, rooms: { hanging: [], empty: [] } });
   });
 
   it('teaches sharing once the first pull found nothing (#75)', () => {
@@ -84,36 +84,44 @@ describe('readHome', () => {
     assert.equal(readHome(s.sources, AT).recent.length, RECENT_LIMIT);
   });
 
-  it('counts the Inbox and each collection, empty ones included', () => {
+  it('counts the Inbox and each room with something in it, and sets the empty rooms apart (#117)', () => {
     s.collections.create({ id: 'c1', name: 'Reading' });
     s.collections.create({ id: 'c2', name: 'Watch' });
     s.save('i1', 'c1');
     s.save('i2');
     const home = readHome(s.sources, AT);
     assert.equal(home.inboxCount, 1);
-    assert.deepEqual(home.collections.map(({ id, count }) => ({ id, count })), [{ id: 'c1', count: 1 }, { id: 'c2', count: 0 }]);
+    assert.deepEqual(home.rooms.hanging.map(({ id, count }) => ({ id, count })), [{ id: 'c1', count: 1 }]);
+    assert.deepEqual(home.rooms.empty, [{ id: 'c2', name: 'Watch' }]);
   });
 
-  it('hangs a collection\'s newest downloaded thumbnails on its tile, else none (#106)', () => {
+  it('lists the empty rooms in the order they were made (#117)', () => {
+    ['c1', 'c2', 'c3'].forEach((id) => s.collections.create({ id, name: id }));
+    s.save('i1', 'c2');
+    assert.deepEqual(readHome(s.sources, AT).rooms.empty.map(({ id }) => id), ['c1', 'c3']);
+  });
+
+  it('peeks into a room through its newest downloaded thumbnails, else none (#117)', () => {
     s.collections.create({ id: 'c1', name: 'Reading' });
     s.collections.create({ id: 'c2', name: 'Watch' });
     ['i1', 'i2'].forEach((id) => s.save(id, 'c1'));
+    s.save('i3', 'c2');
     ['i1', 'i2'].forEach((id) => s.thumbs.record({ itemId: id, fileUri: `file:///thumbs/${id}.webp`, thumbPath: `u/thumbs/${id}.webp` }));
-    const pictures = readHome(s.sources, AT).collections.map(({ pictures }) => pictures);
-    assert.deepEqual(pictures, [['file:///thumbs/i2.webp', 'file:///thumbs/i1.webp'], []]);
+    const pictures = readHome(s.sources, AT).rooms.hanging.map(({ pictures }) => pictures);
+    assert.deepEqual(pictures, [[], ['file:///thumbs/i2.webp', 'file:///thumbs/i1.webp']]);
   });
 
-  it('puts the collection that got the newest item first, empty ones last (#106)', () => {
+  it('puts the room that got the newest item first (#106)', () => {
     ['c1', 'c2', 'c3'].forEach((id) => s.collections.create({ id, name: id }));
     s.save('i1', 'c3');
     s.save('i2', 'c2');
-    assert.deepEqual(readHome(s.sources, AT).collections.map(({ id }) => id), ['c2', 'c3', 'c1']);
+    assert.deepEqual(readHome(s.sources, AT).rooms.hanging.map(({ id }) => id), ['c2', 'c3']);
   });
 
   it('names a room of words by its newest item: title, shared title, site, then host (#106)', () => {
     s.collections.create({ id: 'c1', name: 'Reading' });
     s.save('i1', 'c1');
-    assert.equal(readHome(s.sources, AT).collections[0]?.newestWords, 'aeon.co');
+    assert.equal(readHome(s.sources, AT).rooms.hanging[0]?.newestWords, 'aeon.co');
   });
 
   it('offers an old, unopened item for Rediscover, not yet stamped today', () => {
@@ -184,7 +192,9 @@ describe('room colours in the lists (#85)', () => {
 
   it('gives each collection row its stored colour, or none when nothing it holds gives one (#96)', () => {
     s.rooms.save('c1', GREEN_ROOM);
-    const rows = readHome(s.sources, AT).collections;
+    s.save('i2', 'c2');
+    s.save('i1', 'c1');
+    const rows = readHome(s.sources, AT).rooms.hanging;
     assert.deepEqual(rows.map(({ colours }) => colours?.light.colour ?? null), [GREEN_ROOM.light.colour, null]);
   });
 

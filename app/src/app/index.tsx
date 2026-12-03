@@ -32,7 +32,7 @@ import { SPACE } from '@/theme/tokens';
 
 const writeGreeting = (part: string) => <NameText token="displayL">{part}</NameText>;
 
-/** Every frame: the greeting and the tile pictures follow the finger (#115); the JS listeners are cheap. */
+/** Every frame: the greeting follows the finger (#115) and room tiles check whether they're seen; the JS listeners are cheap. */
 const SCROLL_THROTTLE_MS = 16;
 
 /** Home (SPEC #16, DESIGN.md sheet): Today on the feature wall (greeting → Recently saved, holding the Inbox → Rediscover; the how-to while it is empty, #75), then collections. */
@@ -104,8 +104,8 @@ export default function Home() {
         </Arrive>
         {home.rediscover ? <RediscoverSection key={`${home.rediscover.card.id}:${day}`} pick={home.rediscover} day={day} /> : null}
       </View>
-      <RoomGrid collections={home.collections} onNaming={setNaming} />
-      <Arrive part="room" order={home.collections.length + 2}>
+      <RoomGrid rooms={home.rooms} onNaming={setNaming} />
+      <Arrive part="room" order={home.rooms.hanging.length + 2}>
         <AccountLine />
       </Arrive>
     </Animated.ScrollView>

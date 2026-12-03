@@ -50,6 +50,15 @@ export function countInWords(count: number): string {
 }
 
 /** The way into the Inbox on Home (#97): the pill names where it goes; TalkBack also hears what waits there. */
+/** Home's rooms (#117). */
+export const ROOM_COPY = { nothingYet: 'nothing hanging yet', newRoom: '＋ New room', nameTheRoom: 'Name the room' } as const;
+
+/** "Fun, two things": a screen reader hears what a room's count counts; an empty room is "nothing yet". */
+export function roomLabel(name: string, count: number): string {
+  if (count === 0) return `${name}, nothing yet`;
+  return `${name}, ${countInWords(count)} ${count === 1 ? 'thing' : 'things'}`;
+}
+
 export function inboxPill(unsorted: number): { readonly label: string; readonly accessibilityLabel: string } {
   const count = countInWords(unsorted);
   return { label: `Inbox · ${count}`, accessibilityLabel: `Open the Inbox, ${count} unsorted` };

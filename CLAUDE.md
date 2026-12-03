@@ -179,16 +179,16 @@ Home motion (#114, DESIGN.md §7 "Home: what changed"): `src/motion/` holds what
 `calmLayout`), `RollingText` (pure `wordRoll`), `PrintPressable` (press-in on every print), `pillPresence`, and the
 arrival (`arrival/`: pure `arrivalFor`/`arrivalCue`, `HomeArrival` + `Arrive`, and `splash.ts`, which `_layout`
 marks once the splash hides). `src/home/motion/` is Home's: pure `stripHang` (a new print vs the ids Home last showed,
-held in `RecentStrip` state; prints wait at their start while `useHomeOnScreen` is false) and pure `tileChange` /
-`mostlyOnScreen` / `mosaicFrames` (`useTileMove` keeps each tile's last-seen mosaic and listens to Home's
-`HomeScroll` signal only while a change waits to be seen; `RehangingMosaic` plays it). Reanimated layout animations
+held in `RecentStrip` state; prints wait at their start while `useHomeOnScreen` is false) and pure `peekMove` /
+`mostlyOnScreen` (#117: a slot diff keyed by thumbnail file, plus whether the fill changed; `useTileMove` keeps each
+tile's last-seen peek and colour and listens to Home's `HomeScroll` signal only while a change waits to be seen;
+`MovingPeek`/`FadingPeek`/`FadingFill` play it, and under Reduce motion the tile changes in place). Reanimated layout animations
 follow the system Reduce motion setting on their own.
 
 Receding pages (#115, DESIGN.md §7): Home's `Animated.ScrollView` and the collection/Inbox FlashList (through
 `renderScrollComponent={DepthScroller}` under `ListDepth`) give their scroll offset on the UI thread through the
 `PageDepth` context (`src/home/motion/pageDepth.tsx`). Pure worklet maths in `recede.ts` (`titleRecede`, `recedeSpan`,
-`dateRecede`, `tileDrift`, `pictureShift`; tokens `MOTION.recede`). `RecedingTitle`/`RecedingDate` wrap the titles;
-`HungTile` gives each Home room tile its place on screen and `DriftingPicture` shifts its picture cells. Both check
+`dateRecede`; tokens `MOTION.recede`). `RecedingTitle`/`RecedingDate` wrap the titles and check
 `useReducedMotion` themselves: unlike layout animations, scroll-driven styles don't follow it on their own (Reanimated
 reads Android's *Remove animations*, `transition_animation_scale`).
 
@@ -197,7 +197,7 @@ runs pure `roomHue` (votes = newest 12 palettes, `vibrant ?? dominant`) → `roo
 colours, a grey fallback, each through `readableFill` for 4.5:1) and stores the result in the local-only
 `room_colours` table, writing only rooms that changed (every write wakes the live queries). A room whose pictures
 give no colour has none and no row (#96): colour only says what hangs there, repeats are fine, nothing makes it unique.
-Home's rooms (#106) are mosaic tiles: pure `roomMosaic` (3 newest pictures → room shades → newest title → plain `raised`), `roomOrder` (newest item first), drawn by `RoomGrid` as one keyed wrapping list; `useKeyboardRoom` pads and scrolls Home so its name field clears the keyboard, only while that field is focused (pure `keyboardRoom`, #111). The lists only read the colour:
+Home's rooms (#117) are colour fields: `readHome` splits `rooms` into `hanging` (tiles, `roomOrder`: newest item first) and `empty` (one line of names under them, `EmptyRooms`, ending in the `NewRoom` pill that grows into a name field). `thumbStore.picturesByCollection` ranks each room's thumbnails in SQLite (photos/videos/posts first, newest, one per `image_url`); pure `roomPeek` turns them into the tile's three slots, or its newest title when the room has neither pictures nor colour; pure `tileWords` drops the name's second line, then the count, at large text sizes. `useKeyboardRoom` pads and scrolls Home so the name field clears the keyboard, only while that field is focused (pure `keyboardRoom`, #111). The lists only read the colour:
 `listCard` (`src/grid/`) gives a card in a room its `swatch` (id-picked, never on posts or unsorted items), shared by
 Home and the feed so the hero lands on the right colour. `Paper` (`src/theme/`) draws a fill and switches its children
 to a `paper*` theme whose inks are all the one checked ink; `PrintPaper` falls back to plain `raised`.

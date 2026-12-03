@@ -1,20 +1,27 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { createAppCollection } from '@/collections/appCreateCollection';
 import { COLLECTION_NAME_MAX } from '@/db/validation';
+import { calmLayout } from '@/motion/calm';
 import { syncTriggers } from '@/sync/syncWiring';
-import { ActionText, NoteText } from '@/theme/Text';
+import { Pill } from '@/theme/Pill';
+import { NoteText } from '@/theme/Text';
 import { useTheme } from '@/theme/theme';
+import { ROOM_COPY } from './homeCopy';
 import { useRoomTileStyles } from './roomTileStyles';
 
 type Draft = { readonly kind: 'idle' } | { readonly kind: 'editing'; readonly error: string | null };
 
 const IDLE: Draft = { kind: 'idle' };
 
-type NewRoomTileProps = { readonly width: number; readonly onNaming: (naming: boolean) => void };
+type NewRoomProps = { readonly onNaming: (naming: boolean) => void };
 
-/** The last place on the wall (#106): an empty frame whose label turns into a name field. Enter creates; an empty name or tapping away cancels. */
-export function NewRoomTile({ width, onNaming }: NewRoomTileProps) {
+/**
+ * The end of Home's rooms (#117): a ＋ New room pill that grows into a name field on its own row. Enter creates; an
+ * empty name or tapping away cancels (#76). The new room is empty, so its name joins the line above.
+ */
+export function NewRoom({ onNaming }: NewRoomProps) {
   const [draft, setDraft] = useState<Draft>(IDLE);
   const styles = useRoomTileStyles();
   const { color } = useTheme();
@@ -35,22 +42,19 @@ export function NewRoomTile({ width, onNaming }: NewRoomTileProps) {
 
   if (draft.kind === 'idle') {
     return (
-      <Pressable testID="new-collection" accessibilityRole="button" android_ripple={{ color: color.ripple, foreground: true }} onPress={() => setDraft({ kind: 'editing', error: null })} style={{ width }}>
-        <View style={styles.newFrame}>
-          <ActionText token="action" color="ink3">＋ New room</ActionText>
-        </View>
-      </Pressable>
+      <Animated.View layout={calmLayout()} style={styles.newRoom}>
+        <Pill testID="new-collection" label={ROOM_COPY.newRoom} kind="outline" onPress={() => setDraft({ kind: 'editing', error: null })} />
+      </Animated.View>
     );
   }
 
   return (
-    <View style={{ width }}>
-      <View style={styles.newFrame} />
-      <View style={styles.newField}>
+    <Animated.View layout={calmLayout()} style={[styles.newRoom, styles.field]}>
+      <View style={styles.fieldColumn}>
         <TextInput
           testID="new-collection-name"
           autoFocus
-          placeholder="Name the room"
+          placeholder={ROOM_COPY.nameTheRoom}
           placeholderTextColor={color.ink3}
           maxLength={COLLECTION_NAME_MAX}
           returnKeyType="done"
@@ -60,8 +64,8 @@ export function NewRoomTile({ width, onNaming }: NewRoomTileProps) {
           onBlur={stopNaming}
           style={styles.input}
         />
-        {draft.error && <NoteText color="ink2">{draft.error}</NoteText>}
+        {draft.error ? <NoteText color="ink2">{draft.error}</NoteText> : null}
       </View>
-    </View>
+    </Animated.View>
   );
 }

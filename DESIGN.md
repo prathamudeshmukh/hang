@@ -130,7 +130,7 @@ better; a colour that can't is pushed away from its ink until it does. Inside a 
 
 | Where | How |
 |---|---|
-| Home · room tiles | Pictures unframed; cells the pictures can't fill take the room's three shades (§8 "Rooms on Home"); no colour → the newest title on `raised`; nothing in it → plain `raised` |
+| Home · room tiles | The whole tile is the room's fill, written on in its ink, with three small thumbnails along its foot (§8 "Rooms on Home"); no colour → plain `raised`, and with no pictures either, the newest title in place of the thumbnails |
 | Collection header | The title painted in the colour from the top of the screen (behind the status bar) to just under the underline; the underline draws in its ink; the status bar icons follow it until it scrolls away. Kind filters, Shuffle and notes stay on the wall |
 | Prints without a picture | Articles without an image, videos without a poster, wall-label links, failed reads: on one of the room's three shades, picked by the item's id, the same in the collection, Recently saved and Rediscover |
 | Fetching | A print still being read, and a picture still downloading, wait on their colour with *fetching…* instead of a dashed outline; the picture cross-fades over it. One that never comes or fails to load leaves the colour |
@@ -271,7 +271,7 @@ Home moves only when something changed, and each moment plays once. Chosen 2026-
 |---|---|---|
 | **The lights come up** | Date fades (340ms) · greeting rises 8dp (600ms, +60ms) · section names · strip prints drop 6dp, 45ms apart · Rediscover, whose develop starts with it · rooms rise 6dp, 60ms apart. Settled by ~1.1s | The first time Home is shown for an account in each app process, as the splash lifts (or right after sign-in). Never on a font-size remount, a resume, a refresh or coming back from the feed |
 | **A new piece is hung** | The other strip prints slide along from where they hung (340ms); new prints drop 10dp in, front first, 45ms apart, then fill in as usual | Any print new to the strip since Home was last on screen (shared here or synced in). A print shared from another app waits at its start until you come back |
-| **A room rehangs** | The big picture steps into the top corner, the corner steps down, the bottom one fades (340ms), the newest fades into the big cell (600ms, +200ms). A room that moved up on the wall slides there first (340ms) | A new downloaded picture became the room's newest. Plays the first time at least half the tile is on screen after it. A shade becoming a picture fills in (700ms); anything else cross-fades (340ms) |
+| **A room rehangs** | Each thumbnail slides to its new slot (600ms); a new one drops 14dp in from 92% (480ms, +120ms), wherever it ranks; one that leaves slides 12dp out and fades (340ms). The fill cross-fades when the room's colour changes (600ms); words ↔ pictures cross-fade (340ms). A room that moved up on the wall slides there first (340ms) | The room's thumbnails or colour changed: a new picture, a card ranked in after the photos, one that left, one that finished downloading. Plays the first time at least half the tile is on screen after it. Reduce motion: the tile changes in place |
 | **Words change in place** | The changed word steps up and out (180ms), the new one rises in (340ms); only the words from the first that differs move | The Inbox count, room counts, the Collections count, the greeting turning over. The Inbox pill and its dot fade in (340ms) and out (180ms) |
 
 **Prints press in:** anything square that opens something (strip prints, Rediscover, room tiles, the grid cards
@@ -288,11 +288,11 @@ Kept 2026-12-02 after a try on the phone. Both follow the finger only; nothing p
 | What | Motion |
 |---|---|
 | **A page's title falls back** | Home's greeting, a collection's title and the Inbox's move at 0.25 of the scroll, so they nearly hold still while the page slides over them, fading and shrinking to 94% toward their margin. The fade lasts until what follows the title (20dp below) has covered it, so a wrapped title takes longer. A collection's band clips its title as it sinks. Home's date line scrolls with the page and fades over the first 70dp |
-| **Room pictures drift** | On Home, each room tile's picture cells are cut 16% taller than the cell and shift by up to 8% of it, by where the tile hangs on screen, so a picture scrolls a little slower than its frame: centred mid-screen, lower in its cell near the top. Shades and words stay still |
 
 Tried first: the greeting at 40pt and 0.65 of the scroll, fading over 180dp. Too little room to fall back, and on a
 collection it still read as scrolling up. Turned down: a two-line 76pt greeting, a "what's new" headline or a
-picture mosaic in the greeting's place, drift on the feed's cards (the hero would land off).
+picture mosaic in the greeting's place, drift on the feed's cards (the hero would land off). Room pictures drifted
+in their cells too, until the tiles became colour fields (#117): at 50dp drift reads as jitter.
 
 ### Reduce motion
 
@@ -344,28 +344,33 @@ at rest. Each takes the colour of the wall it sits on (`wallDeep` over Home's fe
 contrast band (a flat grey, not the wall), shading only for 3-button navigation (Expo can't tell the mode; a height
 cutoff is a guess, a native check is too much), and a shade that follows the scroll frame by frame.
 
-### Rooms on Home (#106)
+### Rooms on Home (#117)
 
-Under *Collections · ten*, rooms hang as a two-column wall of square tiles (12dp between columns, 16dp between
-rows). Each tile is a small mosaic of what hangs there: the newest picture takes the left two thirds and the next two
-stack on the right, with 2dp wall gaps between cells, like the icon's tiles. No frame and no colour border (#90).
+Under *Collections · twelve* (every room, empty ones included), rooms with something in them hang as a two-column
+wall of square tiles (12dp between columns, 16dp between rows). The colour carries the room; the pictures only hint.
 
-- **Too few pictures:** the cells left take the room's three print shades (§3), as `Paper` gradients. A room whose
-  pictures haven't downloaded yet is all shades.
-- **A room of words** (items, no colour): its newest item's title in `title-s`, up to five lines, on `raised` in the
-  large cell; the small cells plain `raised`.
-- **Empty:** three plain `raised` cells.
-- **Label:** under the tile, like a wall label: the name in `title-s` on one line (cut off) and the count as a note,
-  right-aligned.
-- **Order:** the room whose newest item was saved most recently comes first; empty rooms last, in the order they
-  were made. Moving an older item in doesn't bring a room up. Manual reorder waits for housekeeping.
-- **＋ New room:** the last place on the wall, an empty square with a hairline `rule` outline (never dashed: dashed
-  means fetching or waiting on Home) and *＋ New room* in the action voice. Tapping it turns the label into the name
-  field (*Name the room*); Enter creates, empty or tapping away cancels.
+- **Field:** the whole tile is the room's fill (§3), written on in its ink. Grey rooms stay grey; a room whose pictures
+  give no colour is plain `raised` paper.
+- **Words:** inside, top-left, 12dp in: the name in `title` (26), up to two lines then cut off, and the count under it
+  as a bare word in `note` (*eight*). A screen reader hears *AI, eight things*.
+- **Thumbnails:** three equal squares across the foot (about 50dp on a 412dp phone), 4dp apart, 2dp radius, a faint
+  hairline, cover-cropped. Photos, videos and posts first, then articles and links; newest first within each; one per
+  picture (`image_url`), so a card saved twice shows once. Only downloaded pictures count; missing slots stay bare
+  (no outline, no shade).
+- **No pictures, no colour:** the newest item's title in `note`, italic, where the thumbnails go.
+- **Large text:** the tile stays square and the thumbnails stay put; the name drops to one line, then the count goes.
+- **Order:** the room whose newest item was saved most recently comes first. Moving an older item in doesn't bring a
+  room up. Manual reorder waits for housekeeping.
+- **Empty rooms** fold into one line under the tiles: *nothing hanging yet*, then their names in `title-s` (44dp
+  taps, `·` between), in the order they were made. With none empty, only the pill.
+- **＋ New room:** an outline pill at the end of that line. Tapping it grows it into a full-width name field on its own
+  row (*Name the room*); Enter creates, empty or tapping away cancels. The new room's name joins the line.
 
-Chosen 2026-11-21 (`.lavish/room-tiles.html`) over a flat list of rows. Turned down: an equal 2×2 mosaic (cells too
-small, rooms look alike), a shelf of prints per room (long page, sideways scroll in a page that scrolls down), one
-cover per tile, the name over the pictures (needs a scrim), and a painted name band (the frame #90 removed).
+Chosen 2026-12-02 (`.lavish/home-rooms-d1.html`) over #106's mosaic, which on a real wall showed half-words of
+link-preview cards, duplicates side by side, and empty rooms as half the scroll. Turned down: one print per tile,
+words only, colour bands, fanned or 40dp thumbnails, outlines or shades for missing slots. Before that (#106, over a
+flat list of rows): an equal 2×2 mosaic, a shelf of prints per room, one cover per tile, the name over the pictures,
+a painted name band.
 
 ### Empty Home: the how-to (#75)
 
