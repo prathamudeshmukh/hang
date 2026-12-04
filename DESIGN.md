@@ -368,6 +368,13 @@ name is a plain *Up next* in `title-s`: no "For you", no badge, no count.
 - **After a no:** the card fades (180ms) and the next candidate slides up into its place (340ms, calm curve). With
   nothing next, the section closes the same way. Reduce motion: they swap in place.
 - **Taps:** a print opens the feed on that pick through the hero; the feed holds Up next's cards in this order.
+- **After an open:** the card leaves when you come back to Hang and nothing takes its place; the section shrinks to
+  done for the day.
+- **In the feed:** a ⋯ at the top right, opposite the counter, on every page kind (hidden with the chrome on image
+  pages), opens a small sheet: *Let go* (*Bring back* on an archived item), and *Not now* when the feed came from Up
+  next. Letting go of the page on screen shows the Undo line and pages on to the next.
+- **The way back:** while anything is let go, a note-voice line *let go · four* sits under the rooms' line and opens
+  them as a plain place screen. It's the only way back until search exists.
 - **Flat,** like every print (§5).
 
 Chosen 2026-12-03 (`.lavish/up-next-cards.html`, real wall) over three equal rows (choosing comes back) and three

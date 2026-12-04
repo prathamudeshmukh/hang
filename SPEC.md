@@ -309,17 +309,24 @@ Storage bucket `media` (private): `{user_id}/thumbs/{item_id}.webp` and
   today, with `not_now_until` empty or past.
   - *Still warm*: saved in the last 7 days and never opened.
   - *Fits now*: `carry_on` items first; otherwise length (`duration_s`, `reading_min`) fits the
-    time of day (short by day, long in the evening).
+    time of day: before 18:00, 15 min or less, closest to 8; from 18:00 (past midnight too), over
+    15 min, closest to 30; ties go to the newest save. An item with no known length is never here.
   - *From the back*: the Rediscover pick.
   An empty slot is dropped; no item fills two slots. Each card's note says why it's there
   (*still warm · 2 days*, *fits tonight · 24 min*, *from March*). **Not now** sets `not_now_until`
   to 14 days ahead; **Let go** sets `archived_at`. Ignoring a card records nothing.
+  The day's picks are kept in the local-only `up_next_picks (day, slot, item_id)` table (never
+  synced, wiped with the account; #122). A no or an archive refills only that slot, and the
+  replacement is kept too. An opened pick leaves on the return to Hang and isn't replaced (its row
+  is marked opened), so the section shrinks to done.
 - **Carry on**: on the first return to Hang after opening an item from anywhere, its card asks once
   *Finished? · Not yet*. *Not yet* sets `carry_on`; *Finished?* or no answer clears it and sets
   `read_at`. Never asked twice for the same opening.
-- **Archived** items (`archived_at` set) leave the wall: no grid, strip, feed, room count, room
-  colour, Rediscover or Up next. Search still finds them, and *Bring back* clears `archived_at`.
-  *Let go* is on Up next cards and in the feed's overflow.
+- **Archived** items (`archived_at` set) leave the wall: no grid, strip, feed, Inbox or its count,
+  room count, room colour, Rediscover or Up next. They keep their `collection_id` and thumbnail.
+  Search still finds them, and *Bring back* clears `archived_at`. Until search exists, a *let go ·
+  four* line under the rooms (only while something is archived) opens a list of them. *Let go* is
+  on Up next cards and in the feed's ⋯ sheet (with *Not now* when the feed came from Up next).
 - **Evening notification** (local, `expo-notifications`): at most one a day, at a time set in
   Settings (default evening), naming one item with its thumbnail, never a count. The pick follows
   Carry on → Still warm → Fits now → From the back, is the item Home shows that day, and skips
