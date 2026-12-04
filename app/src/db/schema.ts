@@ -70,6 +70,12 @@ export const items = sqliteTable(
     progress: real('progress'),
     lastOpenedAt: text('last_opened_at'),
     rediscoveredOn: text('rediscovered_on'),
+    /** "Let go" (#131): off the wall, kept for the way back. */
+    archivedAt: text('archived_at'),
+    /** "Not now": Up next skips the item until this local day, `YYYY-MM-DD`. */
+    notNowUntil: text('not_now_until'),
+    /** "Not yet" after opening (#123): first in Fits now. */
+    carryOn: integer('carry_on', { mode: 'boolean' }).notNull().default(false),
 
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at'),

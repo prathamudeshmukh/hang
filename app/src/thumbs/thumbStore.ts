@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { items, thumbFiles, type ItemKind, type ThumbFile } from '../db/schema.ts';
+import { liveItem, onWall } from '../db/onWall.ts';
 import type { HangDb } from '../db/types.ts';
 
 export interface MissingThumb {
@@ -11,7 +12,7 @@ export interface MissingThumb {
 
 /** Which items need a thumbnail file, and which files no longer have a live item (SPEC §4, #27). */
 export interface ThumbStore {
-  /** Ready, live items with a server thumbnail and no file made from it, newest first. */
+  /** Ready, live items (let go ones too, for the way back) with a server thumbnail and no file made from it, newest first. */
   missing(): readonly MissingThumb[];
   record(file: RecordedThumb): void;
   /** Recorded files whose item is tombstoned or gone. */
@@ -21,7 +22,7 @@ export interface ThumbStore {
   /** Live items' files, for the lists. */
   fileUris(): ReadonlyMap<string, string>;
   /**
-   * Each collection's live items that have a file, at most `limit`, for its tile on Home (#117): photos, videos and posts
+   * Each collection's items on the wall that have a file, at most `limit`, for its tile on Home (#117): photos, videos and posts
    * first, newest first within each, one per picture (`image_url`), from whichever of its items ranks first.
    */
   picturesByCollection(limit: number): ReadonlyMap<string, readonly string[]>;
@@ -56,7 +57,7 @@ export function createThumbStore(db: HangDb): ThumbStore {
       db.select({ itemId: items.id, thumbPath: items.thumbPath, fileUri: thumbFiles.fileUri })
         .from(items)
         .leftJoin(thumbFiles, eq(thumbFiles.itemId, items.id))
-        .where(and(eq(items.status, 'ready'), isNull(items.deletedAt), isNotNull(items.thumbPath), noCurrentFile))
+        .where(and(eq(items.status, 'ready'), liveItem, isNotNull(items.thumbPath), noCurrentFile))
         .orderBy(desc(items.createdAt))
         .all()
         .flatMap(({ itemId, thumbPath, fileUri }) => (thumbPath ? [{ itemId, thumbPath, fileUri }] : [])),
@@ -80,7 +81,7 @@ export function createThumbStore(db: HangDb): ThumbStore {
         db.select({ itemId: thumbFiles.itemId, fileUri: thumbFiles.fileUri })
           .from(thumbFiles)
           .innerJoin(items, eq(items.id, thumbFiles.itemId))
-          .where(isNull(items.deletedAt))
+          .where(liveItem)
           .all()
           .map(({ itemId, fileUri }) => [itemId, fileUri] as const),
       ),
@@ -99,7 +100,7 @@ export function createThumbStore(db: HangDb): ThumbStore {
         })
         .from(thumbFiles)
         .innerJoin(items, eq(items.id, thumbFiles.itemId))
-        .where(and(isNull(items.deletedAt), isNotNull(items.collectionId)))
+        .where(and(onWall, isNotNull(items.collectionId)))
         .as('unique_pictures');
       const ranked = db
         .select({

@@ -15,10 +15,11 @@ interface Seed {
   readonly collectionId?: string | null;
   readonly kind?: ItemKind | null;
   readonly imageUrl?: string | null;
+  readonly archivedAt?: string | null;
 }
 
-function seed(db: HangDb, { id, createdAt, status = 'ready', thumbPath = `u/thumbs/${id}.webp`, deletedAt = null, collectionId = null, kind = null, imageUrl = `https://a.test/${id}.jpg` }: Seed): void {
-  db.insert(items).values({ id, sourceUrl: `https://a.test/${id}`, status, thumbPath, createdAt, deletedAt, collectionId, kind, imageUrl }).run();
+function seed(db: HangDb, { id, createdAt, status = 'ready', thumbPath = `u/thumbs/${id}.webp`, deletedAt = null, collectionId = null, kind = null, imageUrl = `https://a.test/${id}.jpg`, archivedAt = null }: Seed): void {
+  db.insert(items).values({ id, sourceUrl: `https://a.test/${id}`, status, thumbPath, createdAt, deletedAt, collectionId, kind, imageUrl, archivedAt }).run();
 }
 
 const recordFile = (store: ThumbStore, itemId: string, thumbPath = `u/thumbs/${itemId}.webp`) =>
@@ -99,6 +100,21 @@ describe('thumb store', () => {
     seed(db, { id: 'asCard', createdAt: '2026-11-03T00:00:00Z', collectionId: 'c1', kind: 'link', imageUrl: 'https://a.test/p.jpg' });
     ['photo', 'card', 'asCard'].forEach((id) => recordFile(store, id));
     assert.deepEqual(store.picturesByCollection(3).get('c1'), ['file:///thumbs/photo.webp', 'file:///thumbs/card.webp']);
+  });
+
+  it('keeps fetching and keeping the thumbnails of items let go, for the way back (#131)', () => {
+    seed(db, { id: 'fetched', createdAt: '2026-11-01T00:00:00Z', archivedAt: '2026-11-11T00:00:00Z' });
+    seed(db, { id: 'unfetched', createdAt: '2026-11-02T00:00:00Z', archivedAt: '2026-11-11T00:00:00Z' });
+    recordFile(store, 'fetched');
+    assert.deepEqual(store.missing().map(({ itemId }) => itemId), ['unfetched']);
+    assert.deepEqual(store.stale(), []);
+  });
+
+  it('leaves items let go out of a room\'s pictures (#131)', () => {
+    seed(db, { id: 'kept', createdAt: '2026-11-01T00:00:00Z', collectionId: 'c1' });
+    seed(db, { id: 'letGo', createdAt: '2026-11-02T00:00:00Z', collectionId: 'c1', archivedAt: '2026-11-11T00:00:00Z' });
+    ['kept', 'letGo'].forEach((id) => recordFile(store, id));
+    assert.deepEqual(store.picturesByCollection(3).get('c1'), ['file:///thumbs/kept.webp']);
   });
 
   it('gives Inbox items no pictures', () => {

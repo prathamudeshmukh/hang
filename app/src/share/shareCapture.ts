@@ -40,7 +40,7 @@ export interface ShareLogger {
 export interface ShareCaptureDeps {
   /** Resolves once the local database is migrated; a share can be the first thing the process ever runs. */
   readonly ready: () => Promise<void>;
-  readonly items: Pick<ItemsRepository, 'save' | 'file' | 'listLinks' | 'getById'>;
+  readonly items: Pick<ItemsRepository, 'save' | 'file' | 'listLinks' | 'getById' | 'bringBack'>;
   readonly collections: Pick<CollectionsRepository, 'list' | 'create'>;
   readonly thumbs: Pick<ThumbStore, 'fileUris'>;
   readonly newId: () => string;
@@ -69,7 +69,10 @@ export function createShareCapture({ ready, items, collections, newId, thumbs, p
 
   const choicesNow = () => collections.list().map(({ id, name }) => ({ id, name }));
 
-  /** A link Hang already has opens on that item: no second copy, nothing queued (#19). */
+  /**
+   * A link Hang already has opens on that item: no second copy (#19). One that was let go comes back where it hung,
+   * since sharing it again says it's wanted after all (#131); that's the only thing queued.
+   */
   function existingFor(sourceUrl: string, choices: readonly CollectionChoice[]): ExistingItem | null {
     const match = findSameLink(items.listLinks(), sourceUrl);
     const item = match ? items.getById(match.id) : undefined;
@@ -77,6 +80,7 @@ export function createShareCapture({ ready, items, collections, newId, thumbs, p
     const place = choices.find(({ id }) => id === item.collectionId) ?? null;
     // In a deleted collection nothing shows it, so saying "already hanging" would swallow the share (#15).
     if (item.collectionId !== null && place === null) return null;
+    if (item.archivedAt !== null) items.bringBack(item.id);
     return {
       id: item.id,
       title: item.title ?? item.sharedTitle,

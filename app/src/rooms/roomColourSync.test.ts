@@ -21,6 +21,7 @@ interface Seed {
   readonly kind?: ItemKind;
   readonly day: number;
   readonly deleted?: boolean;
+  readonly archived?: boolean;
 }
 
 describe('room colour sync', () => {
@@ -31,7 +32,7 @@ describe('room colour sync', () => {
 
   const collection = (id: string, deleted = false) =>
     db.insert(collections).values({ id, name: id, createdAt: '2026-11-01T00:00:00Z', deletedAt: deleted ? '2026-11-02T00:00:00Z' : null }).run();
-  const item = ({ id, collectionId = 'c1', dominant = WHITE, vibrant, kind = 'image', day, deleted = false }: Seed) =>
+  const item = ({ id, collectionId = 'c1', dominant = WHITE, vibrant, kind = 'image', day, deleted = false, archived = false }: Seed) =>
     db.insert(items).values({
       id,
       collectionId,
@@ -41,6 +42,7 @@ describe('room colour sync', () => {
       palette: { dominant, muted: '#888888', onDominant: '#151D18', ...(vibrant === undefined ? {} : { vibrant }) },
       createdAt: `2026-11-${String(day).padStart(2, '0')}T00:00:00Z`,
       deletedAt: deleted ? '2026-11-19T00:00:00Z' : null,
+      archivedAt: archived ? '2026-11-19T00:00:00Z' : null,
     }).run();
 
   beforeEach(() => {
@@ -59,6 +61,14 @@ describe('room colour sync', () => {
     item({ id: 'a', vibrant: GREEN, day: 9 });
     item({ id: 'inbox', collectionId: null, vibrant: BLUE, day: 10 });
     item({ id: 'gone', vibrant: BLUE, day: 11, deleted: true });
+    run();
+    assert.equal(familyOf('c1'), 4);
+  });
+
+  it('ignores items that were let go (#131)', () => {
+    item({ id: 'a', vibrant: GREEN, day: 9 });
+    item({ id: 'letGo', vibrant: BLUE, day: 10, archived: true });
+    item({ id: 'letGoToo', vibrant: BLUE, day: 11, archived: true });
     run();
     assert.equal(familyOf('c1'), 4);
   });

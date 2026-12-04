@@ -134,6 +134,7 @@ describe('share capture: failures on open', () => {
       file: () => undefined,
       listLinks: () => [],
       getById: () => undefined,
+      bringBack: () => undefined,
     };
     const s = setup({ items: leaky });
     await s.capture.open(LINK);
@@ -249,6 +250,21 @@ describe('share capture: a link Hang already has (#19)', () => {
     s.items.remove('old');
     const opening = await s.capture.open(AGAIN);
     assert.equal(opening.kind, 'saved');
+  });
+
+  it('brings back an item that was let go, where it hung, instead of saving a copy (#131)', async () => {
+    s.collections.create({ id: 'c1', name: 'Tech' });
+    s.items.file('old', 'c1');
+    s.items.archive('old');
+    const opening = await s.capture.open(AGAIN);
+    assert.equal(opening.kind === 'existing' && opening.item.place?.id, 'c1');
+    assert.deepEqual(s.items.listInCollection('c1').map((item) => item.id), ['old']);
+  });
+
+  it('queues the bring-back for the server', async () => {
+    s.items.archive('old');
+    await s.capture.open(AGAIN);
+    assert.deepEqual(s.outbox.list().at(-1)?.payload, { archived_at: null });
   });
 });
 
