@@ -81,6 +81,23 @@ describe('supabase remote against the local stack', () => {
     assert.equal(phone.items.getById(id)?.rediscoveredOn, '2026-11-12');
   });
 
+  it('carries let go and not now to another device, which keeps the item off its wall (#131)', async () => {
+    const alice = await signedInClient();
+    const phone = device(alice);
+    const [letGo, notNow] = [randomUUID(), randomUUID()];
+    phone.items.save({ id: letGo, sourceUrl: 'https://example.com/let-me-go' });
+    phone.items.save({ id: notNow, sourceUrl: 'https://example.com/not-now' });
+    phone.items.archive(letGo);
+    phone.items.notNow(notNow, '2026-12-18');
+    await phone.engine.sync();
+
+    const tablet = device(alice);
+    await tablet.engine.sync();
+    assert.deepEqual(tablet.items.listInbox().map((item) => item.id), [notNow]);
+    assert.ok(tablet.items.getById(letGo)?.archivedAt);
+    assert.deepEqual([tablet.items.getById(notNow)?.notNowUntil, tablet.items.getById(notNow)?.carryOn], ['2026-12-18', false]);
+  });
+
   it('rejects, as permanent, a patch that matches no row (PostgREST answers it with success)', async () => {
     const remote = createSupabaseRemote(await signedInClient());
     const push = remote.push({ tableName: 'items', rowId: randomUUID(), op: 'patch', payload: { read_at: null } });

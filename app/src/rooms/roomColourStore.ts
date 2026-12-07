@@ -1,4 +1,5 @@
 import { and, desc, isNotNull, isNull, notInArray } from 'drizzle-orm';
+import { onWall } from '../db/onWall.ts';
 import { collections, items, roomColours } from '../db/schema.ts';
 import type { HangDb } from '../db/types.ts';
 import type { RoomColours } from './roomColours.ts';
@@ -8,7 +9,7 @@ import { VOTE_LIMIT, type ColourVote } from './roomHue.ts';
 export interface RoomColourStore {
   /** Live collections' ids. */
   collectionIds(): readonly string[];
-  /** Each collection's newest live items with a palette, newest first, at most VOTE_LIMIT. */
+  /** Each collection's newest items on the wall with a palette, newest first, at most VOTE_LIMIT. */
   votes(): ReadonlyMap<string, readonly ColourVote[]>;
   all(): ReadonlyMap<string, RoomColours>;
   save(collectionId: string, colours: RoomColours): void;
@@ -30,7 +31,7 @@ export function createRoomColourStore(db: HangDb): RoomColourStore {
       groupVotes(
         db.select({ collectionId: items.collectionId, kind: items.kind, palette: items.palette })
           .from(items)
-          .where(and(isNull(items.deletedAt), isNotNull(items.collectionId), isNotNull(items.palette)))
+          .where(and(onWall, isNotNull(items.collectionId), isNotNull(items.palette)))
           .orderBy(desc(items.createdAt), desc(items.id))
           .all()
           .flatMap(({ collectionId, kind, palette }) =>

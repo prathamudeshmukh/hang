@@ -4,10 +4,14 @@ import { beforeEach, describe, it } from 'node:test';
 import { createCollectionsRepository } from './collectionsRepository.ts';
 import { createItemsRepository } from './itemsRepository.ts';
 import { createOutboxRepository } from './outboxRepository.ts';
+import { createSqliteSyncStore } from './sqliteSyncStore.ts';
 import { createTestDeps, T0 } from './testing/testDb.ts';
 
 const NOW = new Date(T0).toISOString();
 const URL = 'https://aeon.co/essays/on-boredom';
+const A_SECOND_LATER = new Date(T0 + 1000).toISOString();
+/** Saved within the first 30 seconds, never opened, never rediscovered: everything saved in a test qualifies. */
+const REDISCOVER_WINDOW = { savedBefore: '2026-11-09T10:00:30.000Z', openedBefore: '2026-11-09T10:00:00.000Z', rediscoveredBefore: '2026-09-01', today: '2026-11-12' };
 
 function setup() {
   const deps = createTestDeps();
@@ -16,6 +20,7 @@ function setup() {
     collections: createCollectionsRepository(deps),
     items: createItemsRepository(deps),
     outbox: createOutboxRepository(deps),
+    syncStore: createSqliteSyncStore(deps),
   };
 }
 
@@ -197,7 +202,6 @@ describe('items repository', () => {
   });
 
   it('lists only live items that could be today\'s Rediscover', () => {
-    const window = { savedBefore: '2026-11-09T10:00:30.000Z', openedBefore: '2026-11-09T10:00:00.000Z', rediscoveredBefore: '2026-09-01', today: '2026-11-12' };
     ['candidate', 'gone', 'opened', 'recentlyRediscovered', 'stampedToday'].forEach((id) => repo.items.save({ id, sourceUrl: URL }));
     repo.items.remove('gone');
     repo.clock.advance(60_000);
@@ -205,7 +209,84 @@ describe('items repository', () => {
     repo.items.markRediscovered('recentlyRediscovered', '2026-10-01');
     repo.items.markRediscovered('stampedToday', '2026-11-12');
     repo.items.save({ id: 'new', sourceUrl: URL });
-    assert.deepEqual(repo.items.listRediscoverCandidates(window).map((i) => i.id).sort(), ['candidate', 'stampedToday']);
+    assert.deepEqual(repo.items.listRediscoverCandidates(REDISCOVER_WINDOW).map((i) => i.id).sort(), ['candidate', 'stampedToday']);
   });
 
+});
+
+describe('letting go and not now (#131)', () => {
+  let repo: ReturnType<typeof setup>;
+  beforeEach(() => {
+    repo = setup();
+    repo.collections.create({ id: 'c1', name: 'Reading' });
+    repo.items.save({ id: 'kept', sourceUrl: URL, collectionId: 'c1' });
+    repo.clock.advance(1000);
+    repo.items.save({ id: 'filed', sourceUrl: URL, collectionId: 'c1' });
+    repo.items.save({ id: 'unsorted', sourceUrl: URL });
+  });
+
+  it('archives an item and queues only archived_at', () => {
+    repo.items.archive('filed');
+    assert.equal(repo.items.getById('filed')?.archivedAt, A_SECOND_LATER);
+    assert.deepEqual(repo.outbox.list().at(-1)?.payload, { archived_at: A_SECOND_LATER });
+  });
+
+  it('keeps an archived item in its room, but off every wall list', () => {
+    ['filed', 'unsorted'].forEach((id) => repo.items.archive(id));
+    assert.equal(repo.items.getById('filed')?.collectionId, 'c1');
+    assert.deepEqual(repo.items.listInCollection('c1').map((i) => i.id), ['kept']);
+    assert.deepEqual(repo.items.listInbox(), []);
+  });
+
+  it('leaves archived items out of the strip, the counts and the newest per room', () => {
+    repo.items.archive('filed');
+    repo.items.archive('unsorted');
+    assert.deepEqual(repo.items.listRecent(5).map((i) => i.id), ['kept']);
+    assert.deepEqual(repo.items.countByCollection(), new Map([['c1', 1]]));
+    assert.equal(repo.items.newestByCollection().get('c1')?.createdAt, NOW);
+  });
+
+  it('leaves an archived item out of Rediscover', () => {
+    repo.items.archive('kept');
+    assert.deepEqual(repo.items.listRediscoverCandidates(REDISCOVER_WINDOW).map((i) => i.id).sort(), ['filed', 'unsorted']);
+  });
+
+  it('brings an archived item back where it was', () => {
+    repo.items.archive('filed');
+    repo.items.bringBack('filed');
+    assert.equal(repo.items.listInCollection('c1').length, 2);
+    assert.deepEqual(repo.outbox.list().at(-1)?.payload, { archived_at: null });
+  });
+
+  it('sets not now until a day and queues only that field', () => {
+    repo.items.notNow('kept', '2026-11-23');
+    assert.equal(repo.items.getById('kept')?.notNowUntil, '2026-11-23');
+    assert.deepEqual(repo.outbox.list().at(-1)?.payload, { not_now_until: '2026-11-23' });
+  });
+
+  it('refuses a malformed not-now day without writing anything', () => {
+    const queued = repo.outbox.list().length;
+    assert.throws(() => repo.items.notNow('kept', 'in two weeks'), /not a day/);
+    assert.equal(repo.outbox.list().length, queued);
+  });
+
+  it('refuses to archive an item that does not exist', () => {
+    assert.throws(() => repo.items.archive('nope'), /item nope not found/);
+  });
+
+  it('starts every item not carried on', () => {
+    assert.equal(repo.items.getById('kept')?.carryOn, false);
+  });
+
+  it('reads carry_on pulled from the server as a boolean', () => {
+    const row = { id: 'pulled', source_url: URL, created_at: NOW, updated_at: NOW, carry_on: true };
+    repo.syncStore.applyPulled('items', { rows: [row], cursor: { updatedAt: NOW, id: 'pulled' } });
+    assert.equal(repo.items.getById('pulled')?.carryOn, true);
+  });
+
+  it('still hands an item let go to the feed and to duplicate-share checks', () => {
+    repo.items.archive('filed');
+    assert.deepEqual(repo.items.listByIds(['filed']).map((i) => i.id), ['filed']);
+    assert.ok(repo.items.listLinks().some((link) => link.id === 'filed'));
+  });
 });

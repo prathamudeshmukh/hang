@@ -54,6 +54,9 @@ const itemRow = z.object({
   progress: z.number().min(0).max(1).nullish(),
   last_opened_at: optionalText,
   rediscovered_on: optionalText,
+  archived_at: optionalText,
+  not_now_until: optionalText,
+  carry_on: z.boolean().optional(),
   created_at: timestamp,
   ...syncColumns,
 });

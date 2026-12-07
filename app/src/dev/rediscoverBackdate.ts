@@ -1,4 +1,5 @@
-import { and, desc, eq, isNull, lt } from 'drizzle-orm';
+import { and, desc, eq, lt } from 'drizzle-orm';
+import { onWall } from '../db/onWall.ts';
 import { items } from '../db/schema.ts';
 import type { HangDb } from '../db/types.ts';
 
@@ -23,9 +24,9 @@ export function backdateForRediscover(db: HangDb, now: Date): string | null {
   return newest.id;
 }
 
-/** The newest live, ready item, saved before `savedBefore` when given. */
+/** The newest ready item on the wall, saved before `savedBefore` when given. */
 function newestReady(db: HangDb, savedBefore: string | null) {
-  const ready = and(isNull(items.deletedAt), eq(items.status, 'ready'));
+  const ready = and(onWall, eq(items.status, 'ready'));
   return db
     .select({ id: items.id })
     .from(items)

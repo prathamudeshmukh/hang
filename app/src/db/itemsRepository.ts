@@ -1,6 +1,7 @@
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import type { RediscoverFields, RediscoverWindow } from '../home/rediscover.ts';
 import { chunksOf } from './chunks.ts';
+import { liveItem, onWall } from './onWall.ts';
 import { enqueue } from './outboxRepository.ts';
 import { toServerShape } from './rowShape.ts';
 import { collections, items, type Item } from './schema.ts';
@@ -15,7 +16,9 @@ export interface NewItem {
 }
 
 /** The fields a user (or Home, on their behalf) can change on an item; everything else is the server's enrichment. */
-type ItemUserFields = Partial<Pick<Item, 'collectionId' | 'readAt' | 'progress' | 'lastOpenedAt' | 'rediscoveredOn' | 'deletedAt'>>;
+type ItemUserFields = Partial<Pick<Item,
+  'collectionId' | 'readAt' | 'progress' | 'lastOpenedAt' | 'rediscoveredOn' | 'archivedAt' | 'notNowUntil' | 'deletedAt'
+>>;
 
 /** What Home's tile reads of a room's newest item (#106). */
 export type NewestItem = Pick<Item, 'createdAt' | 'title' | 'sharedTitle' | 'siteName' | 'sourceUrl'>;
@@ -28,7 +31,6 @@ const NEWEST_ITEM_COLUMNS = {
   sourceUrl: items.sourceUrl,
 };
 
-const live = isNull(items.deletedAt);
 function assertCollectionExists(tx: HangDb, collectionId: string): void {
   const found = tx.select({ id: collections.id }).from(collections)
     .where(and(eq(collections.id, collectionId), isNull(collections.deletedAt))).get();
@@ -42,7 +44,7 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
   function patch(id: string, changes: ItemUserFields): void {
     db.transaction((tx) => {
       if (changes.collectionId) assertCollectionExists(tx, changes.collectionId);
-      const updated = tx.update(items).set(changes).where(and(eq(items.id, id), live)).returning({ id: items.id }).all();
+      const updated = tx.update(items).set(changes).where(and(eq(items.id, id), liveItem)).returning({ id: items.id }).all();
       if (updated.length === 0) throw new Error(`item ${id} not found`);
       enqueue(tx, { tableName: 'items', rowId: id, op: 'patch', payload: toServerShape('items', changes) }, clock);
     });
@@ -50,7 +52,7 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
 
   function newestFirst(condition: SQL | undefined) {
     // Ids are UUIDv7, so they break same-millisecond ties in time order.
-    return db.select().from(items).where(and(live, condition)).orderBy(desc(items.createdAt), desc(items.id));
+    return db.select().from(items).where(and(onWall, condition)).orderBy(desc(items.createdAt), desc(items.id));
   }
 
   function listWhere(condition: SQL | undefined): readonly Item[] {
@@ -94,17 +96,34 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
       patch(id, { rediscoveredOn: validDay(day) });
     },
 
+    /** "Let go" (#131): off the wall, never deleted; `bringBack` undoes it. */
+    archive(id: string): void {
+      patch(id, { archivedAt: nowIso() });
+    },
+
+    bringBack(id: string): void {
+      patch(id, { archivedAt: null });
+    },
+
+    /** "Not now": Up next skips it until `day`, the local calendar date `YYYY-MM-DD`. */
+    notNow(id: string, day: string): void {
+      patch(id, { notNowUntil: validDay(day) });
+    },
+
     remove(id: string): void {
       patch(id, { deletedAt: nowIso() });
     },
 
     getById(id: string): Item | undefined {
-      return db.select().from(items).where(and(eq(items.id, id), live)).get();
+      return db.select().from(items).where(and(eq(items.id, id), liveItem)).get();
     },
 
-    /** Live items among `ids`, in no particular order; unknown and deleted ids are skipped. */
+    /**
+     * Live items among `ids`, in no particular order; unknown and deleted ids are skipped. Items let go are kept: the
+     * feed shows what it was handed, and the way back (#133) hands it only those.
+     */
     listByIds(ids: readonly string[]): readonly Item[] {
-      return chunksOf(ids).flatMap((chunk) => db.select().from(items).where(and(inArray(items.id, [...chunk]), live)).all());
+      return chunksOf(ids).flatMap((chunk) => db.select().from(items).where(and(inArray(items.id, [...chunk]), liveItem)).all());
     },
 
     listInbox(): readonly Item[] {
@@ -115,13 +134,13 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
       return listWhere(eq(items.collectionId, collectionId));
     },
 
-    /** Live items per collection id; the Inbox counts under `null`. Collections with no items are absent. */
+    /** Items on the wall per collection id; the Inbox counts under `null`. Collections with none are absent. */
     countByCollection(): ReadonlyMap<string | null, number> {
-      const rows = db.select({ collectionId: items.collectionId, total: count() }).from(items).where(live).groupBy(items.collectionId).all();
+      const rows = db.select({ collectionId: items.collectionId, total: count() }).from(items).where(onWall).groupBy(items.collectionId).all();
       return new Map(rows.map(({ collectionId, total }) => [collectionId, total]));
     },
 
-    /** Each collection's newest live item, light: when it came and what it's called (Home's tiles, #106). */
+    /** Each collection's newest item on the wall, light: when it came and what it's called (Home's tiles, #106). */
     newestByCollection(): ReadonlyMap<string, NewestItem> {
       // Ranked in SQLite so Home, re-read on every sync write, reads one row a room, not the library.
       const ranked = db
@@ -131,7 +150,7 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
           rank: sql<number>`row_number() over (partition by ${items.collectionId} order by ${items.createdAt} desc, ${items.id} desc)`.as('rank'),
         })
         .from(items)
-        .where(and(live, isNotNull(items.collectionId)))
+        .where(and(onWall, isNotNull(items.collectionId)))
         .as('ranked');
       const rows = db.select().from(ranked).where(eq(ranked.rank, 1)).all();
       return new Map(rows.flatMap(({ collectionId, rank: _rank, ...item }) => (collectionId ? [[collectionId, item] as const] : [])));
@@ -146,7 +165,7 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
         .select({ id: items.id, createdAt: items.createdAt, lastOpenedAt: items.lastOpenedAt, rediscoveredOn: items.rediscoveredOn, readAt: items.readAt })
         .from(items)
         .where(and(
-          live,
+          onWall,
           lt(items.createdAt, window.savedBefore),
           or(eq(items.rediscoveredOn, window.today), and(
             or(isNull(items.lastOpenedAt), lt(items.lastOpenedAt, window.openedBefore)),
@@ -156,9 +175,9 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
         .all();
     },
 
-    /** Every live item's addresses, for spotting a link that's already saved (#19). Light: four columns. */
+    /** Every live item's addresses, let go ones too, for spotting a link that's already saved (#19). Light: four columns. */
     listLinks(): readonly Pick<Item, 'id' | 'sourceUrl' | 'canonicalUrl' | 'createdAt'>[] {
-      return db.select({ id: items.id, sourceUrl: items.sourceUrl, canonicalUrl: items.canonicalUrl, createdAt: items.createdAt }).from(items).where(live).all();
+      return db.select({ id: items.id, sourceUrl: items.sourceUrl, canonicalUrl: items.canonicalUrl, createdAt: items.createdAt }).from(items).where(liveItem).all();
     },
 
     listRecent(limit: number): readonly Item[] {

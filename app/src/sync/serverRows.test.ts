@@ -19,6 +19,16 @@ describe('parseServerRow', () => {
     assert.deepEqual([vibrantOf({ ...palette, vibrant: '#dc1e28' }), vibrantOf(palette)], ['#dc1e28', undefined]);
   });
 
+  it('keeps what was said about an item: let go, not now, carry on (#131)', () => {
+    const said = { archived_at: '2026-12-04T09:00:00+00:00', not_now_until: '2026-12-18', carry_on: true };
+    const row = parseServerRow('items', { ...ITEM, ...said });
+    assert.deepEqual([row.archived_at, row.not_now_until, row.carry_on], [said.archived_at, said.not_now_until, true]);
+  });
+
+  it('rejects a carry_on that is not a boolean', () => {
+    assert.throws(() => parseServerRow('items', { ...ITEM, carry_on: 'yes' }), /malformed items row.*carry_on/i);
+  });
+
   it('rejects an unknown card kind', () => {
     assert.throws(() => parseServerRow('items', { ...ITEM, kind: 'podcast' }), /malformed items row.*kind/i);
   });

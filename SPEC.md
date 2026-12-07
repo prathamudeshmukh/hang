@@ -324,7 +324,7 @@ Storage bucket `media` (private): `{user_id}/thumbs/{item_id}.webp` and
   `read_at`. Never asked twice for the same opening.
 - **Archived** items (`archived_at` set) leave the wall: no grid, strip, feed, Inbox or its count,
   room count, room colour, Rediscover or Up next. They keep their `collection_id` and thumbnail.
-  Search still finds them, and *Bring back* clears `archived_at`. Until search exists, a *let go ·
+  Search still finds them, and *Bring back* clears `archived_at`; so does sharing the link again (#19). Until search exists, a *let go ·
   four* line under the rooms (only while something is archived) opens a list of them. *Let go* is
   on Up next cards and in the feed's ⋯ sheet (with *Not now* when the feed came from Up next).
 - **Evening notification** (local, `expo-notifications`): at most one a day, at a time set in
