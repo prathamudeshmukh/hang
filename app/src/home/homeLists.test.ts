@@ -10,7 +10,7 @@ import { createTestDeps, T0 } from '../db/testing/testDb.ts';
 import { createRoomColourStore } from '../rooms/roomColourStore.ts';
 import { roomColours } from '../rooms/roomColours.ts';
 import { createThumbStore } from '../thumbs/thumbStore.ts';
-import { dayKey } from './homeCopy.ts';
+import { createUpNextStore } from '../upNext/upNextStore.ts';
 import { CARD_NOW } from '../grid/testing/anItem.ts';
 import { readHome, readPlace, RECENT_LIMIT } from './homeLists.ts';
 
@@ -22,12 +22,14 @@ const LONG_AGO = '2026-08-01T10:00:00.000Z';
 
 function setup() {
   const deps = createTestDeps();
+  const itemsRepo = createItemsRepository(deps);
   const sources = {
-    items: createItemsRepository(deps),
+    items: itemsRepo,
     collections: createCollectionsRepository(deps),
     thumbs: createThumbStore(deps.db),
     firstPulls: createFirstPullRepository(deps),
     rooms: createRoomColourStore(deps.db),
+    upNext: createUpNextStore(deps.db, itemsRepo),
   };
   const save = (id: string, collectionId: string | null = null) => {
     sources.items.save({ id, sourceUrl: URL, collectionId });
@@ -45,7 +47,7 @@ describe('readHome', () => {
   });
 
   it('is empty on a new device, waiting for the first pull', () => {
-    assert.deepEqual(readHome(s.sources, AT), { wall: 'waiting', recent: [], inboxCount: 0, rediscover: null, rooms: { hanging: [], empty: [] } });
+    assert.deepEqual(readHome(s.sources, AT), { wall: 'waiting', upNext: [], recent: [], inboxCount: 0, rooms: { hanging: [], empty: [] } });
   });
 
   it('teaches sharing once the first pull found nothing (#75)', () => {
@@ -124,22 +126,21 @@ describe('readHome', () => {
     assert.equal(readHome(s.sources, AT).rooms.hanging[0]?.newestWords, 'aeon.co');
   });
 
-  it('offers an old, unopened item for Rediscover, not yet stamped today', () => {
+  it('offers today\'s picks, each saying why (#132)', () => {
     s.save('old');
     s.update('old', { createdAt: LONG_AGO });
     s.save('new');
-    const pick = readHome(s.sources, AT).rediscover;
-    assert.deepEqual(pick && { id: pick.card.id, savedNote: pick.savedNote, stampedToday: pick.stampedToday }, {
-      id: 'old',
-      savedNote: 'from August',
-      stampedToday: false,
-    });
+    assert.deepEqual(readHome(s.sources, AT).upNext.map(({ card, reason }) => [card.id, reason]), [
+      ['new', 'still warm · saved today'],
+      ['old', 'from the back · saved in August'],
+    ]);
   });
 
-  it('knows when the Rediscover pick is already stamped today', () => {
+  it('develops the day\'s first From the back pick only when it is picked', () => {
     s.save('old');
-    s.update('old', { createdAt: LONG_AGO, rediscoveredOn: dayKey(NOW) });
-    assert.equal(readHome(s.sources, AT).rediscover?.stampedToday, true);
+    s.update('old', { createdAt: LONG_AGO });
+    const first = readHome(s.sources, AT).upNext[0]?.develops;
+    assert.deepEqual([first, readHome(s.sources, AT).upNext[0]?.develops], [true, false]);
   });
 });
 

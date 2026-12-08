@@ -298,27 +298,34 @@ Storage bucket `media` (private): `{user_id}/thumbs/{item_id}.webp` and
   an *Inbox · twelve* pill opens the Inbox; it's only there while something is unsorted (#97).
 - **Filing from the feed** (#91): an Inbox item's feed page offers every collection as chips; one tap sets
   `collection_id` and pages to the next item. No pre-selection until the AI pick exists.
-- **Rediscover** (one per day, deterministic for that date): `created_at < now() − 30d`, not
-  opened in 30 days, `rediscovered_on` empty or more than 60 days ago; prefers unread items. If no
-  item qualifies, the section is hidden. The pick is stamped (`rediscovered_on` = today, local date)
-  the first time Home shows it, and an item stamped today stays the pick until tomorrow, even once
-  opened. Opening an item from anywhere sets `last_opened_at`. Rediscover is no longer its own
-  section: it fills Up next's *From the back* slot.
+- **Rediscover** (deterministic for the day): `created_at < now() − 30d`, not opened in 30 days,
+  `rediscovered_on` empty or more than 60 days ago; prefers unread items. It isn't its own section:
+  it fills Up next's *From the back* slot, and `up_next_picks` keeps the day's pick. The pick is
+  stamped (`rediscovered_on` = Up next's day) when it's stored, refills too; the stamp only keeps it
+  from coming back within 60 days (#132). Opening an item from anywhere sets `last_opened_at`.
 - **Up next** (top of Home, decided 2026-12-03): at most three picks, one per slot, chosen once a
-  day and stable until tomorrow. Candidates are live, unarchived items (Inbox included) not opened
-  today, with `not_now_until` empty or past.
-  - *Still warm*: saved in the last 7 days and never opened.
+  day and stable until tomorrow. Up next's day starts at **04:00** local, so the small hours count as
+  the evening before (#132). Candidates are live, unarchived items (Inbox included) not opened
+  today, with `not_now_until` empty or past. Slots fill in order Still warm → Fits now → From the back,
+  each skipping what's already picked; Carry on shows first.
+  - *Still warm*: saved in the last 7 days and never opened; the one closest to going cold (oldest).
   - *Fits now*: `carry_on` items first; otherwise length (`duration_s`, `reading_min`) fits the
     time of day: before 18:00, 15 min or less, closest to 8; from 18:00 (past midnight too), over
     15 min, closest to 30; ties go to the newest save. An item with no known length is never here.
+    Fits now is picked again for the evening at the first read after 18:00, unless the day's pick
+    was opened (#132).
   - *From the back*: the Rediscover pick.
   An empty slot is dropped; no item fills two slots. Each card's note says why it's there
   (*still warm · 2 days*, *fits tonight · 24 min*, *from March*). **Not now** sets `not_now_until`
   to 14 days ahead; **Let go** sets `archived_at`. Ignoring a card records nothing.
-  The day's picks are kept in the local-only `up_next_picks (day, slot, item_id)` table (never
-  synced, wiped with the account; #122). A no or an archive refills only that slot, and the
-  replacement is kept too. An opened pick leaves on the return to Hang and isn't replaced (its row
-  is marked opened), so the section shrinks to done.
+  The day's picks are kept in the local-only `up_next_picks (day, slot, item_id, picked_at, refill,
+  stamp_before)` table (never synced, wiped with the account; #122, #132; Fits now's slot is
+  `fits:day` or `fits:evening`). A no or an archive refills only that slot, and the replacement is
+  kept too. An empty slot stores nothing and is tried again on every Home read, so a later save or
+  sync can fill it. A pick counts as opened once `last_opened_at` is set after it was picked, from
+  anywhere: it stays while the feed is open, leaves once Home is seen again, and isn't replaced, so
+  the section shrinks to done. *Undo* on a Let go puts the original back in its slot, and a From
+  the back refill gets its old stamp back.
 - **Carry on**: on the first return to Hang after opening an item from anywhere, its card asks once
   *Finished? · Not yet*. *Not yet* sets `carry_on`; *Finished?* or no answer clears it and sets
   `read_at`. Never asked twice for the same opening.

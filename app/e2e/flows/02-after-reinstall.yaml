@@ -8,7 +8,7 @@ name: Still there after reinstall
 - runFlow: wait-until-synced.yaml
 - runFlow: open-feed.yaml
 - runFlow: back-to-shown.yaml
-- runFlow: rediscover.yaml
+- runFlow: up-next.yaml
 # Last: it takes the run's item out of the Inbox, which everything above relies on.
 - runFlow: share-into-new-room.yaml
 - runFlow: file-from-feed.yaml

@@ -6,7 +6,7 @@ import { createDeviceOwnerRepository } from './deviceOwnerRepository.ts';
 import { createItemsRepository } from './itemsRepository.ts';
 import { createOutboxRepository } from './outboxRepository.ts';
 import { roomColours } from '../rooms/roomColours.ts';
-import { collections, firstPull, items, roomColours as roomColourRows, syncState, thumbFiles } from './schema.ts';
+import { collections, firstPull, items, roomColours as roomColourRows, syncState, thumbFiles, upNextPicks } from './schema.ts';
 import { createTestDeps } from './testing/testDb.ts';
 
 const ALICE = '11111111-1111-4111-8111-111111111111';
@@ -32,10 +32,11 @@ function seedLocalData(t: ReturnType<typeof setup>): void {
   t.db.insert(firstPull).values({ id: 1, pulledAt: '2026-11-09T10:00:00.000Z' }).run();
   const { light, dark } = roomColours({ kind: 'grey' })!;
   t.db.insert(roomColourRows).values({ collectionId: 'c1', family: null, colours: { light, dark } }).run();
+  t.db.insert(upNextPicks).values({ day: '2026-11-09', slot: 'warm', itemId: 'i1', pickedAt: '2026-11-09T10:00:00.000Z' }).run();
 }
 
 const localRowCount = (t: ReturnType<typeof setup>) =>
-  [items, syncState, thumbFiles, firstPull, roomColourRows].reduce((sum, table) => sum + t.db.select().from(table).all().length, t.outbox.list().length);
+  [items, syncState, thumbFiles, firstPull, roomColourRows, upNextPicks].reduce((sum, table) => sum + t.db.select().from(table).all().length, t.outbox.list().length);
 
 describe('device owner: binding a signed-in user', () => {
   let t: ReturnType<typeof setup>;

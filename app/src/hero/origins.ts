@@ -82,4 +82,4 @@ export function createOrigins() {
 export type Origins = ReturnType<typeof createOrigins>;
 
 /** Home's two kinds of print; walls use their place key. */
-export const HOME_SCOPE = { strip: 'home:strip', rediscover: 'home:rediscover' } as const;
+export const HOME_SCOPE = { strip: 'home:strip', upNext: 'home:upnext' } as const;

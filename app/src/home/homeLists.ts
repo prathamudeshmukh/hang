@@ -9,11 +9,12 @@ import type { ThumbStore } from '../thumbs/thumbStore.ts';
 import type { CardModel } from '../grid/cardModel.ts';
 import { hostOf } from '../grid/host.ts';
 import { listCard, type CardContext } from '../grid/listCard.ts';
-import { dayKey, savedMonthNote } from './homeCopy.ts';
 import { wallState, type WallState } from './homeWall.ts';
-import { pickRediscover, rediscoverWindow } from './rediscover.ts';
 import { PEEK_PICTURES, type PeekSource } from './roomPeek.ts';
 import { roomOrder } from './roomOrder.ts';
+import type { PlannedPick, Slot, SlotKey } from '../upNext/planUpNext.ts';
+import { reasonNote } from '../upNext/upNextCopy.ts';
+import type { UpNextStore } from '../upNext/upNextStore.ts';
 
 /** SPEC §5 "Recently saved": the latest 12 items by created_at. */
 export const RECENT_LIMIT = 12;
@@ -24,12 +25,16 @@ export interface RecentPrint {
   readonly inInbox: boolean;
 }
 
-export interface RediscoverPick {
+/** One of Up next's cards (#132): the print, and why it's there. */
+export interface UpNextCard {
   readonly card: CardModel;
-  /** "from March": when it was saved. */
-  readonly savedNote: string | null;
-  /** False until Home stamps `rediscovered_on` with today, on first show. */
-  readonly stampedToday: boolean;
+  readonly slot: Slot;
+  readonly key: SlotKey;
+  /** *still warm · saved Sunday*: the note it reads first. */
+  readonly reason: string;
+  readonly opened: boolean;
+  /** The day's first From the back pick, chosen on this read: it develops (DESIGN.md §7). */
+  readonly develops: boolean;
 }
 
 /** A room with something in it, as its tile on Home shows it (#117): what `roomPeek` sees, and what orders it. */
@@ -54,12 +59,12 @@ export interface HomeRooms {
   readonly empty: readonly EmptyRoom[];
 }
 
-/** Home's shape (SPEC #16): the feature wall's state, Recently saved (holding the Inbox), one Rediscover pick, collections. */
+/** Home's shape (SPEC #16): the feature wall's state, Up next, Recently saved (holding the Inbox), collections. */
 export interface HomeLists {
   readonly wall: WallState;
+  readonly upNext: readonly UpNextCard[];
   readonly recent: readonly RecentPrint[];
   readonly inboxCount: number;
-  readonly rediscover: RediscoverPick | null;
   readonly rooms: HomeRooms;
 }
 
@@ -73,11 +78,13 @@ export interface PlaceList {
 }
 
 export interface ListSources {
-  readonly items: Pick<ItemsRepository, 'listRecent' | 'listInbox' | 'listInCollection' | 'listRediscoverCandidates' | 'getById' | 'countByCollection' | 'newestByCollection'>;
+  readonly items: Pick<ItemsRepository, 'listRecent' | 'listInbox' | 'listInCollection' | 'listByIds' | 'countByCollection' | 'newestByCollection'>;
   readonly collections: Pick<CollectionsRepository, 'list'>;
   readonly thumbs: Pick<ThumbStore, 'fileUris' | 'picturesByCollection'>;
   readonly firstPulls: Pick<FirstPullRepository, 'hasPulled'>;
   readonly rooms: Pick<RoomColourStore, 'all'>;
+  /** Up next's day: reading it also stores any new picks (#132). */
+  readonly upNext: Pick<UpNextStore, 'settle'>;
 }
 
 function cardContext(sources: ListSources, now: Date): CardContext {
@@ -90,16 +97,24 @@ export interface HomeMoment {
   readonly syncFailed: boolean;
 }
 
-function readRediscover(sources: ListSources, context: CardContext): RediscoverPick | null {
-  const { now } = context;
-  const picked = pickRediscover(sources.items.listRediscoverCandidates(rediscoverWindow(now)), now);
-  const item = picked ? sources.items.getById(picked.id) : undefined;
-  if (!item) return null;
+function upNextCard(pick: PlannedPick, item: Item, context: CardContext): UpNextCard {
   return {
     card: listCard(item, context),
-    savedNote: savedMonthNote(item.createdAt, now),
-    stampedToday: item.rediscoveredOn === dayKey(now),
+    slot: pick.slot,
+    key: pick.key,
+    reason: reasonNote(item, { slot: pick.slot, now: context.now }),
+    opened: pick.opened,
+    develops: pick.slot === 'back' && pick.fresh && !pick.refill,
   };
+}
+
+function readUpNext(sources: ListSources, context: CardContext): readonly UpNextCard[] {
+  const picks = sources.upNext.settle(context.now);
+  const byId = new Map(sources.items.listByIds(picks.map(({ itemId }) => itemId)).map((item) => [item.id, item]));
+  return picks.flatMap((pick) => {
+    const item = byId.get(pick.itemId);
+    return item ? [upNextCard(pick, item, context)] : [];
+  });
 }
 
 /** What a room of words is called on its tile: its newest item's name, as its card would say it. */
@@ -134,9 +149,9 @@ export function readHome(sources: ListSources, { now, syncFailed }: HomeMoment):
   const recent = sources.items.listRecent(RECENT_LIMIT).map(toPrint);
   return {
     wall: wallState({ hasItems: recent.length > 0, hasPulled: sources.firstPulls.hasPulled(), syncFailed }),
+    upNext: readUpNext(sources, context),
     recent,
     inboxCount: counts.get(null) ?? 0,
-    rediscover: readRediscover(sources, context),
     rooms: readRooms(sources, counts, context.rooms),
   };
 }

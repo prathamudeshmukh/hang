@@ -51,14 +51,8 @@ describe('pickRediscover', () => {
     assert.ok(picks.size > 1);
   });
 
-  it('keeps the item already stamped today, even once opened', () => {
-    const stamped = old('stamped', { rediscoveredOn: '2026-11-12', lastOpenedAt: daysAgo(0) });
-    assert.equal(pickRediscover([old('a'), old('b'), stamped], TODAY)?.id, 'stamped');
-  });
-
-  it('settles on one pick when two items carry today\'s stamp', () => {
-    const items = [old('a', { rediscoveredOn: '2026-11-12' }), old('b', { rediscoveredOn: '2026-11-12' })];
-    assert.equal(pickRediscover(items, TODAY)?.id, pickRediscover([...items].reverse(), TODAY)?.id);
+  it('skips the item stamped today: Up next keeps the day\'s pick, not the stamp (#132)', () => {
+    assert.equal(pickRediscover([old('stamped', { rediscoveredOn: '2026-11-12' })], TODAY), null);
   });
 
   it('compares server timestamps by time, not by text', () => {
@@ -68,6 +62,10 @@ describe('pickRediscover', () => {
 });
 
 describe('rediscoverWindow', () => {
+  it('belongs to the evening before until 04:00', () => {
+    assert.equal(rediscoverWindow(new Date(2026, 10, 12, 1)).today, '2026-11-11');
+  });
+
   it('counts calendar days, so a clock change never shifts the day', () => {
     const window = rediscoverWindow(TODAY);
     assert.deepEqual(

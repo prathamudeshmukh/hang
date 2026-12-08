@@ -1,5 +1,5 @@
 import type { Item } from '../db/schema.ts';
-import { dayKey } from './homeCopy.ts';
+import { addDays, upNextDay } from '../upNext/upNextDay.ts';
 
 /** SPEC §5 Rediscover. */
 const SAVED_AT_LEAST_DAYS = 30;
@@ -16,6 +16,7 @@ export interface RediscoverWindow {
   readonly savedBefore: string;
   readonly openedBefore: string;
   readonly rediscoveredBefore: string;
+  /** Up next's day (#132), which starts at 04:00: the rank changes with it. */
   readonly today: string;
 }
 
@@ -27,11 +28,12 @@ function daysBefore(now: Date, days: number): Date {
 }
 
 export function rediscoverWindow(now: Date): RediscoverWindow {
+  const { day } = upNextDay(now);
   return {
     savedBefore: daysBefore(now, SAVED_AT_LEAST_DAYS).toISOString(),
     openedBefore: daysBefore(now, UNOPENED_FOR_DAYS).toISOString(),
-    rediscoveredBefore: dayKey(daysBefore(now, NOT_REDISCOVERED_FOR_DAYS)),
-    today: dayKey(now),
+    rediscoveredBefore: addDays(day, -NOT_REDISCOVERED_FOR_DAYS),
+    today: day,
   };
 }
 
@@ -60,13 +62,11 @@ function lowestRank<T extends RediscoverFields>(items: readonly T[], day: string
 }
 
 /**
- * Today's one pick. Once stamped (`rediscovered_on` = today) it holds for the rest of the day, even
- * after it's opened or another item ages into the pool. Unread items go first.
+ * Up next's From the back pick (#132). Up next keeps the day's pick in `up_next_picks`; the stamp only keeps an item
+ * from coming back within 60 days. Unread items go first.
  */
 export function pickRediscover<T extends RediscoverFields>(items: readonly T[], now: Date): T | null {
   const window = rediscoverWindow(now);
-  const stamped = items.filter((item) => item.rediscoveredOn === window.today);
-  if (stamped.length > 0) return lowestRank(stamped, window.today);
   const pool = items.filter((item) => qualifies(item, window));
   const unread = pool.filter((item) => item.readAt === null);
   return lowestRank(unread.length > 0 ? unread : pool, window.today);

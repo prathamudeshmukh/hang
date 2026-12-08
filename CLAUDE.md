@@ -124,8 +124,8 @@ records them (with the `thumb_path` each was made from) and is wiped with the ac
 after its image (`{user}/thumbs/{id}-{hash(image_url)}.webp`, #107) and removes the earlier one, so a new picture is a
 new path: the phone downloads it into a new local file (expo-image caches by uri) and only then drops the old one.
 
-Home (`src/home/`, #30): `readHome(sources, now)` builds the strip prints, the Inbox count, today's Rediscover
-pick (`rediscover.ts`, pure) and the collection rows with their covers; `homeCopy.ts` holds the greeting, date and
+Home (`src/home/`, #30): `readHome(sources, now)` builds Up next's cards (below), the strip prints, the Inbox count
+and the collection rows with their covers; `homeCopy.ts` holds the greeting, date and
 count words. Item taps open the swipe feed (below). `readHome(sources, { now, syncFailed })` also gives the feature
 wall's state (#75, pure `homeWall.ts`): `hanging` with any live item; else `waiting` (*Bringing your wall over…*,
 dashed frames) until the local `first_pull` row exists, which the sync engine writes after every error-free pull,
@@ -135,7 +135,7 @@ even an empty one (a `sync_state` cursor only appears when rows arrive); a faile
 nested `<Svg>` and stops drawing after it. E2E waits on `testID="home-greeting"` (not `home`: Maestro also matches `android:id/home`); `inbox`
 is the *Inbox · twelve* pill beside "Recently saved" (#97, copy in `inboxPill`), present only while something is unsorted.
 
-Feed (`src/feed/`, #31): grid cards, strip prints and Rediscover call `openFeed(ids, start)` (`appFeed.ts`); the ids go
+Feed (`src/feed/`, #31): grid cards, strip prints and Up next call `openFeed(ids, start)` (`appFeed.ts`); the ids go
 through an in-memory `feedSession` (latest only; a restored route falls back to its start item), not the URL. `readFeed`
 keeps that order and re-reads contents live; `originsOf` lets a moved item say *moved to X*. Pages show `summary ?? description`, except an article with reader text, which opens on its first lines (#61:
 `db/contentRepository.ts` reads the start of `item_content.text`; an imageless one is a text page, `src/feed/text/`); a link's runs to five lines and its
@@ -159,7 +159,7 @@ Hero (`src/hero/`, #32): every way into the feed goes through `hero.open({ ids, 
 feed's `usePreventRemove` sends every way out through `hero.back`. `hero.ts` runs the trip (`trip.ts` reducer:
 boarding → flying → settling → leaving, or a plain fading cross-fade) with injected ports; `HeroLayer` (above `<Stack>`)
 is the only Reanimated part. Prints register as `HeroFace`s under a `HeroScope` (a place key, `home:strip`,
-`home:rediscover`), and each wall registers an origin that reveals a print under the opaque feed (`useOrigins.ts`).
+`home:upnext`), and each wall registers an origin that reveals a print under the opaque feed (`useOrigins.ts`).
 The feed route is `transparentModal` with no native animation, so the wall stays drawn under it.
 
 Image pages (`src/feed/image/`, #60): `ImagePageView` draws the image whole on the page with a bottom `Shade`;
@@ -168,13 +168,20 @@ and loads `card.original` (the item's `image_url`) once zoomed. `imageChrome.ts`
 open feed, via context): which page's chrome is hidden and whether it's zoomed; the Pager hides the counter, top
 shade and status bar from it, stops paging while zoomed, and `useFeedHero` asks it to zoom out before a back closes the feed.
 
-Rewards (`src/rewards/`, #34): each reward's trigger is a pure function (`roomEntry`, `rediscoverEntry`;
+Rewards (`src/rewards/`, #34): each reward's trigger is a pure function (`roomEntry`, `rediscoverEntry` for Up next's From the back;
 `textJustArrived`/`thumbJustArrived` in `src/grid/arrival.ts`, kept per cell by `useArrival`). `RoomUnderline` draws
 the ink underline once the push settles (`useAfterArrival`), `TextArrival` and `CardMediaBox` play "fetching fills in"
 (the box stays dashed while `image_url` is set and no thumbnail has come, for at most 2 minutes), `Develop` runs
 Rediscover's develop. No collection tint (DESIGN.md §3). Dev tools (`src/dev/`) exist only in builds made with
 `EXPO_PUBLIC_HANG_DEV_TOOLS=1` (`e2e/run.sh` sets it): `hang://dev/rediscover` backdates the newest ready item on the
-device so Rediscover has a pick.
+device so Rediscover has a pick; `hang://dev/upnext` makes the newest save today's Still warm pick (E2E `up-next.yaml`).
+
+Up next (`src/upNext/`, #132): the top of Home. Pure `upNextDay` (the day starts at 04:00; `day`/`evening` halves),
+`slots.ts` (Still warm, Fits now; From the back is `pickRediscover`) and `planUpNext` (stored rows + candidates →
+picks and new rows: keeps a slot's pick, refills one turned down, lets an opened one go). `upNextStore.settle`, called
+from `readHome`, reads and writes the local-only `up_next_picks` and stamps From the back picks, writing nothing once
+settled. `UpNextSection` draws the pick and two (`shownPicks` holds an opened card while Home is away so the hero
+lands on it); `appUpNext.ts` has Not now, Let go and Undo (`snapshot`/`restore`).
 
 Bar shades (`src/barShades/`, #99): Home, Inbox and collections lay `BarShades` over their scroll. Pure `edgeShades`
 says from the scroll offset whether the top shade shows (past the title room, or past a collection's band) and which wall

@@ -177,6 +177,7 @@ Newsreader's optical-size axis is set automatically from the point size.
 | `display` | Newsreader | 40 / 1.0, −3% | 350 | *Hang* on sign-in, a label page's title in the feed |
 | `title-l` | Newsreader | 30 / 1.05, −2% | 350 | Swipe feed title |
 | `title` | Newsreader | 26 / 1.1, −2% | 400 | Reader headline |
+| `title-m` | Newsreader | 22 / 1.15 | 400 | The first Up next pick's title, under its wide print |
 | `title-s` | Newsreader | 18 / 1.15 | 400 | Section names, Up next's rows, room labels and a room of words' title on Home |
 | `body-read` | Newsreader | 17 / 1.6 | 400 | Reader body (user can adjust 15–21) |
 | `note` | Newsreader *italic* | 13 / 1.35 | 400 | Catalogue notes |
@@ -264,7 +265,7 @@ image is drawn, so there's never a flash.
 
 | Moment | Motion | Frequency |
 |---|---|---|
-| **From the back develops** | Blur 8→0, saturation 0→1, brightness 1.3→1 over 1600ms | Up next's *from the back* card (Rediscover's pick), first view per day: the sight that stamps it |
+| **From the back develops** | Blur 8→0, saturation 0→1, brightness 1.3→1 over 1600ms | Up next's *from the back* card (Rediscover's pick): only the day's first pick, on the sight that picks it; a refill just slides up (#132) |
 | **Fetching fills in** | Two beats. Text lands: the card comes in from the fetching card's 50% ink (340ms); while an image is on its way its box stays dashed. Image lands: it cross-fades over the dashed box (700ms) | Once each, only while the card is on screen (grid and Recently saved) |
 | **Entering a room** | A 2px ink underline draws left to right under the collection title (600ms), once the push has settled. Not in the Inbox | Each entry into a collection |
 | **Finishing a read** | One vermilion stroke strikes through "unread", then *read · 8 Nov* fades in | Once, on reaching ~95% |
@@ -368,8 +369,9 @@ name is a plain *Up next* in `title-s`: no "For you", no badge, no count.
 - **After a no:** the card fades (180ms) and the next candidate slides up into its place (340ms, calm curve). With
   nothing next, the section closes the same way. Reduce motion: they swap in place.
 - **Taps:** a print opens the feed on that pick through the hero; the feed holds Up next's cards in this order.
-- **After an open:** the card leaves when you come back to Hang and nothing takes its place; the section shrinks to
-  done for the day.
+- **After an open:** the card stays while the feed is open, so the hero lands back on it; then it fades and the
+  section closes up, the same motion as after a no, and nothing takes its place (#132). Opened elsewhere, it's simply
+  gone the next time Home shows.
 - **In the feed:** a ⋯ at the top right, opposite the counter, on every page kind (hidden with the chrome on image
   pages), opens a small sheet: *Let go* (*Bring back* on an archived item), and *Not now* when the feed came from Up
   next. Letting go of the page on screen shows the Undo line and pages on to the next.

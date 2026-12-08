@@ -1,5 +1,6 @@
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { StoredRoomColours } from '../rooms/roomColours.ts';
+import type { SlotKey } from '../upNext/planUpNext.ts';
 
 /**
  * Local mirror of the server tables (supabase/migrations, SPEC §5), plus `outbox`, `sync_state` and
@@ -167,6 +168,23 @@ export const roomColours = sqliteTable('room_colours', {
   colours: text('colours', { mode: 'json' }).$type<StoredRoomColours>().notNull(),
 });
 
+/**
+ * Local only, never synced (#122, #132): Up next's picks for its current day, one row per slot (Fits now one per half
+ * of the day). Kept so the day's set holds; rows of other days are dropped when Up next is next read.
+ */
+export const upNextPicks = sqliteTable(
+  'up_next_picks',
+  {
+    day: text('day').notNull(),
+    slot: text('slot').$type<SlotKey>().notNull(),
+    itemId: text('item_id').notNull(),
+    pickedAt: text('picked_at').notNull(),
+    refill: integer('refill', { mode: 'boolean' }).notNull().default(false),
+    stampBefore: text('stamp_before'),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.slot] })],
+);
+
 export const SYNC_TABLES = { collections, items, item_content: itemContent } as const;
 export type SyncTableName = keyof typeof SYNC_TABLES;
 
@@ -179,3 +197,4 @@ export type ItemContent = typeof itemContent.$inferSelect;
 export type OutboxEntry = typeof outbox.$inferSelect;
 export type ThumbFile = typeof thumbFiles.$inferSelect;
 export type RoomColourRow = typeof roomColours.$inferSelect;
+export type UpNextPickRow = typeof upNextPicks.$inferSelect;

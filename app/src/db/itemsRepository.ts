@@ -1,5 +1,5 @@
-import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
-import type { RediscoverFields, RediscoverWindow } from '../home/rediscover.ts';
+import { and, count, desc, eq, inArray, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import type { Candidate } from '../upNext/slots.ts';
 import { chunksOf } from './chunks.ts';
 import { liveItem, onWall } from './onWall.ts';
 import { enqueue } from './outboxRepository.ts';
@@ -96,6 +96,11 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
       patch(id, { rediscoveredOn: validDay(day) });
     },
 
+    /** Undoing a From the back refill (#132): its stamp goes back to what it was, or to none. */
+    restoreRediscovered(id: string, previous: string | null): void {
+      patch(id, { rediscoveredOn: previous === null ? null : validDay(previous) });
+    },
+
     /** "Let go" (#131): off the wall, never deleted; `bringBack` undoes it. */
     archive(id: string): void {
       patch(id, { archivedAt: nowIso() });
@@ -157,20 +162,26 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
     },
 
     /**
-     * Rediscover's candidates (SPEC §5), narrowed in SQL and light: only the columns the pick reads.
-     * `pickRediscover` applies the exact rules; this keeps a large old library from loading on every change.
+     * Up next's candidates (SPEC §5, #132): on the wall, Not now over by `day`, not opened since `openedBefore` (the
+     * start of Up next's day). Light: only the columns the slots read.
      */
-    listRediscoverCandidates(window: RediscoverWindow): readonly RediscoverFields[] {
+    listUpNextCandidates({ day, openedBefore }: { readonly day: string; readonly openedBefore: string }): readonly Candidate[] {
       return db
-        .select({ id: items.id, createdAt: items.createdAt, lastOpenedAt: items.lastOpenedAt, rediscoveredOn: items.rediscoveredOn, readAt: items.readAt })
+        .select({
+          id: items.id,
+          createdAt: items.createdAt,
+          lastOpenedAt: items.lastOpenedAt,
+          rediscoveredOn: items.rediscoveredOn,
+          readAt: items.readAt,
+          durationS: items.durationS,
+          readingMin: items.readingMin,
+          carryOn: items.carryOn,
+        })
         .from(items)
         .where(and(
           onWall,
-          lt(items.createdAt, window.savedBefore),
-          or(eq(items.rediscoveredOn, window.today), and(
-            or(isNull(items.lastOpenedAt), lt(items.lastOpenedAt, window.openedBefore)),
-            or(isNull(items.rediscoveredOn), lt(items.rediscoveredOn, window.rediscoveredBefore)),
-          )),
+          or(isNull(items.notNowUntil), lte(items.notNowUntil, day)),
+          or(isNull(items.lastOpenedAt), sql`julianday(${items.lastOpenedAt}) < julianday(${openedBefore})`),
         ))
         .all();
     },

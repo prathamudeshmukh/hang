@@ -14,7 +14,6 @@ import { HowToWall } from '@/home/howto/HowToWall';
 import { WaitingWall } from '@/home/howto/WaitingWall';
 import { useHomeStyles } from '@/home/homeStyles';
 import { RecentStrip } from '@/home/RecentStrip';
-import { RediscoverSection } from '@/home/RediscoverSection';
 import { SyncProblem } from '@/home/SyncProblem';
 import { useLiveQuery } from '@/home/useLiveQuery';
 import { useRefresh } from '@/home/useRefresh';
@@ -23,6 +22,8 @@ import { createScrollSignal, HomeScroll } from '@/home/motion/homeScroll';
 import { PageDepth, usePageDepth } from '@/home/motion/pageDepth';
 import { RecedingDate, RecedingTitle } from '@/home/motion/Receding';
 import { useToday } from '@/home/useToday';
+import { UpNextSection } from '@/upNext/UpNextSection';
+import { upNextDay } from '@/upNext/upNextDay';
 import { Arrive, HomeArrival } from '@/motion/arrival/HomeArrival';
 import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
@@ -35,19 +36,21 @@ const writeGreeting = (part: string) => <NameText token="displayL">{part}</NameT
 /** Every frame: the greeting follows the finger (#115) and room tiles check whether they're seen; the JS listeners are cheap. */
 const SCROLL_THROTTLE_MS = 16;
 
-/** Home (SPEC #16, DESIGN.md sheet): Today on the feature wall (greeting → Recently saved, holding the Inbox → Rediscover; the how-to while it is empty, #75), then collections. */
+/** Home (SPEC #16, DESIGN.md sheet): Today on the feature wall (greeting → Up next → Recently saved, holding the Inbox; the how-to while it is empty, #75), then collections. */
 export default function Home() {
   const insets = useSafeAreaInsets();
   const styles = useHomeStyles();
   const { color } = useTheme();
   const today = useToday();
   const day = dayKey(today);
+  const { day: upNextDayKey, period } = upNextDay(today);
   const { status, lastSync } = useAuth();
   const syncFailed = lastSync.kind === 'error';
   // Home is only mounted for someone signed in, or signing out (null: forgets the arrival, #114).
   const account = status.kind === 'signedIn' ? status.user.id : null;
-  // A fresh `now` on every read: cards waiting for an image stop after 2 minutes (#34); the day still follows `today`.
-  const home = useLiveQuery(() => readHome(appListSources, { now: new Date(), syncFailed }), `home:${day}:${syncFailed}`);
+  // A fresh `now` on every read: cards waiting for an image stop after 2 minutes (#34); the day and Up next's half of it
+  // still follow `today`.
+  const home = useLiveQuery(() => readHome(appListSources, { now: new Date(), syncFailed }), `home:${day}:${upNextDayKey}:${period}:${syncFailed}`);
   const { refreshing, onRefresh } = useRefresh();
   const { attach: attachPage, onScroll: onPageScroll, step: pageStep } = useScroller('y');
   const [naming, setNaming] = useState(false);
@@ -94,6 +97,7 @@ export default function Home() {
           </RecedingTitle>
         </View>
         <SyncProblem />
+        {home.wall === 'hanging' ? <UpNextSection picks={home.upNext} /> : null}
         {home.wall === 'hanging' ? <RecentStrip recent={home.recent} inboxCount={home.inboxCount} /> : null}
         {/* Polite: a screen reader hears the wall change from waiting to the how-to (#75). */}
         <Arrive part="print">
@@ -102,7 +106,6 @@ export default function Home() {
             {home.wall === 'waiting' ? <WaitingWall /> : null}
           </View>
         </Arrive>
-        {home.rediscover ? <RediscoverSection key={`${home.rediscover.card.id}:${day}`} pick={home.rediscover} day={day} /> : null}
       </View>
       <RoomGrid rooms={home.rooms} onNaming={setNaming} />
       <Arrive part="room" order={home.rooms.hanging.length + 2}>
