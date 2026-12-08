@@ -17,8 +17,8 @@ export function arrivalFor({ playedFor, account, reduceMotion }: ArrivalSource):
   return reduceMotion ? 'fade' : 'play';
 }
 
-/** `section`: 0 is Recently saved's name, 1 Rediscover's. `room`: 0 is the Collections name, then each tile, then the foot. */
-export type ArrivalPart = 'date' | 'greeting' | 'section' | 'print' | 'rediscover' | 'room';
+/** `section`: 0 is Up next's name, 1 Recently saved's. `room`: 0 is the Collections name, then each tile, then the foot. */
+export type ArrivalPart = 'date' | 'greeting' | 'section' | 'upNext' | 'print' | 'room';
 
 export interface Cue {
   readonly delayMs: number;
@@ -35,8 +35,9 @@ const MOST_STAGGERED = 6;
 const DATE = { atMs: 0, fromY: 0 } as const;
 const GREETING = { atMs: 60, fromY: 8 } as const;
 const SECTION_AT_MS = [200, 480] as const;
-const REDISCOVER_AT_MS = 520;
-const PRINTS = { atMs: 260, apartMs: 45, fromY: -6 } as const;
+/** Up next's cards come with their name, ahead of Recently saved (#132). */
+const UP_NEXT_AT_MS = 260;
+const PRINTS = { atMs: 540, apartMs: 45, fromY: -6 } as const;
 const ROOMS = { atMs: 600, apartMs: 60, fromY: 6 } as const;
 
 const staggered = (start: number, apart: number, order: number) => start + Math.min(order, MOST_STAGGERED) * apart;
@@ -51,8 +52,8 @@ export function arrivalCue(part: ArrivalPart, order = 0): Cue {
       return { delayMs: SECTION_AT_MS[Math.min(order, SECTION_AT_MS.length - 1)], durationMs: BASE_MS, fromY: 0 };
     case 'print':
       return { delayMs: staggered(PRINTS.atMs, PRINTS.apartMs, order), durationMs: BASE_MS, fromY: PRINTS.fromY };
-    case 'rediscover':
-      return { delayMs: REDISCOVER_AT_MS, durationMs: BASE_MS, fromY: 0 };
+    case 'upNext':
+      return { delayMs: UP_NEXT_AT_MS, durationMs: BASE_MS, fromY: 0 };
     case 'room':
       return { delayMs: staggered(ROOMS.atMs, ROOMS.apartMs, order), durationMs: BASE_MS, fromY: ROOMS.fromY };
   }

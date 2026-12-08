@@ -1,0 +1,40 @@
+# Needs a build with EXPO_PUBLIC_HANG_DEV_TOOLS=1 (run.sh builds one) and a signed-in Home holding the run's link.
+# The dev link makes the newest save (the run's link) today's Still warm pick (#132), so Let go and Not now act on the
+# run's own item, never on the account's real picks; run.sh soft-deletes it on exit.
+# Env (from run.sh): URL_REGEX (ids are regexes; the URL has a `?`).
+appId: com.prathamesh.hang
+---
+- openLink: hang://dev/upnext
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
+- extendedWaitUntil:
+    visible: Up next
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: upnext:${URL_REGEX}
+    timeout: 5000
+# Let go → Undo puts it back in its place.
+- tapOn:
+    id: upnext-letgo:${URL_REGEX}
+- extendedWaitUntil:
+    visible:
+      id: upnext-undo
+    timeout: 3000
+- assertNotVisible:
+    id: upnext:${URL_REGEX}
+- tapOn:
+    id: upnext-undo
+- extendedWaitUntil:
+    visible:
+      id: upnext:${URL_REGEX}
+    timeout: 3000
+# Not now takes it out of Up next, with no Undo.
+- tapOn:
+    id: upnext-notnow:${URL_REGEX}
+- extendedWaitUntil:
+    notVisible:
+      id: upnext:${URL_REGEX}
+    timeout: 3000

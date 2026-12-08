@@ -10,8 +10,8 @@ import { createTestDeps, T0 } from './testing/testDb.ts';
 const NOW = new Date(T0).toISOString();
 const URL = 'https://aeon.co/essays/on-boredom';
 const A_SECOND_LATER = new Date(T0 + 1000).toISOString();
-/** Saved within the first 30 seconds, never opened, never rediscovered: everything saved in a test qualifies. */
-const REDISCOVER_WINDOW = { savedBefore: '2026-11-09T10:00:30.000Z', openedBefore: '2026-11-09T10:00:00.000Z', rediscoveredBefore: '2026-09-01', today: '2026-11-12' };
+/** Up next's day, starting at the first test save: an item opened after it was opened today. */
+const UP_NEXT_DAY = { day: '2026-11-09', openedBefore: '2026-11-09T10:00:00.000Z' };
 
 function setup() {
   const deps = createTestDeps();
@@ -201,17 +201,30 @@ describe('items repository', () => {
     assert.equal(repo.outbox.list().length, 1);
   });
 
-  it('lists only live items that could be today\'s Rediscover', () => {
-    ['candidate', 'gone', 'opened', 'recentlyRediscovered', 'stampedToday'].forEach((id) => repo.items.save({ id, sourceUrl: URL }));
+  it('lists only live items Up next may show today (#132)', () => {
+    ['candidate', 'gone', 'opened', 'notNow', 'notNowOver'].forEach((id) => repo.items.save({ id, sourceUrl: URL }));
     repo.items.remove('gone');
     repo.clock.advance(60_000);
     repo.items.markOpened('opened');
-    repo.items.markRediscovered('recentlyRediscovered', '2026-10-01');
-    repo.items.markRediscovered('stampedToday', '2026-11-12');
-    repo.items.save({ id: 'new', sourceUrl: URL });
-    assert.deepEqual(repo.items.listRediscoverCandidates(REDISCOVER_WINDOW).map((i) => i.id).sort(), ['candidate', 'stampedToday']);
+    repo.items.notNow('notNow', '2026-11-10');
+    repo.items.notNow('notNowOver', '2026-11-09');
+    assert.deepEqual(repo.items.listUpNextCandidates(UP_NEXT_DAY).map((i) => i.id).sort(), ['candidate', 'notNowOver']);
   });
 
+  it('counts a server timestamp opened before the day as not opened today', () => {
+    repo.items.save({ id: 'yesterday', sourceUrl: URL });
+    repo.clock.advance(60_000);
+    repo.items.markOpened('yesterday');
+    const later = { day: '2026-11-10', openedBefore: '2026-11-10T04:00:00.000000+00:00' };
+    assert.deepEqual(repo.items.listUpNextCandidates(later).map((i) => i.id), ['yesterday']);
+  });
+
+  it('puts a refill\'s old stamp back, or clears it', () => {
+    repo.items.save({ id: 'i1', sourceUrl: URL });
+    repo.items.markRediscovered('i1', '2026-11-12');
+    repo.items.restoreRediscovered('i1', null);
+    assert.equal(repo.items.getById('i1')?.rediscoveredOn, null);
+  });
 });
 
 describe('letting go and not now (#131)', () => {
@@ -246,9 +259,9 @@ describe('letting go and not now (#131)', () => {
     assert.equal(repo.items.newestByCollection().get('c1')?.createdAt, NOW);
   });
 
-  it('leaves an archived item out of Rediscover', () => {
+  it('leaves an archived item out of Up next', () => {
     repo.items.archive('kept');
-    assert.deepEqual(repo.items.listRediscoverCandidates(REDISCOVER_WINDOW).map((i) => i.id).sort(), ['filed', 'unsorted']);
+    assert.deepEqual(repo.items.listUpNextCandidates(UP_NEXT_DAY).map((i) => i.id).sort(), ['filed', 'unsorted']);
   });
 
   it('brings an archived item back where it was', () => {

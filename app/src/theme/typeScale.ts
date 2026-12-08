@@ -31,6 +31,8 @@ export const TYPE_SCALE = {
   display: { voice: 'name', font: FONT_FILE.displayBook, size: 40, leading: 1.0, tracking: -0.03 },
   titleL: { voice: 'name', font: FONT_FILE.displayBook, size: 30, leading: 1.05, tracking: -0.02 },
   title: { voice: 'name', font: FONT_FILE.displayRegular, size: 26, leading: 1.1, tracking: -0.02 },
+  /** The first Up next pick's title, under its wide print (#132). */
+  titleM: { voice: 'name', font: FONT_FILE.textRegular, size: 22, leading: 1.15, tracking: 0 },
   titleS: { voice: 'name', font: FONT_FILE.textRegular, size: 18, leading: 1.15, tracking: 0 },
   bodyRead: { voice: 'name', font: FONT_FILE.textRegular, size: 17, leading: 1.6, tracking: 0 },
   note: { voice: 'note', font: FONT_FILE.textItalic, size: 13, leading: 1.35, tracking: 0 },

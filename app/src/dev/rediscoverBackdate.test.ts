@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { createItemsRepository } from '../db/itemsRepository.ts';
 import { items, outbox } from '../db/schema.ts';
 import { createTestDeps, T0 } from '../db/testing/testDb.ts';
-import { pickRediscover, rediscoverWindow } from '../home/rediscover.ts';
+import { pickRediscover } from '../home/rediscover.ts';
 import { backdateForRediscover } from './rediscoverBackdate.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -29,7 +29,7 @@ describe('backdateForRediscover', () => {
     const now = new Date(T0 + DAY_MS);
 
     assert.equal(backdateForRediscover(deps.db, now), 'new');
-    assert.equal(pickRediscover(repo.listRediscoverCandidates(rediscoverWindow(now)), now)?.id, 'new');
+    assert.equal(pickRediscover(repo.listUpNextCandidates({ day: '2026-11-10', openedBefore: now.toISOString() }), now)?.id, 'new');
   });
 
   it('stays on this device: nothing is queued for the server', () => {

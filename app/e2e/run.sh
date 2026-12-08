@@ -38,7 +38,7 @@ pick_serial() {
   esac
 }
 
-# Dev tools on: the Rediscover flow backdates an item through hang://dev/rediscover (#34).
+# Dev tools on: the Up next flow pins the run's link as a pick through hang://dev/upnext (#132).
 build_apk() {
   (cd "$APP_DIR/android" && EXPO_PUBLIC_HANG_DEV_TOOLS=1 ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -q)
 }
@@ -99,7 +99,7 @@ reinstall() {
 run_flow() {
   echo "e2e: $1"
   maestro --device "$SERIAL" test "$FLOWS/$1" \
-    -e URL="$URL" -e URL_PATTERN="$URL_PATTERN" -e ACCOUNT="${2:-$HANG_E2E_ACCOUNT}" -e DEVICE="$DEVICE" -e ROOM="$ROOM"
+    -e URL="$URL" -e URL_PATTERN="$URL_PATTERN" -e URL_REGEX="$URL_REGEX" -e ACCOUNT="${2:-$HANG_E2E_ACCOUNT}" -e DEVICE="$DEVICE" -e ROOM="$ROOM"
 }
 
 # Its account must stay empty: nothing in this run saves as it.
@@ -137,7 +137,9 @@ SERIAL="${HANG_E2E_SERIAL:-$(pick_serial "$DEVICE")}"
 
 RUN_ID="$(date +%s)"
 URL="https://example.com/?e2e=$RUN_ID"
-URL_PATTERN="item:https://example\\.com/\\?e2e=$RUN_ID"
+# Maestro ids are regexes: the URL escaped, for any id that carries it.
+URL_REGEX="https://example\\.com/\\?e2e=$RUN_ID"
+URL_PATTERN="item:$URL_REGEX"
 # + New makes a collection per run (#76); names must be unique. clean_up removes it with the link.
 ROOM="E2E $RUN_ID"
 echo "e2e: $DEVICE ($SERIAL), $URL"

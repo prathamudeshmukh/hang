@@ -5,14 +5,14 @@ import { rediscoverEntry } from './rediscoverEntry.ts';
 
 describe('rediscoverEntry', () => {
   it('develops the first time today’s pick is shown', () => {
-    assert.equal(rediscoverEntry({ stampedWhenFirstShown: false, reduceMotion: false }), 'develop');
+    assert.equal(rediscoverEntry({ alreadyPicked: false, reduceMotion: false }), 'develop');
   });
 
   it('is already developed on every later visit that day', () => {
-    assert.equal(rediscoverEntry({ stampedWhenFirstShown: true, reduceMotion: false }), 'developed');
+    assert.equal(rediscoverEntry({ alreadyPicked: true, reduceMotion: false }), 'developed');
   });
 
   it('is shown developed under reduce motion', () => {
-    assert.equal(rediscoverEntry({ stampedWhenFirstShown: false, reduceMotion: true }), 'developed');
+    assert.equal(rediscoverEntry({ alreadyPicked: false, reduceMotion: true }), 'developed');
   });
 });

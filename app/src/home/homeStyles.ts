@@ -1,12 +1,11 @@
 import { makeStyles } from '@/theme/theme';
 import { RADIUS, SPACE } from '@/theme/tokens';
 
-/** DESIGN.md Home sheet: a 76×98 strip print, a 62dp Rediscover print, 88dp how-to prints (#75). */
+/** DESIGN.md Home sheet: a 76×98 strip print, 88dp how-to prints (#75). */
 export const HOME_SIZE = {
   howto: 88,
   stripWidth: 76,
   stripHeight: 98,
-  rediscover: 62,
   inboxDot: 6,
 } as const;
 
@@ -14,7 +13,6 @@ const SECTION_GAP = 18;
 const STRIP_GAP = 8;
 /** One place along Recently saved: a print and the gap after it. */
 export const STRIP_STEP = HOME_SIZE.stripWidth + STRIP_GAP;
-const ROW_GAP = 10;
 const HOWTO_STEP_GAP = 12;
 const HOWTO_TEXT_GAP = 14;
 const FADED = 0.5;
@@ -66,8 +64,6 @@ export const useHomeStyles = makeStyles(({ color }) => ({
   howtoPrint: { ...print, width: HOME_SIZE.howto, height: HOME_SIZE.howto },
   printDot: { position: 'absolute', top: SPACE.tight, right: SPACE.tight },
   faded: { opacity: FADED },
-  rediscover: { flexDirection: 'row', alignItems: 'center', gap: ROW_GAP },
-  rediscoverFrame: { ...print, width: HOME_SIZE.rediscover, height: HOME_SIZE.rediscover, backgroundColor: color.raised },
   rowText: { flex: 1, gap: SPACE.hair },
   footer: { marginTop: SPACE.screenBottom, paddingTop: SPACE.rhythm, borderTopWidth: 1, borderColor: color.rule, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   footerAction: { minHeight: SPACE.touch, justifyContent: 'center' },

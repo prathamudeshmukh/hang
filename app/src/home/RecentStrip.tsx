@@ -80,7 +80,7 @@ export function RecentStrip({ recent, inboxCount }: { readonly recent: readonly 
   useScrollersOrigin(HOME_SCOPE.strip, ids, stripStep);
   return (
     <>
-      <Arrive part="section" style={styles.sectionLabel}>
+      <Arrive part="section" order={1} style={styles.sectionLabel}>
         <Label unsorted={inboxCount > 0} />
         <LayoutAnimationConfig skipEntering>
           {inboxCount > 0 ? <InboxPill inboxCount={inboxCount} /> : null}

@@ -31,7 +31,7 @@ describe('arrivalCue', () => {
   });
 
   it('drops the strip prints onto their nails one after another', () => {
-    assert.deepEqual([0, 1, 2].map((order) => arrivalCue('print', order).delayMs), [260, 305, 350]);
+    assert.deepEqual([0, 1, 2].map((order) => arrivalCue('print', order).delayMs), [540, 585, 630]);
     assert.equal(arrivalCue('print', 0).fromY, -6);
   });
 
@@ -42,7 +42,7 @@ describe('arrivalCue', () => {
     ]);
   });
 
-  it('shows Rediscover after Recently saved has arrived', () => {
-    assert.ok(arrivalCue('rediscover').delayMs > arrivalCue('print', 4).delayMs);
+  it('shows Up next before Recently saved, under its name (#132)', () => {
+    assert.ok(arrivalCue('upNext').delayMs < arrivalCue('print', 0).delayMs);
   });
 });
