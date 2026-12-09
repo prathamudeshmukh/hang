@@ -3,13 +3,14 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrintPaper, useSwatch } from '@/grid/PrintPaper';
 import { Pill } from '@/theme/Pill';
-import { NameText, NoteText } from '@/theme/Text';
+import { NameText } from '@/theme/Text';
 import type { FeedPageViewProps } from '../FeedPageView';
 import { PAGE_ACTIONS, stepOf } from '../pageA11y';
 import { textBlockTop } from '../text/textLayout';
 import { useFeedTextFade, useHiddenUnderFlyer } from '../useFeedHero';
 import { FilingRow } from '../filing/FilingRow';
 import { useLabelPageStyles } from './labelPageStyles';
+import { PageNote } from '../carryOn/PageNote';
 
 const TITLE_LINES = 8;
 
@@ -24,7 +25,7 @@ export function LabelPageView({ page, height, bottomInset, onOpen, onMove, onSte
   return (
     <PrintPaper swatch={swatch} style={[styles.page, { height, paddingTop: textBlockTop(insets.top), paddingBottom: bottomInset }, hidden && styles.hidden]}>
       <Animated.View style={textFade}>
-        <NoteText testID="feed-note" numberOfLines={1}>{page.note}</NoteText>
+        <PageNote page={page} />
       </Animated.View>
       <View style={styles.room} onLayout={() => onMediaDrawn(id)}>
         <Animated.View

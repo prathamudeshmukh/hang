@@ -62,6 +62,16 @@ sql_text() {
 
 # Soft-deletes only this run's link and + New collection on the test account, so a device signed in to it drops them
 # on its next sync. Never fails the run: a failed clean-up warns and leaves the rows.
+# #123: the run's link (example.com) has no length, so a Read would never ask Finished?. Give its row on the hosted
+# project a reading time once 01 has seen it extracted (a later extract would put null back); sync brings it down.
+give_reading_time() {
+  local owner="(select id from auth.users where email = $(sql_text "$HANG_E2E_ACCOUNT"))"
+  local sql="update public.items set reading_min = 5
+      where user_id = $owner and deleted_at is null and source_url = $(sql_text "$URL") returning 1"
+  echo "e2e: giving this run's link a reading time"
+  npx --yes supabase db query --workdir "$REPO_DIR" --remote --yes -o csv "$sql"
+}
+
 clean_up() {
   if [[ "${HANG_E2E_KEEP_DATA:-}" == 1 ]]; then
     echo "e2e: keeping this run's data ($URL, collection $ROOM)"
@@ -153,6 +163,7 @@ keep_awake
 run_empty_home
 reinstall
 run_flow 01-share.yaml
+give_reading_time
 reinstall
 run_flow 02-after-reinstall.yaml
 if [[ "$DEVICE" == phone ]]; then

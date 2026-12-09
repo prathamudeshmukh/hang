@@ -17,7 +17,7 @@ export interface NewItem {
 
 /** The fields a user (or Home, on their behalf) can change on an item; everything else is the server's enrichment. */
 type ItemUserFields = Partial<Pick<Item,
-  'collectionId' | 'readAt' | 'progress' | 'lastOpenedAt' | 'rediscoveredOn' | 'archivedAt' | 'notNowUntil' | 'deletedAt'
+  'collectionId' | 'readAt' | 'progress' | 'lastOpenedAt' | 'rediscoveredOn' | 'archivedAt' | 'notNowUntil' | 'carryOn' | 'deletedAt'
 >>;
 
 /** What Home's tile reads of a room's newest item (#106). */
@@ -84,6 +84,16 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
 
     markRead(id: string): void {
       patch(id, { readAt: nowIso() });
+    },
+
+    /** *Finished?* after a Read/Watch (#123): read now, and no longer carried on. */
+    finish(id: string): void {
+      patch(id, { readAt: nowIso(), carryOn: false });
+    },
+
+    /** *Not yet* (#123): first in Fits now until it's finished. */
+    carryOn(id: string): void {
+      patch(id, { carryOn: true });
     },
 
     /** Feeds Rediscover's "not opened in 30 days" (SPEC §5). */

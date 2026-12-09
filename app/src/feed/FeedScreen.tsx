@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { FlatList, View, type LayoutChangeEvent, type ListViewToken } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { openItem } from '@/home/appItemActions';
 import { useLiveQuery } from '@/home/useLiveQuery';
 import { ScreeningRoom } from '@/theme/ScreeningRoom';
 import { NoteText } from '@/theme/Text';
@@ -26,6 +25,8 @@ import { MoveSheet } from './MoveSheet';
 import { TopShade } from './TopShade';
 import { FilingActionsProvider } from './filing/filingActions';
 import { useFiling } from './filing/useFiling';
+import { CarryOnProvider } from './carryOn/carryOnContext';
+import { useCarryOn } from './carryOn/useCarryOn';
 import type { CardModel } from '@/grid/cardModel';
 import { reportMediaDrawn, useFeedHero, useFeedTextFade } from './useFeedHero';
 
@@ -86,7 +87,6 @@ interface PagerProps {
   readonly onShown: (card: CardModel | null) => void;
 }
 
-const openPage = (page: FeedPage) => void openItem(page.card);
 /** Items deleted above the page on screen must not scroll a different item into view. */
 const KEEP_VISIBLE_PAGE = { minIndexForVisible: 0 } as const;
 
@@ -102,6 +102,8 @@ function Pager({ session, pages, height, onShown }: PagerProps) {
   const viewer = useImageViewer();
   const { chromeHidden, zoomed } = useViewerState(viewer);
   const shownId = shownCard?.id;
+  const carryOn = useCarryOn(shownId ?? null);
+  const openPage = carryOn.open;
   useEffect(() => {
     if (shownId) viewer.show(shownId);
   }, [viewer, shownId]);
@@ -112,29 +114,31 @@ function Pager({ session, pages, height, onShown }: PagerProps) {
   const startMove = useCallback((page: FeedPage) => setMovingId(page.card.id), []);
   const renderItem = useCallback(
     ({ item }: { readonly item: FeedPage }) => <FeedPageView page={item} height={height} bottomInset={bottomInset} onOpen={openPage} onMove={startMove} onStep={step} onMediaDrawn={reportMediaDrawn} />,
-    [height, bottomInset, startMove, step],
+    [height, bottomInset, openPage, startMove, step],
   );
 
   return (
     <FilingActionsProvider value={filing}>
-      <FlatList
-        ref={list}
-        data={pages}
-        keyExtractor={(page) => page.card.id}
-        renderItem={renderItem}
-        pagingEnabled
-        scrollEnabled={!zoomed}
-        showsVerticalScrollIndicator={false}
-        initialScrollIndex={initialIndex}
-        getItemLayout={(_, at) => ({ length: height, offset: height * at, index: at })}
-        maintainVisibleContentPosition={KEEP_VISIBLE_PAGE}
-        windowSize={PAGES_KEPT_DRAWN}
-        initialNumToRender={1}
-        onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={VISIBLE_TO_COUNT}
-        onScrollBeginDrag={filing.cancel}
-        keyboardShouldPersistTaps="handled"
-      />
+      <CarryOnProvider value={carryOn}>
+        <FlatList
+          ref={list}
+          data={pages}
+          keyExtractor={(page) => page.card.id}
+          renderItem={renderItem}
+          pagingEnabled
+          scrollEnabled={!zoomed}
+          showsVerticalScrollIndicator={false}
+          initialScrollIndex={initialIndex}
+          getItemLayout={(_, at) => ({ length: height, offset: height * at, index: at })}
+          maintainVisibleContentPosition={KEEP_VISIBLE_PAGE}
+          windowSize={PAGES_KEPT_DRAWN}
+          initialNumToRender={1}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={VISIBLE_TO_COUNT}
+          onScrollBeginDrag={filing.cancel}
+          keyboardShouldPersistTaps="handled"
+        />
+      </CarryOnProvider>
       <StatusBar style="light" hidden={chromeHidden} />
       <TopShade hidden={chromeHidden} />
       <Counter text={counterText(index, pages.length)} hidden={chromeHidden} />

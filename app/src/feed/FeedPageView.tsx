@@ -17,6 +17,7 @@ import { OpeningText } from './text/OpeningText';
 import { TextPageView } from './text/TextPageView';
 import { useFeedTextFade } from './useFeedHero';
 import { FilingRow } from './filing/FilingRow';
+import { PageNote } from './carryOn/PageNote';
 
 const TITLE_LINES = 3;
 
@@ -60,7 +61,7 @@ function MediaPageView({ page, height, bottomInset, onOpen, onMove, onStep, onMe
       </View>
       <Animated.View style={[styles.text, { paddingBottom: bottomInset }, textFade]}>
         <View style={[styles.words, page.opening && styles.wordsFilling]}>
-          <NoteText testID="feed-note" numberOfLines={1}>{page.note}</NoteText>
+          <PageNote page={page} />
           {page.showTitle && page.card.title ? <NameText token="titleL" numberOfLines={TITLE_LINES}>{page.card.title}</NameText> : null}
           {page.card.channel ? <NoteText testID="feed-channel" numberOfLines={1}>{page.card.channel}</NoteText> : null}
           {page.summary ? <NameText token="bodyRead" color="ink2" numberOfLines={page.summaryLines}>{page.summary}</NameText> : null}

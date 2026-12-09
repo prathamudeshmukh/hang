@@ -1,7 +1,8 @@
 import { Pressable, View } from 'react-native';
 import { ActionText, NoteText } from '@/theme/Text';
 import { UP_NEXT_COPY } from './upNextCopy';
-import { useUpNextStyles, WORD_HIT_SLOP } from './upNextStyles';
+import { WORD_HIT_SLOP } from '@/theme/wordHitSlop';
+import { useUpNextStyles } from './upNextStyles';
 
 interface UpNextWordsProps {
   readonly reason: string;

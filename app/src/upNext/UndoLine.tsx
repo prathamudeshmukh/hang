@@ -4,7 +4,8 @@ import Animated from 'react-native-reanimated';
 import { dotAppears, dotLeaves } from '@/motion/pillPresence';
 import { ActionText, NoteText } from '@/theme/Text';
 import { UP_NEXT_COPY } from './upNextCopy';
-import { useUpNextStyles, WORD_HIT_SLOP } from './upNextStyles';
+import { WORD_HIT_SLOP } from '@/theme/wordHitSlop';
+import { useUpNextStyles } from './upNextStyles';
 
 /** DESIGN.md §8: *Let go. · Undo* stays this long. */
 export const UNDO_FOR_MS = 5000;

@@ -480,6 +480,11 @@ page stays. A swipe during the pause cancels it. A page filed this visit keeps i
 at the end) until the feed closes: another chip re-files and moves on again; Inbox un-files and stays. **+ New**'s
 Enter creates, files and moves on; a refused name takes the prompt's place, and the row lifts above the keyboard.
 On image pages the row hides with the rest of the chrome. With TalkBack on, filing announces *Hung in X* and stays.
+**Back from Read/Watch** (#123): the page that sent you out asks once, in its note line's place, ***Finished? ·
+Not yet*** (`action-s`, `ink`, 48dp targets), the words-for-no of Up next's cards; the main pill stays, so going back to
+the source is still one tap. An answer fades the note line back in saying what it did (*carry on*, *read · today*);
+a swipe or a back leaves it unanswered and nothing changes. TalkBack announces the question once. Never on an item
+with no length, or one already read.
 **Projector spill** (#79): under a page with a picture, the picture itself, mirrored, blurred (radius 40) and at
 32%, glows down the top 70% of the room below the media box and fades into `screen`, as if the screen were lit by
 what's on it. The colour only ever comes from that page's picture; it leaves with the text on the way back. Not on
@@ -578,6 +583,7 @@ Short, warm and literal. Gallery language used lightly: *hang*, *wall*, *room*, 
 | Delete confirm | Take it down? (vermilion **Take down**) |
 | Up next reasons | still warm · saved Sunday · fits tonight · 33 min · from the back · saved in November |
 | Up next actions | Not now · Let go · after Let go: *Let go.* **Undo** |
+| Back from Read/Watch (#123) | **Finished?** · **Not yet** · then *carry on* or *read · today* |
 
 ---
 

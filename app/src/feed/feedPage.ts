@@ -69,12 +69,14 @@ export interface FeedPage {
   readonly placeId: string | null;
   /** *Where does it hang?* on the page, while it's unsorted or was filed this visit (#91). */
   readonly filing: Filing | null;
+  /** Coming back from Read/Watch asks *Finished? · Not yet* (#123). */
+  readonly asksFinished: boolean;
   readonly accessibilityLabel: string;
 }
 
 /** Pages are rebuilt on every live-query refresh; this keeps unchanged ones from redrawing. */
 export function samePage(a: FeedPage, b: FeedPage): boolean {
-  return sameCard(a.card, b.card) && a.note === b.note && a.summary === b.summary && a.opening?.text === b.opening?.text && a.placeId === b.placeId && sameFiling(a.filing, b.filing);
+  return sameCard(a.card, b.card) && a.note === b.note && a.summary === b.summary && a.opening?.text === b.opening?.text && a.placeId === b.placeId && sameFiling(a.filing, b.filing) && a.asksFinished === b.asksFinished;
 }
 
 export interface FeedPageExtras {
@@ -87,6 +89,7 @@ export interface FeedPageExtras {
   readonly filing?: Filing | null;
   /** *saved 3 days ago*; only a link's note carries it (#54). */
   readonly saved?: string | null;
+  readonly asksFinished?: boolean;
 }
 
 /** The same words the post's print sets (#58), so a flight never lands words on a page without them. */
@@ -147,6 +150,7 @@ export function toFeedPage(card: CardModel, extras: FeedPageExtras): FeedPage {
     action: actionFor(card.variant),
     placeId: extras.placeId,
     filing: extras.filing ?? null,
+    asksFinished: extras.asksFinished ?? false,
     accessibilityLabel: labelOf(card, media),
   };
 }
