@@ -16,7 +16,8 @@ function monthWords(saved: Date, now: Date): string {
   return saved.getFullYear() === now.getFullYear() ? `in ${month}` : `in ${month} ${saved.getFullYear()}`;
 }
 
-function sinceWords(saved: Date, now: Date): string {
+/** *today*, *3 days ago*, *last week*, *in March*: how long ago, by the calendar. */
+export function sinceWords(saved: Date, now: Date): string {
   const days = calendarDaysBetween(saved, now);
   if (days === 0) return 'today';
   if (days === 1) return 'yesterday';

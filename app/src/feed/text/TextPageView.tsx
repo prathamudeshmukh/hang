@@ -46,7 +46,7 @@ export function TextPageView({ page, opening, height, bottomInset, onOpen, onMov
       </Animated.View>
       <Animated.View style={[styles.pills, textFade]}>
         <Pill kind="filled" label={page.action} testID="feed-open" onPress={() => onOpen(page)} />
-        {page.filing ? null : <Pill label="Move" testID="feed-move" onPress={() => onMove(page)} />}
+        {page.filing || page.letGo ? null : <Pill label="Move" testID="feed-move" onPress={() => onMove(page)} />}
       </Animated.View>
     </View>
   );

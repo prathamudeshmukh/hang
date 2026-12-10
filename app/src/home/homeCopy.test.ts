@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { countInWords, dayKey, dayLine, emptyWallNote, greetingFor, inboxPill, nextGreetingChange, roomLabel, savedMonthNote } from './homeCopy.ts';
+import { countInWords, dayKey, dayLine, emptyWallNote, fromNote, greetingFor, inboxPill, letGoLine, nextGreetingChange, roomLabel, savedMonthNote } from './homeCopy.ts';
 
 const at = (hour: number, minute = 0) => new Date(2026, 10, 8, hour, minute);
 
@@ -109,5 +109,15 @@ describe('emptyWallNote (#91)', () => {
 
   it('keeps the share how-to for an empty collection', () => {
     assert.equal(emptyWallNote('collection'), 'An empty wall. Share anything from another app to hang it here.');
+  });
+});
+
+describe('the way back (#133)', () => {
+  it('counts in words, and tells TalkBack where the line goes', () => {
+    assert.deepEqual(letGoLine(4), { count: 'four', accessibilityLabel: 'Let go, four. Opens what you let go' });
+  });
+
+  it('says the Inbox when it had no room, or its room is gone: Bring back puts it there', () => {
+    assert.deepEqual([fromNote('AI'), fromNote(null)], ['from AI', 'from the Inbox']);
   });
 });

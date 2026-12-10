@@ -32,20 +32,24 @@ function useAway(): boolean {
   return !onScreen || !idle;
 }
 
-/** The picks to draw, holding an opened one while Home is away; remembers what was last drawn. */
+type ShownPick = UpNextCard & { readonly itemId: string };
+
+/** The picks to draw, holding what was on screen while Home is away (#132, #133); remembers what was last drawn. */
 function useShownPicks(picks: readonly UpNextCard[]): readonly UpNextCard[] {
   const away = useAway();
-  const [lastShown, setLastShown] = useState('');
-  const shown = shownPicks(picks.map((pick) => ({ ...pick, itemId: pick.card.id })), { away, lastShown: new Set(lastShown.split(' ')) });
-  const shownKey = shown.map(({ itemId }) => itemId).join(' ');
+  const [lastShown, setLastShown] = useState<readonly ShownPick[]>([]);
+  const shown = shownPicks(picks.map((pick) => ({ ...pick, itemId: pick.card.id })), { away, lastShown });
   // React's "state from the previous render": what was on screen is what the next sight compares against.
-  if (shownKey !== lastShown) setLastShown(shownKey);
+  if (!sameShown(shown, lastShown)) setLastShown(shown);
   return shown;
 }
 
+/** Same cards, so a re-read that changed nothing doesn't render again. */
+const sameShown = (a: readonly ShownPick[], b: readonly ShownPick[]) => a.length === b.length && a.every((pick, at) => pick.card === b[at]?.card && pick.reason === b[at]?.reason);
+
 function useLetGoUndo() {
   const [undo, setUndo] = useState<LetGoUndo | null>(null);
-  const onLetGo = useCallback((pick: UpNextCard) => setUndo(letGo(pick.card.id, pick.key)), []);
+  const onLetGo = useCallback((pick: UpNextCard) => setUndo(letGo(pick.card.id)), []);
   const onUndo = useCallback(() => {
     if (undo) undoLetGo(undo);
     setUndo(null);
@@ -54,7 +58,9 @@ function useLetGoUndo() {
   return { undo, onLetGo, onUndo, onExpire };
 }
 
-const onNotNow = (pick: UpNextCard) => notNow(pick.card.id);
+const onNotNow = (pick: UpNextCard) => {
+  notNow(pick.card.id);
+};
 
 /**
  * Up next (SPEC §5, DESIGN.md §8): the pick and two, under the greeting. Fewer picks, fewer cards; none and nothing to

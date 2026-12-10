@@ -36,6 +36,11 @@ export function createUpNextStore(db: HangDb, items: StoreItems) {
     if (stale) db.delete(upNextPicks).where(ne(upNextPicks.day, day)).run();
   }
 
+  function rowHolding(day: string, itemId: string): PickRow | undefined {
+    const found = db.select().from(upNextPicks).where(and(eq(upNextPicks.day, day), eq(upNextPicks.itemId, itemId))).get();
+    return found ? toPickRow(found) : undefined;
+  }
+
   function rowFor(day: string, slot: SlotKey): PickRow | undefined {
     const found = db.select().from(upNextPicks).where(and(eq(upNextPicks.day, day), eq(upNextPicks.slot, slot))).get();
     return found ? toPickRow(found) : undefined;
@@ -60,10 +65,10 @@ export function createUpNextStore(db: HangDb, items: StoreItems) {
       return picks;
     },
 
-    /** The slot as it is now, taken before a Let go so Undo can put it back. */
-    snapshot(now: Date, slot: SlotKey): SlotSnapshot | null {
+    /** The slot holding the item, as it is now, taken before a Let go so Undo can put it back; null if it isn't a pick. */
+    snapshot(now: Date, itemId: string): SlotSnapshot | null {
       const { day } = upNextDay(now);
-      const row = rowFor(day, slot);
+      const row = rowHolding(day, itemId);
       return row ? { day, row } : null;
     },
 

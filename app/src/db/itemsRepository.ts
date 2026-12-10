@@ -31,11 +31,18 @@ const NEWEST_ITEM_COLUMNS = {
   sourceUrl: items.sourceUrl,
 };
 
-function assertCollectionExists(tx: HangDb, collectionId: string): void {
+function collectionExists(tx: HangDb, collectionId: string): boolean {
   const found = tx.select({ id: collections.id }).from(collections)
     .where(and(eq(collections.id, collectionId), isNull(collections.deletedAt))).get();
-  if (!found) throw new Error(`collection ${collectionId} not found`);
+  return found !== undefined;
 }
+
+function assertCollectionExists(tx: HangDb, collectionId: string): void {
+  if (!collectionExists(tx, collectionId)) throw new Error(`collection ${collectionId} not found`);
+}
+
+/** Items let go (#131): live, off the wall. */
+const letGoItem = and(liveItem, isNotNull(items.archivedAt));
 
 export function createItemsRepository({ db, clock }: RepositoryDeps) {
   const nowIso = () => new Date(clock.now()).toISOString();
@@ -116,8 +123,24 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
       patch(id, { archivedAt: nowIso() });
     },
 
+    /**
+     * Back where it hung, or to the Inbox when that room is gone (#133): a deleted room is purged from the device. Nothing
+     * happens to an item that isn't let go.
+     */
     bringBack(id: string): void {
-      patch(id, { archivedAt: null });
+      const item = db.select({ archivedAt: items.archivedAt, collectionId: items.collectionId }).from(items).where(and(eq(items.id, id), liveItem)).get();
+      if (!item) throw new Error(`item ${id} not found`);
+      if (item.archivedAt === null) return;
+      patch(id, item.collectionId !== null && !collectionExists(db, item.collectionId) ? { archivedAt: null, collectionId: null } : { archivedAt: null });
+    },
+
+    /** The way back (#133): everything let go, the latest let go first. */
+    listLetGo(): readonly Item[] {
+      return db.select().from(items).where(letGoItem).orderBy(desc(items.archivedAt), desc(items.id)).all();
+    },
+
+    countLetGo(): number {
+      return db.select({ total: count() }).from(items).where(letGoItem).get()?.total ?? 0;
     },
 
     /** "Not now": Up next skips it until `day`, the local calendar date `YYYY-MM-DD`. */

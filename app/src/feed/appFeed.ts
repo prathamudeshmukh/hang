@@ -12,6 +12,7 @@ import { createThumbStore } from '@/thumbs/thumbStore';
 import type { FeedSources } from './feedList';
 import { createFeedSessions } from './feedSession';
 import { createMoveItem } from './moveItem';
+import { HOME_SCOPE, type Scope } from '@/hero/origins';
 
 let opened = 0;
 const feedSessions = createFeedSessions(() => `${Date.now()}-${++opened}`);
@@ -22,8 +23,8 @@ export const feedContent = createContentRepository(db);
 export const feedSources: FeedSources = { items, collections: appCollections, thumbs: createThumbStore(db), content: feedContent, rooms: createRoomColourStore(db) };
 
 /** Pushes the feed route on the list as the opener shows it, starting at `start`. Openers go through the hero (#32). */
-export function pushFeedRoute(ids: readonly string[], start: string): void {
-  const session = feedSessions.begin({ ids, start });
+export function pushFeedRoute(ids: readonly string[], start: string, scope: Scope): void {
+  const session = feedSessions.begin({ ids, start, fromUpNext: scope === HOME_SCOPE.upNext });
   router.push({ pathname: '/feed', params: { session, start } });
 }
 

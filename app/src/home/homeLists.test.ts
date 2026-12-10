@@ -47,7 +47,7 @@ describe('readHome', () => {
   });
 
   it('is empty on a new device, waiting for the first pull', () => {
-    assert.deepEqual(readHome(s.sources, AT), { wall: 'waiting', upNext: [], recent: [], inboxCount: 0, rooms: { hanging: [], empty: [] } });
+    assert.deepEqual(readHome(s.sources, AT), { wall: 'waiting', upNext: [], recent: [], inboxCount: 0, rooms: { hanging: [], empty: [] }, letGoCount: 0 });
   });
 
   it('teaches sharing once the first pull found nothing (#75)', () => {
@@ -179,6 +179,32 @@ describe('readPlace', () => {
 
   it('is null for a collection that is not on the device', () => {
     assert.equal(readPlace(s.sources, { kind: 'collection', id: 'gone' }, CARD_NOW), null);
+  });
+});
+
+describe('the way back (#133)', () => {
+  let s: ReturnType<typeof setup>;
+  beforeEach(() => {
+    s = setup();
+    s.collections.create({ id: 'c1', name: 'Reading' });
+    ['hung', 'loose', 'kept'].forEach((id) => s.save(id, id === 'loose' ? null : 'c1'));
+  });
+
+  it('counts what was let go for Home\'s line', () => {
+    ['hung', 'loose'].forEach((id) => s.items.archive(id));
+    assert.equal(readHome(s.sources, AT).letGoCount, 2);
+  });
+
+  it('lists it, the latest let go first, each saying where it goes back to', () => {
+    s.items.archive('hung');
+    s.items.archive('loose');
+    const place = readPlace(s.sources, { kind: 'letGo' }, CARD_NOW);
+    assert.deepEqual(place?.cards.map(({ id, note }) => [id, note]), [['loose', 'from the Inbox'], ['hung', 'from Reading']]);
+  });
+
+  it('is called Let go, on plain paper', () => {
+    const place = readPlace(s.sources, { kind: 'letGo' }, CARD_NOW);
+    assert.deepEqual([place?.title, place?.room, place?.cards.length], ['Let go', null, 0]);
   });
 });
 

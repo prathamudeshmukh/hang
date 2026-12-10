@@ -2,6 +2,9 @@ import { makeStyles } from '@/theme/theme';
 import { RADIUS, SPACE } from '@/theme/tokens';
 import { TEXT_PILLS_GAP } from './text/textLayout';
 
+/** The ⋯ disc's size, and the counter pill's least height (#133). */
+export const FEED_CHROME_DISC = 34;
+
 const PLAY_DISC = SPACE.touch * 1.5;
 const FADED = 0.5;
 const COUNTER_PADDING_X = 10;
@@ -49,11 +52,17 @@ export const useFeedStyles = makeStyles(({ color }) => ({
   pills: { flexDirection: 'row', gap: SPACE.chip },
   counter: {
     position: 'absolute',
-    right: SPACE.margin,
+    left: SPACE.margin,
     borderRadius: RADIUS.pill,
     backgroundColor: color.veil,
     paddingHorizontal: COUNTER_PADDING_X,
     paddingVertical: SPACE.tight,
+    // As tall as the ⋯ disc opposite (#133), so both sit on one line; grows with large text.
+    minHeight: FEED_CHROME_DISC,
+    justifyContent: 'center',
   },
+  /** *Let go. · Undo* (#133): a raised slip over the foot of the page, like a snackbar, so it reads over the pills. */
+  undo: { position: 'absolute', alignSelf: 'center', borderRadius: RADIUS.pill, backgroundColor: color.raised, paddingHorizontal: SPACE.margin },
+  undoLine: { marginTop: 0 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACE.margin },
 }));

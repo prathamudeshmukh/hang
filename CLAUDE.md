@@ -161,6 +161,17 @@ listens to AppState: `openBrowserAsync` resolves at once on Android, so it can't
 every page kind's note line and asks *Finished? · Not yet* in its place; answers go through `items.finish` /
 `items.carryOn`. E2E `carry-on.yaml` (end of flow 02): `run.sh` gives the run's link `reading_min` on the hosted row after flow 01.
 
+Let go from the feed (`src/feed/letGo/`, #133): the feed's ⋯ (`MoreButton`, top right; the counter moved left)
+opens `FeedMenuSheet` on the shared `FeedSheet` frame (Move uses it too). Pure `menuChoices` (Bring back on a let-go
+page; Not now only when `FeedSession.fromUpNext`, set by `pushFeedRoute` from the hero's `home:upnext` scope) and
+`standingNote` (the page's note after a no, from the `Origins` snapshot, which now keeps each item's standing:
+*let go · today*, *back in AI*, *not now · back in two weeks*). `createFeedNo` does the no and the filing pause (TalkBack
+stays); `useFeedNo` wires it, with the *Let go. · Undo* slip. `appUpNext.letGo(itemId)` snapshots whichever slot holds the
+item, so Undo works from Home or the feed; `shownPicks` holds what Up next last drew while Home is away, so the hero
+lands on a pick said no to in the feed before it fades and its refill slides in. The way back: `LetGoLine` under the
+rooms (`letGoCount`) opens `/let-go`, a `PlaceScreen` with `{ kind: 'letGo' }` (`items.listLetGo`, notes *from AI*);
+`items.bringBack` files into the Inbox when the room is gone. E2E `let-go.yaml` ends flow 02.
+
 Hero (`src/hero/`, #32): every way into the feed goes through `hero.open({ ids, card, scope })` (`appHero.ts`), and the
 feed's `usePreventRemove` sends every way out through `hero.back`. `hero.ts` runs the trip (`trip.ts` reducer:
 boarding → flying → settling → leaving, or a plain fading cross-fade) with injected ports; `HeroLayer` (above `<Stack>`)

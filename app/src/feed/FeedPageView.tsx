@@ -70,7 +70,7 @@ function MediaPageView({ page, height, bottomInset, onOpen, onMove, onStep, onMe
         {page.filing ? <FilingRow page={page} filing={page.filing} bottomInset={bottomInset} /> : null}
         <View style={styles.pills}>
           <Pill kind="filled" label={page.action} testID="feed-open" onPress={() => onOpen(page)} />
-          {page.filing ? null : <Pill label="Move" testID="feed-move" onPress={() => onMove(page)} />}
+          {page.filing || page.letGo ? null : <Pill label="Move" testID="feed-move" onPress={() => onMove(page)} />}
         </View>
       </Animated.View>
     </View>

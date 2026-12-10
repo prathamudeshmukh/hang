@@ -31,6 +31,27 @@ appId: com.prathamesh.hang
     visible:
       id: upnext:${URL_REGEX}
     timeout: 3000
+# #133: a feed opened from Up next offers Not now in its ⋯.
+- tapOn:
+    id: upnext:${URL_REGEX}
+- extendedWaitUntil:
+    visible:
+      id: feed
+    timeout: 5000
+- tapOn:
+    id: feed-more
+- extendedWaitUntil:
+    visible:
+      id: feed-menu-not-now
+    timeout: 3000
+- assertVisible:
+    id: feed-menu-let-go
+- back
+- back
+- extendedWaitUntil:
+    visible:
+      id: upnext:${URL_REGEX}
+    timeout: 5000
 # Not now takes it out of Up next, with no Undo.
 - tapOn:
     id: upnext-notnow:${URL_REGEX}

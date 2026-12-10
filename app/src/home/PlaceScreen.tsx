@@ -23,7 +23,7 @@ import { NameText, NoteText } from '@/theme/Text';
 import { useTheme } from '@/theme/theme';
 import { SPACE } from '@/theme/tokens';
 import { appListSources } from './appListSources';
-import { emptyWallNote } from './homeCopy';
+import { countInWords, emptyWallNote } from './homeCopy';
 import { readPlace, type Place, type PlaceList } from './homeLists';
 import { SyncProblem } from './SyncProblem';
 import { useLiveQuery } from './useLiveQuery';
@@ -33,7 +33,7 @@ import { DepthScroller, ListDepth } from './motion/pageDepth';
 import { RecedingTitle } from './motion/Receding';
 
 const NO_CARDS: readonly CardModel[] = [];
-const placeKey = (place: Place) => (place.kind === 'inbox' ? 'inbox' : `collection:${place.id}`);
+const placeKey = (place: Place) => (place.kind === 'collection' ? `collection:${place.id}` : place.kind);
 const GONE = 'This collection isn’t on this device any more.';
 
 interface PlaceHeaderProps {
@@ -84,6 +84,7 @@ function PlaceHeader({ place, list, controls, onBandLayout }: PlaceHeaderProps) 
       {list?.room ? <Band room={list.room} onLayout={onBandLayout}>{title}</Band> : title}
       <PlaceControls {...controls} />
       <SyncProblem />
+      {place.kind === 'letGo' && list && list.cards.length > 0 ? <NoteText>{countInWords(list.cards.length)}</NoteText> : null}
       {list?.cards.length === 0 ? <NoteText>{emptyWallNote(place.kind)}</NoteText> : null}
       {list ? null : <NoteText>{GONE}</NoteText>}
     </View>
@@ -147,7 +148,7 @@ function usePlaceEdges(painted: boolean) {
   return { edges, onBandLayout };
 }
 
-/** The Inbox or one collection as a masonry wall, newest first unless filtered or shuffled (DESIGN.md §8, #42). */
+/** The Inbox, one collection or what was let go (#133) as a masonry wall, newest first unless filtered or shuffled (DESIGN.md §8, #42). */
 export function PlaceScreen({ place }: { readonly place: Place }) {
   const list = useLiveQuery(() => readPlace(appListSources, place, new Date()), placeKey(place));
   const controls = usePlaceView(list?.cards ?? NO_CARDS);

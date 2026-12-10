@@ -71,12 +71,14 @@ export interface FeedPage {
   readonly filing: Filing | null;
   /** Coming back from Read/Watch asks *Finished? · Not yet* (#123). */
   readonly asksFinished: boolean;
+  /** Let go (#133): its ⋯ offers Bring back. */
+  readonly letGo: boolean;
   readonly accessibilityLabel: string;
 }
 
 /** Pages are rebuilt on every live-query refresh; this keeps unchanged ones from redrawing. */
 export function samePage(a: FeedPage, b: FeedPage): boolean {
-  return sameCard(a.card, b.card) && a.note === b.note && a.summary === b.summary && a.opening?.text === b.opening?.text && a.placeId === b.placeId && sameFiling(a.filing, b.filing) && a.asksFinished === b.asksFinished;
+  return sameCard(a.card, b.card) && a.note === b.note && a.summary === b.summary && a.opening?.text === b.opening?.text && a.placeId === b.placeId && sameFiling(a.filing, b.filing) && a.asksFinished === b.asksFinished && a.letGo === b.letGo;
 }
 
 export interface FeedPageExtras {
@@ -90,6 +92,9 @@ export interface FeedPageExtras {
   /** *saved 3 days ago*; only a link's note carries it (#54). */
   readonly saved?: string | null;
   readonly asksFinished?: boolean;
+  /** What a no in this feed did, *let go · today* (#133); it wins over the rest of the note. */
+  readonly standing?: string | null;
+  readonly letGo?: boolean;
 }
 
 /** The same words the post's print sets (#58), so a flight never lands words on a page without them. */
@@ -126,7 +131,8 @@ function titleShownBelow(media: FeedMedia, card: CardModel): boolean {
   return card.title !== null && SHOWS_TITLE_BELOW.has(media.kind);
 }
 
-function noteOf(card: CardModel, { movedTo, saved }: FeedPageExtras): string {
+function noteOf(card: CardModel, { movedTo, saved, standing }: FeedPageExtras): string {
+  if (standing) return standing;
   if (movedTo !== undefined) return movedNote(movedTo);
   return card.variant === 'link' ? joinNote([card.note, saved ?? null]) : card.note;
 }
@@ -151,6 +157,7 @@ export function toFeedPage(card: CardModel, extras: FeedPageExtras): FeedPage {
     placeId: extras.placeId,
     filing: extras.filing ?? null,
     asksFinished: extras.asksFinished ?? false,
+    letGo: extras.letGo ?? false,
     accessibilityLabel: labelOf(card, media),
   };
 }

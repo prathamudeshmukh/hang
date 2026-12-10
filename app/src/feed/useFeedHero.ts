@@ -1,5 +1,5 @@
 import { usePreventRemove } from 'expo-router';
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useAnimatedStyle } from 'react-native-reanimated';
 import type { CardModel } from '@/grid/cardModel';
 import { feedFrame, hero, rememberFeedLayout } from '@/hero/appHero';
@@ -12,14 +12,16 @@ export const reportMediaDrawn = (id: string) => hero.feedDrawn(id);
 /**
  * The feed's side of the hero (#32): every way out (back button, gesture, a pop from code) goes through
  * the hero, which flies the page on screen back to its print and then removes the feed itself.
- * A zoomed image takes the first back to zoom out (#60).
+ * A zoomed image takes the first back to zoom out (#60). `leaveRef` runs as the way out starts: the pause before the
+ * next page must not page on under the flight home (#133).
  */
-export function useFeedHero(viewer: ImageViewer) {
+export function useFeedHero(viewer: ImageViewer, leaveRef: RefObject<() => void>) {
   const shown = useRef<CardModel | null>(null);
   const [guarded, setGuarded] = useState(true);
 
   usePreventRemove(guarded, ({ repeat }) => {
     if (viewer.backZoomsOut()) return;
+    leaveRef.current();
     const pop = () => {
       setGuarded(false);
       repeat();
