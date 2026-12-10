@@ -30,7 +30,7 @@ export interface Stage {
 
 export interface HeroPorts {
   readonly origins: Origins;
-  readonly pushFeed: (ids: readonly string[], start: string) => void;
+  readonly pushFeed: (ids: readonly string[], start: string, scope: Scope) => void;
   readonly reduceMotion: () => boolean;
   /** The feed as last laid out (the window until then). */
   readonly feedSize: () => FeedFrame;
@@ -128,7 +128,7 @@ export function createHero(ports: HeroPorts) {
     await board(on, { id: request.card.id, scope: request.scope, direction: 'out', look, paper: request.card.swatch, from, to: landingRect(ports.feedSize(), look.landing, from) });
     // Mounting the feed keeps JS busy for a while: only once the flyer is drawn, while it flies on the UI thread.
     await waitForFlyer();
-    ports.pushFeed(request.ids, request.card.id);
+    ports.pushFeed(request.ids, request.card.id, request.scope);
     await flyAndLand(on);
     await on.setFeedOpacity(1, INSTANT);
     await settle(on, 'out', feedDrawnLatch.opened);
@@ -138,7 +138,7 @@ export function createHero(ports: HeroPorts) {
     const from = ports.reduceMotion() ? null : await ports.origins.measureFace({ scope: request.scope, id: request.card.id });
     if (from) return flyOut(on, request, from);
     await on.setFeedOpacity(0, INSTANT);
-    ports.pushFeed(request.ids, request.card.id);
+    ports.pushFeed(request.ids, request.card.id, request.scope);
     await fade(on, { direction: 'out', durationMs: ports.reduceMotion() ? REDUCED_FADE_MS : MOTION.baseMs });
   }
 
@@ -196,7 +196,7 @@ export function createHero(ports: HeroPorts) {
     open(request: OpenRequest): void {
       if (busy || inAir(trip)) return;
       openedFrom = request.scope;
-      if (!stage) return ports.pushFeed(request.ids, request.card.id);
+      if (!stage) return ports.pushFeed(request.ids, request.card.id, request.scope);
       void runTrip((on) => goOut(on, request));
     },
     back(request: BackRequest): void {

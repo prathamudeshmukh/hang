@@ -56,7 +56,7 @@ describe('upNextStore', () => {
     s.add('first', { createdAt: daysAgo(6) });
     s.add('second', { createdAt: daysAgo(2) });
     s.store.settle(MORNING);
-    const snapshot = s.store.snapshot(MORNING, 'warm');
+    const snapshot = s.store.snapshot(MORNING, 'first');
     s.repo.archive('first');
     assert.equal(s.store.settle(MORNING)[0].itemId, 'second');
 
@@ -69,7 +69,7 @@ describe('upNextStore', () => {
     s.add('a', { createdAt: daysAgo(200), rediscoveredOn: '2026-01-01' });
     s.add('b', { createdAt: daysAgo(300), rediscoveredOn: '2026-02-01' });
     const [picked] = s.store.settle(MORNING);
-    const snapshot = s.store.snapshot(MORNING, 'back');
+    const snapshot = s.store.snapshot(MORNING, picked.itemId);
     s.repo.archive(picked.itemId);
     const [refill] = s.store.settle(MORNING);
 
@@ -85,7 +85,9 @@ describe('upNextStore', () => {
     assert.deepEqual(s.deps.db.select({ day: upNextPicks.day }).from(upNextPicks).all(), [{ day: '2026-12-08' }]);
   });
 
-  it('has nothing to snapshot for an empty slot', () => {
-    assert.equal(s.store.snapshot(MORNING, 'warm'), null);
+  it('has nothing to snapshot for an item that isn\'t today\'s pick', () => {
+    s.add('warm', { createdAt: daysAgo(2) });
+    s.store.settle(MORNING);
+    assert.equal(s.store.snapshot(MORNING, 'elsewhere'), null);
   });
 });

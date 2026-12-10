@@ -113,7 +113,7 @@ export function PostPageView({ page, post, height, bottomInset, onOpen, onMove, 
         {page.filing ? <FilingRow page={page} filing={page.filing} bottomInset={bottomInset} /> : null}
       </Animated.View>
       <Animated.View style={[styles.pills, trailFade]}>
-        {page.filing ? null : <Pill kind="filled" label="Move" testID="feed-move" onPress={() => onMove(page)} />}
+        {page.filing || page.letGo ? null : <Pill kind="filled" label="Move" testID="feed-move" onPress={() => onMove(page)} />}
         <Pill label={page.action} testID="feed-open" onPress={() => onOpen(page)} />
       </Animated.View>
     </View>

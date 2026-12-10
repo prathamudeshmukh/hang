@@ -372,16 +372,29 @@ name is a plain *Up next* in `title-s`: no "For you", no badge, no count.
 - **After an open:** the card stays while the feed is open, so the hero lands back on it; then it fades and the
   section closes up, the same motion as after a no, and nothing takes its place (#132). Opened elsewhere, it's simply
   gone the next time Home shows.
-- **In the feed:** a ⋯ at the top right, opposite the counter, on every page kind (hidden with the chrome on image
-  pages), opens a small sheet: *Let go* (*Bring back* on an archived item), and *Not now* when the feed came from Up
-  next. Letting go of the page on screen shows the Undo line and pages on to the next.
-- **The way back:** while anything is let go, a note-voice line *let go · four* sits under the rooms' line and opens
-  them as a plain place screen. It's the only way back until search exists.
+- **In the feed (#133):** a ⋯ at the top right on every page kind: a 44dp target around a 34dp `veil` disc with three
+  dots in screen ink, hidden with the chrome on image pages. The counter moves to the top left, same pill. The ⋯ opens
+  a sheet in Move's frame (raised paper, handle, scrim, fade): the item's title on one line and its note, then the
+  words in the action voice, each with a note saying what happens: *Not now* (*back in two weeks*, only when the feed
+  came from Up next), *Let go* (*off the wall, kept under let go*), or *Bring back* on a let-go item. Nothing else
+  goes in it; Move stays a pill.
+- **Let go / Bring back in the feed:** the page stays and says so on its note line (*let go · today*, *back in
+  Recipes*, *not now · back in two weeks*), then the feed moves on after the filing pause (a drag cancels it; TalkBack
+  stays; the last page just stays). Only Let go shows *Let go. · Undo* (5s) on a raised slip over the foot of the page,
+  like a snackbar, so it reads over the pills. Bring back returns it to its
+  room, or the Inbox when it had none or the room is gone. A no said to an Up next pick in the feed holds its card
+  until the hero lands, then it fades and the slot refills.
+- **The way back:** while anything is let go, a note-voice line *let go · four* (*let go* is the 44dp tap) sits on its
+  own row under the rooms' line. Home always draws its rooms, so the line is there under the how-to too when
+  everything is let go. It opens a place screen without a band or underline: *Let go*, the count, prints newest let go first, each noting where it goes back to (*from AI*, *from the
+  Inbox*); with nothing left, *Nothing let go.* It's the only way back until search exists.
 - **Flat,** like every print (§5).
 
 Chosen 2026-12-03 (`.lavish/up-next-cards.html`, real wall) over three equal rows (choosing comes back) and three
 portrait prints across (titles shrink to card size, reasons wrap); and over a ⋯ sheet (two taps per no, hidden) or
-swiping cards away (undiscoverable, and Home already scrolls).
+swiping cards away (undiscoverable, and Home already scrolls). The feed's ⋯, the let-go line and screen were drawn
+2026-12-10 (`.lavish/let-go-feed.html`), over a ⋯ at the top left (where Back lives), Share/Copy in the sheet, pages
+that drop out of the feed, and a Bring back word on each let-go print.
 
 ### Rooms on Home (#117)
 

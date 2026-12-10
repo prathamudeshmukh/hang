@@ -10,6 +10,7 @@ import { asksFinished } from './carryOn/carryOn.ts';
 import { filingOf } from './filing/filing.ts';
 import { placeName } from './moveChoices.ts';
 import { savedNote } from './savedNote.ts';
+import { standingNote, type Standing } from './letGo/standing.ts';
 
 export interface FeedSources {
   readonly items: Pick<ItemsRepository, 'listByIds'>;
@@ -19,8 +20,8 @@ export interface FeedSources {
   readonly rooms: Pick<RoomColourStore, 'all'>;
 }
 
-/** Where each item hung when the feed opened, so a move shows as *moved to X*. */
-export type Origins = ReadonlyMap<string, string | null>;
+/** How each item stood when the feed opened, so a move shows as *moved to X* and a no says what it did (#133). */
+export type Origins = ReadonlyMap<string, Standing>;
 
 /** What the feed was opened on: the ids in order, and where each item lived then. */
 export interface FeedSnapshot {
@@ -35,7 +36,7 @@ function liveItems(sources: FeedSources, ids: readonly string[]): readonly Item[
 }
 
 export function originsOf(sources: FeedSources, ids: readonly string[]): Origins {
-  return new Map(liveItems(sources, ids).map((item) => [item.id, item.collectionId]));
+  return new Map(liveItems(sources, ids).map(({ id, collectionId, archivedAt, notNowUntil }) => [id, { collectionId, archivedAt, notNowUntil }]));
 }
 
 /** The snapshot's order with each item's latest contents; items deleted since are dropped (#31). */
@@ -44,14 +45,19 @@ export function readFeed(sources: FeedSources, { ids, origins }: FeedSnapshot, n
   const collections = sources.collections.list();
   const openings = sources.content.openings(ids);
   return liveItems(sources, ids).map((item) => {
-    const moved = origins.has(item.id) && origins.get(item.id) !== item.collectionId;
+    const origin = origins.get(item.id);
+    const moved = origin !== undefined && origin.collectionId !== item.collectionId;
+    const standing = standingNote({ before: origin ?? item, now: item }, { collections, now });
     return toFeedPage(listCard(item, context), {
       summary: item.summary ?? item.description,
       opening: openings.get(item.id) ?? null,
       saved: savedNote(item.createdAt, now),
       ...(moved ? { movedTo: placeName(collections, item.collectionId) } : {}),
+      standing,
+      letGo: item.archivedAt !== null,
       placeId: item.collectionId,
-      filing: filingOf({ origin: origins.get(item.id), placeId: item.collectionId, collections }),
+      // Something let go isn't filed from its page: Bring back first.
+      filing: item.archivedAt === null ? filingOf({ origin: origin?.collectionId, placeId: item.collectionId, collections }) : null,
       asksFinished: asksFinished(item),
     });
   });

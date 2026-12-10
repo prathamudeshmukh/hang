@@ -29,6 +29,11 @@ import { CarryOnProvider } from './carryOn/carryOnContext';
 import { useCarryOn } from './carryOn/useCarryOn';
 import type { CardModel } from '@/grid/cardModel';
 import { reportMediaDrawn, useFeedHero, useFeedTextFade } from './useFeedHero';
+import { FeedMenuSheet } from './letGo/FeedMenuSheet';
+import { MoreButton } from './letGo/MoreButton';
+import { useFeedNo } from './letGo/useFeedNo';
+import { usePendingAdvance } from './usePendingAdvance';
+import { UndoLine } from '@/upNext/UndoLine';
 
 const NOTHING_LEFT = 'Nothing here any more.';
 const VISIBLE_TO_COUNT = { itemVisiblePercentThreshold: 60 } as const;
@@ -85,18 +90,25 @@ interface PagerProps {
   readonly height: number;
   /** The card on screen, for the flight back (#32). */
   readonly onShown: (card: CardModel | null) => void;
+  /** Set to what a back must stop: the pause before the next page (#133). */
+  readonly leaveRef: RefObject<() => void>;
 }
 
 /** Items deleted above the page on screen must not scroll a different item into view. */
 const KEEP_VISIBLE_PAGE = { minIndexForVisible: 0 } as const;
 
-function Pager({ session, pages, height, onShown }: PagerProps) {
+function Pager({ session, pages, height, onShown, leaveRef }: PagerProps) {
   const insets = useSafeAreaInsets();
   const list = useRef<FlatList<FeedPage>>(null);
   const { index, onViewableItemsChanged } = useCurrentPage(session, pages);
   const step = useStep(list, index, pages.length);
   const advance = useCallback(() => step('next'), [step]);
-  const filing = useFiling(advance);
+  const pending = usePendingAdvance(advance);
+  const filing = useFiling(pending);
+  const no = useFeedNo(pending);
+  useEffect(() => {
+    leaveRef.current = pending.cancel;
+  }, [leaveRef, pending]);
   const shownCard = pages[index]?.card ?? null;
   useEffect(() => onShown(shownCard), [onShown, shownCard]);
   const viewer = useImageViewer();
@@ -135,15 +147,28 @@ function Pager({ session, pages, height, onShown }: PagerProps) {
           initialNumToRender={1}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={VISIBLE_TO_COUNT}
-          onScrollBeginDrag={filing.cancel}
+          onScrollBeginDrag={pending.cancel}
           keyboardShouldPersistTaps="handled"
         />
       </CarryOnProvider>
       <StatusBar style="light" hidden={chromeHidden} />
       <TopShade hidden={chromeHidden} />
       <Counter text={counterText(index, pages.length)} hidden={chromeHidden} />
+      <MoreButton hidden={chromeHidden} onPress={() => (pages[index] ? no.openMenu(pages[index]) : undefined)} />
       <MoveSheetHost page={pages.find(({ card }) => card.id === movingId) ?? null} onClose={() => setMovingId(null)} />
+      <FeedMenuSheet page={pages.find(({ card }) => card.id === no.menuId) ?? null} fromUpNext={session.fromUpNext} onChoose={no.choose} onClose={no.closeMenu} />
+      {no.undo ? <FeedUndo key={no.undo.itemId} onUndo={no.onUndo} onExpire={no.onExpire} /> : null}
     </FilingActionsProvider>
+  );
+}
+
+function FeedUndo({ onUndo, onExpire }: { readonly onUndo: () => void; readonly onExpire: () => void }) {
+  const styles = useFeedStyles();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.undo, { bottom: insets.bottom + SPACE.tight }]}>
+      <UndoLine testID="feed-undo" style={styles.undoLine} onUndo={onUndo} onExpire={onExpire} />
+    </View>
   );
 }
 
@@ -166,7 +191,8 @@ export function FeedScreen({ session, sessionKey }: { readonly session: FeedSess
   const pages = useFeedPages(session, sessionKey);
   const [height, setHeight] = useState(0);
   const [viewer] = useState(createImageViewer);
-  const { onShown, onLayout: reportLayout, opacity } = useFeedHero(viewer);
+  const leaveRef = useRef<() => void>(() => undefined);
+  const { onShown, onLayout: reportLayout, opacity } = useFeedHero(viewer, leaveRef);
   const insets = useSafeAreaInsets();
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height: laidOut } = event.nativeEvent.layout;
@@ -189,7 +215,7 @@ export function FeedScreen({ session, sessionKey }: { readonly session: FeedSess
         ) : null}
         {pages.length > 0 && height > 0 ? (
           <ImageViewerProvider value={viewer}>
-            <Pager session={session} pages={pages} height={height} onShown={onShown} />
+            <Pager session={session} pages={pages} height={height} onShown={onShown} leaveRef={leaveRef} />
           </ImageViewerProvider>
         ) : null}
       </Animated.View>

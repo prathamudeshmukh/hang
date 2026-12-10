@@ -9,6 +9,7 @@ import type { ThumbStore } from '../thumbs/thumbStore.ts';
 import type { CardModel } from '../grid/cardModel.ts';
 import { hostOf } from '../grid/host.ts';
 import { listCard, type CardContext } from '../grid/listCard.ts';
+import { fromNote, LET_GO_PLACE } from './homeCopy.ts';
 import { wallState, type WallState } from './homeWall.ts';
 import { PEEK_PICTURES, type PeekSource } from './roomPeek.ts';
 import { roomOrder } from './roomOrder.ts';
@@ -66,19 +67,21 @@ export interface HomeLists {
   readonly recent: readonly RecentPrint[];
   readonly inboxCount: number;
   readonly rooms: HomeRooms;
+  /** How many were let go: Home's way back shows while there are any (#133). */
+  readonly letGoCount: number;
 }
 
-export type Place = { readonly kind: 'inbox' } | { readonly kind: 'collection'; readonly id: string };
+export type Place = { readonly kind: 'inbox' } | { readonly kind: 'collection'; readonly id: string } | { readonly kind: 'letGo' };
 
 export interface PlaceList {
   readonly title: string;
   readonly cards: readonly CardModel[];
-  /** A collection's colour for its painted header (#85); null for the Inbox. */
+  /** A collection's colour for its painted header (#85); null for the Inbox and the let-go place. */
   readonly room: RoomColours | null;
 }
 
 export interface ListSources {
-  readonly items: Pick<ItemsRepository, 'listRecent' | 'listInbox' | 'listInCollection' | 'listByIds' | 'countByCollection' | 'newestByCollection'>;
+  readonly items: Pick<ItemsRepository, 'listRecent' | 'listInbox' | 'listInCollection' | 'listByIds' | 'countByCollection' | 'newestByCollection' | 'listLetGo' | 'countLetGo'>;
   readonly collections: Pick<CollectionsRepository, 'list'>;
   readonly thumbs: Pick<ThumbStore, 'fileUris' | 'picturesByCollection'>;
   readonly firstPulls: Pick<FirstPullRepository, 'hasPulled'>;
@@ -153,6 +156,7 @@ export function readHome(sources: ListSources, { now, syncFailed }: HomeMoment):
     recent,
     inboxCount: counts.get(null) ?? 0,
     rooms: readRooms(sources, counts, context.rooms),
+    letGoCount: sources.items.countLetGo(),
   };
 }
 
@@ -161,8 +165,21 @@ function toCards(sources: ListSources, items: readonly Item[], now: Date): reado
   return items.map((item) => listCard(item, context));
 }
 
+/** What was let go (#133), each print saying where Bring back puts it. */
+function readLetGo(sources: ListSources, now: Date): PlaceList {
+  const context = cardContext(sources, now);
+  const names = new Map(sources.collections.list().map(({ id, name }) => [id, name]));
+  const cards = sources.items.listLetGo().map((item) => {
+    const card = listCard(item, context);
+    const from = fromNote(item.collectionId === null ? null : names.get(item.collectionId) ?? null);
+    return { ...card, note: from, accessibilityLabel: `${card.accessibilityLabel}, ${from}` };
+  });
+  return { title: LET_GO_PLACE.title, cards, room: null };
+}
+
 /** Null when the collection isn't on the device (deleted elsewhere, or a stale link). */
 export function readPlace(sources: ListSources, place: Place, now: Date): PlaceList | null {
+  if (place.kind === 'letGo') return readLetGo(sources, now);
   if (place.kind === 'inbox') return { title: INBOX_TITLE, cards: toCards(sources, sources.items.listInbox(), now), room: null };
   const collection = sources.collections.list().find(({ id }) => id === place.id);
   if (!collection) return null;

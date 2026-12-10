@@ -297,6 +297,37 @@ describe('letting go and not now (#131)', () => {
     assert.equal(repo.items.getById('pulled')?.carryOn, true);
   });
 
+  it('lists what was let go, the latest let go first (#133)', () => {
+    repo.items.archive('kept');
+    repo.clock.advance(1000);
+    repo.items.archive('unsorted');
+    assert.deepEqual(repo.items.listLetGo().map((i) => i.id), ['unsorted', 'kept']);
+  });
+
+  it('counts what was let go, and nothing on the wall or deleted', () => {
+    ['kept', 'filed'].forEach((id) => repo.items.archive(id));
+    repo.items.remove('filed');
+    assert.equal(repo.items.countLetGo(), 1);
+  });
+
+  it('brings an item back to the Inbox when its room is gone (#133)', () => {
+    repo.items.archive('filed');
+    const gone = { id: 'c1', name: 'Reading', position: 0, created_at: NOW, updated_at: NOW, deleted_at: NOW };
+    repo.syncStore.applyPulled('collections', { rows: [gone], cursor: { updatedAt: NOW, id: 'c1' } });
+    repo.items.bringBack('filed');
+    assert.deepEqual(repo.outbox.list().at(-1)?.payload, { archived_at: null, collection_id: null });
+  });
+
+  it('leaves an item that was never let go alone, queueing nothing', () => {
+    const queued = repo.outbox.list().length;
+    repo.items.bringBack('kept');
+    assert.equal(repo.outbox.list().length, queued);
+  });
+
+  it('refuses to bring back an item that does not exist', () => {
+    assert.throws(() => repo.items.bringBack('nope'), /item nope not found/);
+  });
+
   it('still hands an item let go to the feed and to duplicate-share checks', () => {
     repo.items.archive('filed');
     assert.deepEqual(repo.items.listByIds(['filed']).map((i) => i.id), ['filed']);

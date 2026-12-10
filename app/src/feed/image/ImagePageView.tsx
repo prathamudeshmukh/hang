@@ -52,7 +52,7 @@ export function ImagePageView({ page, image, height, bottomInset, onOpen, onMove
         </View>
         {page.filing ? <FilingRow page={page} filing={page.filing} bottomInset={bottomInset} style={styles.filing} /> : null}
         <View style={styles.pills}>
-          {page.filing ? null : <Pill kind="filled" label="Move" testID="feed-move" onPress={() => onMove(page)} />}
+          {page.filing || page.letGo ? null : <Pill kind="filled" label="Move" testID="feed-move" onPress={() => onMove(page)} />}
           <Pill label={page.action} testID="feed-open" onPress={() => onOpen(page)} />
         </View>
       </Animated.View>

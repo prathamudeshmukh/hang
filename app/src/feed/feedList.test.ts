@@ -123,6 +123,27 @@ describe('readFeed moves', () => {
     assert.equal(readFeed(s.sources, { ids: ['a'], origins }, CARD_NOW)[0].note, 'moved to Inbox');
   });
 
+  it('keeps a page let go in the feed, saying so (#133)', () => {
+    const origins = originsOf(s.sources, ['a']);
+    s.items.archive('a');
+    const [page] = readFeed(s.sources, { ids: ['a'], origins }, CARD_NOW);
+    assert.deepEqual([page.note, page.letGo], ['let go · 3 days ago', true]);
+  });
+
+  it('offers no filing on an unsorted page let go (#133)', () => {
+    s.save('loose', null);
+    s.items.archive('loose');
+    assert.equal(readFeed(s.sources, { ids: ['loose'], origins: new Map() }, CARD_NOW)[0].filing, null);
+  });
+
+  it('says where a page brought back hangs again (#133)', () => {
+    s.items.archive('a');
+    const origins = originsOf(s.sources, ['a']);
+    s.items.bringBack('a');
+    const [page] = readFeed(s.sources, { ids: ['a'], origins }, CARD_NOW);
+    assert.deepEqual([page.note, page.letGo], ['back in Reading', false]);
+  });
+
   it('says it moved when the new place is not on the device', () => {
     const origins = originsOf(s.sources, ['a']);
     s.update('a', { collectionId: 'c9' });

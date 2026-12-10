@@ -1,0 +1,89 @@
+# #133: Let go from the feed's ⋯, find it under *let go* on Home, and Bring back from there.
+# Starts on Home (end of carry-on); the run's item hangs in the run's room, so it opens from Home's strip.
+# The let-go place and its feed may hold the account's own let-go items, so nothing here counts pages or reads notes
+# that a neighbour page could also draw.
+# Env (from run.sh): URL_PATTERN.
+appId: com.prathamesh.hang
+---
+- scrollUntilVisible:
+    element:
+      id: ${URL_PATTERN}
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: ${URL_PATTERN}
+- extendedWaitUntil:
+    visible:
+      id: feed
+    timeout: 5000
+- tapOn:
+    id: feed-more
+- extendedWaitUntil:
+    visible:
+      id: feed-menu-let-go
+    timeout: 3000
+# Not opened from Up next: no Not now.
+- assertNotVisible:
+    id: feed-menu-not-now
+- tapOn:
+    id: feed-menu-let-go
+- extendedWaitUntil:
+    visible:
+      id: feed-undo
+    timeout: 3000
+- extendedWaitUntil:
+    notVisible:
+      id: feed-menu
+    timeout: 3000
+- back
+# Off the wall: Home's strip no longer shows it, and the way back does. Home keeps where it was scrolled, so wait for
+# the feed to go rather than for the greeting.
+- extendedWaitUntil:
+    notVisible:
+      id: feed
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: ${URL_PATTERN}
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: let-go-line
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: let-go-line
+- extendedWaitUntil:
+    visible:
+      id: ${URL_PATTERN}
+    timeout: 5000
+- tapOn:
+    id: ${URL_PATTERN}
+- extendedWaitUntil:
+    visible:
+      id: feed
+    timeout: 5000
+- tapOn:
+    id: feed-more
+- extendedWaitUntil:
+    visible:
+      id: feed-menu-bring-back
+    timeout: 3000
+- tapOn:
+    id: feed-menu-bring-back
+- extendedWaitUntil:
+    notVisible:
+      id: feed-menu
+    timeout: 3000
+- back
+# The let-go place no longer lists it; Home's strip does again.
+- extendedWaitUntil:
+    notVisible:
+      id: ${URL_PATTERN}
+    timeout: 5000
+- back
+- scrollUntilVisible:
+    element:
+      id: ${URL_PATTERN}
+    direction: UP
+    timeout: 10000

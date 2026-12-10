@@ -14,3 +14,5 @@ name: Still there after reinstall
 - runFlow: file-from-feed.yaml
 # #123: needs the run's item somewhere Home shows it (the strip); acts on it alone.
 - runFlow: carry-on.yaml
+# #133: Let go from the feed, then Bring back from the let-go place; leaves the item where it hung.
+- runFlow: let-go.yaml

@@ -3,6 +3,7 @@ import { RefreshControl, View, type LayoutChangeEvent, type NativeScrollEvent, t
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountLine } from '@/auth/AccountLine';
+import { LetGoLine } from '@/home/LetGoLine';
 import { BarShades } from '@/barShades/BarShades';
 import { useEdgeShades } from '@/barShades/useEdgeShades';
 import { PageScroller, useScroller } from '@/hero/useOrigins';
@@ -109,6 +110,7 @@ export default function Home() {
       </View>
       <RoomGrid rooms={home.rooms} onNaming={setNaming} />
       <Arrive part="room" order={home.rooms.hanging.length + 2}>
+        <LetGoLine count={home.letGoCount} />
         <AccountLine />
       </Arrive>
     </Animated.ScrollView>
