@@ -6,6 +6,7 @@ import { listCard } from '../grid/listCard.ts';
 import type { RoomColourStore } from '../rooms/roomColourStore.ts';
 import type { ThumbStore } from '../thumbs/thumbStore.ts';
 import { toFeedPage, type FeedPage } from './feedPage.ts';
+import { asksFinished } from './carryOn/carryOn.ts';
 import { filingOf } from './filing/filing.ts';
 import { placeName } from './moveChoices.ts';
 import { savedNote } from './savedNote.ts';
@@ -51,6 +52,7 @@ export function readFeed(sources: FeedSources, { ids, origins }: FeedSnapshot, n
       ...(moved ? { movedTo: placeName(collections, item.collectionId) } : {}),
       placeId: item.collectionId,
       filing: filingOf({ origin: origins.get(item.id), placeId: item.collectionId, collections }),
+      asksFinished: asksFinished(item),
     });
   });
 }

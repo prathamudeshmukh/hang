@@ -1,6 +1,7 @@
 export interface OpenItemPorts {
   readonly markOpened: (id: string) => void;
-  readonly openUrl: (url: string) => Promise<void>;
+  /** False when the link couldn't be opened. */
+  readonly openUrl: (url: string) => Promise<boolean>;
   readonly warn: (message: string) => void;
 }
 
@@ -17,12 +18,12 @@ export const errorMessage = (error: unknown) => (error instanceof Error ? error.
  * never stops the read.
  */
 export function createOpenItem({ markOpened, openUrl, warn }: OpenItemPorts) {
-  return async function openItem({ id, url }: OpenableItem): Promise<void> {
+  return async function openItem({ id, url }: OpenableItem): Promise<boolean> {
     try {
       markOpened(id);
     } catch (error) {
       warn(`Could not record an open: ${errorMessage(error)}`);
     }
-    await openUrl(url);
+    return openUrl(url);
   };
 }

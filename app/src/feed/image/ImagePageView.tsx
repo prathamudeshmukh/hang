@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Pill } from '@/theme/Pill';
-import { NameText, NoteText } from '@/theme/Text';
+import { NameText } from '@/theme/Text';
 import type { FeedPageViewProps } from '../FeedPageView';
 import type { ImageMedia } from '../feedPage';
 import { PAGE_ACTIONS, stepOf } from '../pageA11y';
@@ -13,6 +13,7 @@ import { FilingRow } from '../filing/FilingRow';
 import { useImagePageStyles } from './imagePageStyles';
 import { useImageChrome } from './useImageChrome';
 import { ZoomableImage } from './ZoomableImage';
+import { PageNote } from '../carryOn/PageNote';
 
 const TITLE_LINES = 2;
 
@@ -46,7 +47,7 @@ export function ImagePageView({ page, image, height, bottomInset, onOpen, onMove
       <Animated.View style={[styles.chrome, { paddingBottom: bottomInset }, textFade, chromeFade]} pointerEvents={hidden ? 'none' : 'box-none'}>
         <Shade edge="bottom" />
         <View style={styles.words} pointerEvents="none">
-          <NoteText testID="feed-note" numberOfLines={1}>{page.note}</NoteText>
+          <PageNote page={page} />
           {page.showTitle && page.card.title ? <NameText token="titleL" numberOfLines={TITLE_LINES}>{page.card.title}</NameText> : null}
         </View>
         {page.filing ? <FilingRow page={page} filing={page.filing} bottomInset={bottomInset} style={styles.filing} /> : null}

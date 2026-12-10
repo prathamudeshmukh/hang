@@ -6,9 +6,6 @@ export const UP_NEXT_SIZE = { rowPrint: 72, wideRatio: 16 / 9 } as const;
 
 const CARD_GAP = 14;
 const ROW_GAP = 12;
-/** Text words are short: pad them out to a 48dp target without moving the line. */
-const WORD_SLOP = 14;
-export const WORD_HIT_SLOP = { top: WORD_SLOP, bottom: WORD_SLOP, left: SPACE.caption, right: SPACE.caption } as const;
 
 const print = { borderRadius: RADIUS.print, overflow: 'hidden' } as const;
 

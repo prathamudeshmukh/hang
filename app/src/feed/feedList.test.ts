@@ -76,6 +76,14 @@ describe('readFeed', () => {
     assert.match(page.note, /^aeon\.co · saved /);
   });
 
+  it('says which pages ask Finished? after a Read: unread and with a length (#123)', () => {
+    const ids = ['a', 'b', 'c'];
+    s.update('a', { status: 'ready', kind: 'article', readingMin: 9 });
+    s.update('b', { status: 'ready', kind: 'article', readingMin: 9, readAt: '2026-11-01T10:00:00.000Z' });
+    s.update('c', { status: 'ready', kind: 'post' });
+    assert.deepEqual(readFeed(s.sources, { ids, origins: originsOf(s.sources, ids) }, CARD_NOW).map((page) => page.asksFinished), [true, false, false]);
+  });
+
   it('drops an item deleted since the feed opened', () => {
     const ids = ['a', 'b', 'c'];
     const origins = originsOf(s.sources, ids);

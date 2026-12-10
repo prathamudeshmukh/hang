@@ -1,0 +1,45 @@
+# #123: back from Read, the page asks Finished? · Not yet in place of its note line; Not yet carries it on.
+# run.sh gives the run's link a reading time on the server after 01 (example.com has none, and would never be asked).
+# Starts in the Inbox (end of file-from-feed); the item now hangs in the run's room, so it opens from Home's strip.
+# Env (from run.sh): URL_PATTERN.
+appId: com.prathamesh.hang
+---
+- back
+# Home keeps where it was scrolled, so the greeting may be off screen: wait for the run's print in the strip.
+- scrollUntilVisible:
+    element:
+      id: ${URL_PATTERN}
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: ${URL_PATTERN}
+- extendedWaitUntil:
+    visible:
+      id: feed
+    timeout: 5000
+- assertNotVisible:
+    id: feed-not-yet
+- tapOn:
+    id: feed-open
+# The Custom Tab is in front; back closes it onto the same page.
+- extendedWaitUntil:
+    notVisible:
+      id: feed
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible:
+      id: feed-not-yet
+    timeout: 5000
+- assertVisible:
+    id: feed-finished
+- tapOn:
+    id: feed-not-yet
+- extendedWaitUntil:
+    visible:
+      id: feed-note
+      text: carry on
+    timeout: 3000
+- assertNotVisible:
+    id: feed-not-yet
+- back

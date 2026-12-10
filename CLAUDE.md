@@ -155,6 +155,12 @@ it on all five page kinds through `CollectionChips layout="row"` in place of Mov
 `FilingActionsProvider`) files, ticks, and after `MOTION.filedPauseMs` steps to the next page (`pendingAdvance`,
 cancelled by a drag). Pure `filingAdvance`: Inbox and TalkBack stay. E2E: `file-from-feed.yaml` ends flow 02.
 
+Carry on (`src/feed/carryOn/`, #123): pure `carryOnStep` (opening → away → asking → answered; any swipe or other
+page is silence) and `asksFinished` (a length, not read). `useCarryOn` in the Pager is the page's Read/Watch/Open and
+listens to AppState: `openBrowserAsync` resolves at once on Android, so it can't say when you're back. `PageNote` is
+every page kind's note line and asks *Finished? · Not yet* in its place; answers go through `items.finish` /
+`items.carryOn`. E2E `carry-on.yaml` (end of flow 02): `run.sh` gives the run's link `reading_min` on the hosted row after flow 01.
+
 Hero (`src/hero/`, #32): every way into the feed goes through `hero.open({ ids, card, scope })` (`appHero.ts`), and the
 feed's `usePreventRemove` sends every way out through `hero.back`. `hero.ts` runs the trip (`trip.ts` reducer:
 boarding → flying → settling → leaving, or a plain fading cross-fade) with injected ports; `HeroLayer` (above `<Stack>`)

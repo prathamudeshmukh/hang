@@ -11,6 +11,7 @@ function setup(overrides: Partial<OpenItemPorts> = {}) {
     markOpened: (id) => calls.push(`mark ${id}`),
     openUrl: async (url) => {
       calls.push(`open ${url}`);
+      return true;
     },
     warn: (message) => calls.push(`warn ${message}`),
     ...overrides,
@@ -33,5 +34,10 @@ describe('openItem', () => {
     });
     await openItem(CARD);
     assert.deepEqual(calls, ['warn Could not record an open: item i1 not found', `open ${CARD.url}`]);
+  });
+
+  it('says when the link could not be opened, so nothing waits for a return (#123)', async () => {
+    const { openItem } = setup({ openUrl: async () => false });
+    assert.equal(await openItem(CARD), false);
   });
 });

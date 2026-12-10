@@ -17,6 +17,7 @@ import { isMostlyCjk } from './postFit';
 import { POST_NOTE_TOP } from './postLayout';
 import { usePostStyles } from './postStyles';
 import { usePostFit, type PostFit } from './usePostFit';
+import { PageNote } from '../carryOn/PageNote';
 
 interface WordsProps {
   readonly id: string;
@@ -91,7 +92,7 @@ export function PostPageView({ page, post, height, bottomInset, onOpen, onMove, 
         }}
       >
         <Animated.View style={textFade}>
-          <NoteText testID="feed-note" numberOfLines={1}>{page.note}</NoteText>
+          <PageNote page={page} />
         </Animated.View>
         <View style={styles.body} onLayout={onBodyLayout}>
           {fit.measuring && post.words ? <PostMeasure key={measureKey} words={post.words} onMeasured={onMeasured} /> : null}

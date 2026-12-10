@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pill } from '@/theme/Pill';
-import { NameText, NoteText } from '@/theme/Text';
+import { NameText } from '@/theme/Text';
 import type { FeedPageViewProps } from '../FeedPageView';
 import type { Opening } from '../feedPage';
 import { PAGE_ACTIONS, stepOf } from '../pageA11y';
@@ -12,6 +12,7 @@ import { FilingRow } from '../filing/FilingRow';
 import { OpeningText } from './OpeningText';
 import { textBlockTop } from './textLayout';
 import { useTextPageStyles } from './textPageStyles';
+import { PageNote } from '../carryOn/PageNote';
 
 const TITLE_LINES = 3;
 
@@ -35,7 +36,7 @@ export function TextPageView({ page, opening, height, bottomInset, onOpen, onMov
             if (step) onStep(step);
           }}
         >
-          <NoteText testID="feed-note" numberOfLines={1}>{page.note}</NoteText>
+          <PageNote page={page} />
           {page.card.title ? <NameText token="titleL" numberOfLines={TITLE_LINES}>{page.card.title}</NameText> : null}
         </View>
         <OpeningText opening={opening} onPress={() => onOpen(page)} onLaidOut={laidOut} />

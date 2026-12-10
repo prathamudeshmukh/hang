@@ -12,3 +12,5 @@ name: Still there after reinstall
 # Last: it takes the run's item out of the Inbox, which everything above relies on.
 - runFlow: share-into-new-room.yaml
 - runFlow: file-from-feed.yaml
+# #123: needs the run's item somewhere Home shows it (the strip); acts on it alone.
+- runFlow: carry-on.yaml

@@ -326,9 +326,14 @@ Storage bucket `media` (private): `{user_id}/thumbs/{item_id}.webp` and
   anywhere: it stays while the feed is open, leaves once Home is seen again, and isn't replaced, so
   the section shrinks to done. *Undo* on a Let go puts the original back in its slot, and a From
   the back refill gets its old stamp back.
-- **Carry on**: on the first return to Hang after opening an item from anywhere, its card asks once
-  *Finished? · Not yet*. *Not yet* sets `carry_on`; *Finished?* or no answer clears it and sets
-  `read_at`. Never asked twice for the same opening.
+- **Carry on** (#123): back in Hang from a Read/Watch (the Custom Tab), the feed page that sent you
+  asks once, in its note line, *Finished? · Not yet*. Only for an item with a length (`reading_min` or
+  `duration_s`) that isn't read yet: Hang also keeps things that are never finished (quotes, book
+  lists, recommendations), and a post or image read whole on its page is never asked. *Finished?*
+  sets `read_at` and clears `carry_on`; *Not yet* sets `carry_on`. Saying nothing changes nothing:
+  swiping to another page, closing the feed, or Hang being closed while you read all count as
+  silence, and that opening is never asked again. The question is kept in memory only. A carried-on
+  item is first in Fits now from the next day until it's finished, put off or let go.
 - **Archived** items (`archived_at` set) leave the wall: no grid, strip, feed, Inbox or its count,
   room count, room colour, Rediscover or Up next. They keep their `collection_id` and thumbnail.
   Search still finds them, and *Bring back* clears `archived_at`; so does sharing the link again (#19). Until search exists, a *let go ·

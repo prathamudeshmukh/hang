@@ -303,3 +303,30 @@ describe('letting go and not now (#131)', () => {
     assert.ok(repo.items.listLinks().some((link) => link.id === 'filed'));
   });
 });
+
+describe('carry on (#123)', () => {
+  let repo: ReturnType<typeof setup>;
+  beforeEach(() => {
+    repo = setup();
+    repo.items.save({ id: 'i1', sourceUrl: URL });
+    repo.clock.advance(1000);
+  });
+
+  it('carries an item on and queues only carry_on', () => {
+    repo.items.carryOn('i1');
+    assert.equal(repo.items.getById('i1')?.carryOn, true);
+    assert.deepEqual(repo.outbox.list().at(-1)?.payload, { carry_on: true });
+  });
+
+  it('finishes an item: read now, no longer carried on', () => {
+    repo.items.carryOn('i1');
+    repo.items.finish('i1');
+    assert.deepEqual([repo.items.getById('i1')?.readAt, repo.items.getById('i1')?.carryOn], [A_SECOND_LATER, false]);
+    assert.deepEqual(repo.outbox.list().at(-1)?.payload, { read_at: A_SECOND_LATER, carry_on: false });
+  });
+
+  it('refuses to finish or carry on an item that does not exist', () => {
+    assert.throws(() => repo.items.finish('nope'), /item nope not found/);
+    assert.throws(() => repo.items.carryOn('nope'), /item nope not found/);
+  });
+});
