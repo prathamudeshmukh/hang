@@ -6,6 +6,7 @@ Guidance for Claude Code when working in this project.
 
 | What | Link |
 |---|---|
+| README (overview, screenshots) | [README.md](./README.md) · [docs/screenshots/](./docs/screenshots/) |
 | Spec | [SPEC.md](./SPEC.md) |
 | Design language | [DESIGN.md](./DESIGN.md) · [design/design-language.html](./design/design-language.html) |
 | Design explorations | [design/explorations/](./design/explorations/) |
