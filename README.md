@@ -11,7 +11,6 @@ lean-back swipe feed, and a reader for anything long.
   <img src="docs/screenshots/home-rooms.jpg" width="190" alt="Home: collections as colour-field tiles">
   <img src="docs/screenshots/collection.jpg" width="190" alt="A collection as a masonry grid with type filters and Shuffle">
   <img src="docs/screenshots/feed.jpg" width="190" alt="The swipe feed, on a link page">
-  <img src="docs/screenshots/post.jpg" width="190" alt="The swipe feed, on a post set as a broadside">
 </p>
 
 ## Why
