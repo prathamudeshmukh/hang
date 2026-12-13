@@ -3,7 +3,7 @@ import { dayKey } from '../home/homeCopy.ts';
 /** Up next's day (#132): it starts at 04:00, so a late session still belongs to the evening before. */
 const DAY_STARTS_AT_HOUR = 4;
 /** Fits now's evening half starts here and runs through the small hours. */
-const EVENING_FROM_HOUR = 18;
+export const EVENING_FROM_HOUR = 18;
 
 export type Period = 'day' | 'evening';
 

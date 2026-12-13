@@ -1,6 +1,6 @@
 import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { StoredRoomColours } from '../rooms/roomColours.ts';
-import type { SlotKey } from '../upNext/planUpNext.ts';
+import type { Slot, SlotKey } from '../upNext/planUpNext.ts';
 
 /**
  * Local mirror of the server tables (supabase/migrations, SPEC §5), plus `outbox`, `sync_state` and
@@ -184,6 +184,31 @@ export const upNextPicks = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.day, table.slot] })],
 );
+
+/**
+ * Local only, never synced (#124): at most one row, this device's evening note settings. No row: never asked, off,
+ * the default time.
+ */
+export const eveningPrefs = sqliteTable('evening_prefs', {
+  id: integer('id').primaryKey(),
+  on: integer('on', { mode: 'boolean' }).notNull().default(false),
+  /** The one-time ask under Up next was answered, either way. */
+  asked: integer('asked', { mode: 'boolean' }).notNull().default(false),
+  hour: integer('hour').notNull(),
+  minute: integer('minute').notNull(),
+});
+
+/**
+ * Local only, never synced (#124): one row per night an evening note is planned for. A row whose `fire_at` has
+ * passed is a note that fired (it keeps an item from being named again for a week); later rows are replaced at
+ * every reschedule, and Home hangs a night's item in its Up next slot that day.
+ */
+export const eveningNotes = sqliteTable('evening_notes', {
+  night: text('night').primaryKey(),
+  itemId: text('item_id').notNull(),
+  slot: text('slot').$type<Slot>().notNull(),
+  fireAt: text('fire_at').notNull(),
+});
 
 export const SYNC_TABLES = { collections, items, item_content: itemContent } as const;
 export type SyncTableName = keyof typeof SYNC_TABLES;

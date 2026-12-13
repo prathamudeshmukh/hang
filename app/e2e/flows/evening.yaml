@@ -1,0 +1,74 @@
+# #124: say yes to the evening note under Up next, have the dev link post tonight's note now, tap it in the shade and
+# land in the feed on the run's link; then turn the note off at Home's foot. Runs before up-next.yaml, whose Not now
+# would keep the run's link out of the note.
+# Needs a build with EXPO_PUBLIC_HANG_DEV_TOOLS=1 (run.sh builds one). Starts on Home (end of back-to-shown).
+# Env (from run.sh): URL_REGEX (ids are regexes; the URL has a `?`).
+appId: com.prathamesh.hang
+---
+- openLink: hang://dev/upnext
+- extendedWaitUntil:
+    visible:
+      id: upnext:${URL_REGEX}
+    timeout: 10000
+# The ask shows once, under the cards; only Yes brings up Android's prompt (Android 13+; none on the API 30 emulator).
+- tapOn:
+    id: evening-yes
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - tapOn: Allow
+- extendedWaitUntil:
+    notVisible:
+      id: evening-yes
+    timeout: 3000
+- openLink: hang://dev/evening
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
+# Leave Hang so the tap brings it back, as it would from the evening shade.
+- pressKey: Home
+- swipe:
+    start: 50%, 1%
+    end: 50%, 70%
+- extendedWaitUntil:
+    visible: still warm · saved today
+    timeout: 10000
+- tapOn: still warm · saved today
+# The hero flies from the run's Up next card into the feed, on that item.
+- extendedWaitUntil:
+    visible:
+      id: feed
+    timeout: 10000
+- assertVisible:
+    id: feed-note
+    text: (\d+ min · )?example\.com( · saved .+)?
+- back
+- extendedWaitUntil:
+    visible:
+      id: upnext:${URL_REGEX}
+    timeout: 5000
+# Home's foot: on at the default time; turn it off. The test account's Home is long: scroll fast.
+- scrollUntilVisible:
+    element:
+      id: evening-switch
+    direction: DOWN
+    speed: 80
+    timeout: 30000
+# The time is its own tap, apart from the words.
+- assertVisible:
+    id: evening-line
+    text: evening note at\s*
+- assertVisible: 8:30 pm
+- tapOn:
+    id: evening-switch
+- extendedWaitUntil:
+    visible: evening note off
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: home-greeting
+    direction: UP
+    speed: 80
+    timeout: 30000

@@ -67,4 +67,5 @@ export const useHomeStyles = makeStyles(({ color }) => ({
   rowText: { flex: 1, gap: SPACE.hair },
   footer: { marginTop: SPACE.screenBottom, paddingTop: SPACE.rhythm, borderTopWidth: 1, borderColor: color.rule, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   footerAction: { minHeight: SPACE.touch, justifyContent: 'center' },
+  footerLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
 }));

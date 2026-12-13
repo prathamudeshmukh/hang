@@ -1,6 +1,8 @@
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
+import { EveningAsk } from '@/evening/EveningAsk';
+import { useEveningTap } from '@/evening/useEveningTap';
 import { useFeedOpener } from '@/feed/useFeedOpener';
 import { hero } from '@/hero/appHero';
 import { HeroScope } from '@/hero/HeroFace';
@@ -35,8 +37,7 @@ function useAway(): boolean {
 type ShownPick = UpNextCard & { readonly itemId: string };
 
 /** The picks to draw, holding what was on screen while Home is away (#132, #133); remembers what was last drawn. */
-function useShownPicks(picks: readonly UpNextCard[]): readonly UpNextCard[] {
-  const away = useAway();
+function useShownPicks(picks: readonly UpNextCard[], away: boolean): readonly UpNextCard[] {
   const [lastShown, setLastShown] = useState<readonly ShownPick[]>([]);
   const shown = shownPicks(picks.map((pick) => ({ ...pick, itemId: pick.card.id })), { away, lastShown });
   // React's "state from the previous render": what was on screen is what the next sight compares against.
@@ -69,11 +70,14 @@ const onNotNow = (pick: UpNextCard) => {
 export function UpNextSection({ picks }: { readonly picks: readonly UpNextCard[] }) {
   const homeStyles = useHomeStyles();
   const styles = useUpNextStyles();
-  const shown = useShownPicks(picks);
+  const away = useAway();
+  const shown = useShownPicks(picks, away);
   const ids = shown.map(({ card }) => card.id);
   const openFeed = useFeedOpener(ids, HOME_SCOPE.upNext);
   const { undo, onLetGo, onUndo, onExpire } = useLetGoUndo();
   useScrollersOrigin(HOME_SCOPE.upNext, ids, null);
+  const cards = useMemo(() => shown.map(({ card }) => card), [shown]);
+  useEveningTap({ cards, away, open: openFeed });
   if (shown.length === 0 && !undo) return null;
   return (
     <HeroScope scope={HOME_SCOPE.upNext}>
@@ -93,6 +97,7 @@ export function UpNextSection({ picks }: { readonly picks: readonly UpNextCard[]
           </View>
         </LayoutAnimationConfig>
         {undo ? <UndoLine key={undo.itemId} onUndo={onUndo} onExpire={onExpire} /> : null}
+        {undo === null && shown.length > 0 ? <EveningAsk /> : null}
       </Arrive>
     </HeroScope>
   );

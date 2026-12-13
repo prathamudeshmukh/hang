@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { createItemsRepository } from '../db/itemsRepository.ts';
-import { items, upNextPicks, type Item } from '../db/schema.ts';
+import { eveningNotes, items, upNextPicks, type Item } from '../db/schema.ts';
 import { createTestDeps } from '../db/testing/testDb.ts';
 import { createUpNextStore } from './upNextStore.ts';
 
@@ -32,6 +32,13 @@ describe('upNextStore', () => {
     s.store.settle(MORNING);
     const again = s.store.settle(MORNING);
     assert.deepEqual(again.map(({ itemId, fresh }) => [itemId, fresh]), [['warm', false]]);
+  });
+
+  it("hangs the item tonight's evening note names (#124)", () => {
+    s.add('warmer', { createdAt: daysAgo(5) });
+    s.add('warm', { createdAt: daysAgo(2) });
+    s.deps.db.insert(eveningNotes).values({ night: '2026-12-07', itemId: 'warm', slot: 'warm', fireAt: new Date(2026, 11, 7, 20, 30).toISOString() }).run();
+    assert.equal(s.store.settle(MORNING)[0]?.itemId, 'warm');
   });
 
   it('stamps a From the back pick with Up next\'s day', () => {

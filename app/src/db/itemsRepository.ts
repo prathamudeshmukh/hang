@@ -1,4 +1,5 @@
 import { and, count, desc, eq, inArray, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import type { EveningCandidate } from '../evening/planEvenings.ts';
 import type { Candidate } from '../upNext/slots.ts';
 import { chunksOf } from './chunks.ts';
 import { liveItem, onWall } from './onWall.ts';
@@ -19,6 +20,27 @@ export interface NewItem {
 type ItemUserFields = Partial<Pick<Item,
   'collectionId' | 'readAt' | 'progress' | 'lastOpenedAt' | 'rediscoveredOn' | 'archivedAt' | 'notNowUntil' | 'carryOn' | 'deletedAt'
 >>;
+
+/** What Up next reads of each item it might pick. */
+const CANDIDATE_COLUMNS = {
+  id: items.id,
+  createdAt: items.createdAt,
+  lastOpenedAt: items.lastOpenedAt,
+  rediscoveredOn: items.rediscoveredOn,
+  readAt: items.readAt,
+  durationS: items.durationS,
+  readingMin: items.readingMin,
+  carryOn: items.carryOn,
+};
+
+/** On the wall, not put off past `until`, not opened since `openedBefore`. */
+function candidatesWhere({ until, openedBefore }: { readonly until: string; readonly openedBefore: string }): SQL | undefined {
+  return and(
+    onWall,
+    or(isNull(items.notNowUntil), lte(items.notNowUntil, until)),
+    or(isNull(items.lastOpenedAt), sql`julianday(${items.lastOpenedAt}) < julianday(${openedBefore})`),
+  );
+}
 
 /** What Home's tile reads of a room's newest item (#106). */
 export type NewestItem = Pick<Item, 'createdAt' | 'title' | 'sharedTitle' | 'siteName' | 'sourceUrl'>;
@@ -199,24 +221,12 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
      * start of Up next's day). Light: only the columns the slots read.
      */
     listUpNextCandidates({ day, openedBefore }: { readonly day: string; readonly openedBefore: string }): readonly Candidate[] {
-      return db
-        .select({
-          id: items.id,
-          createdAt: items.createdAt,
-          lastOpenedAt: items.lastOpenedAt,
-          rediscoveredOn: items.rediscoveredOn,
-          readAt: items.readAt,
-          durationS: items.durationS,
-          readingMin: items.readingMin,
-          carryOn: items.carryOn,
-        })
-        .from(items)
-        .where(and(
-          onWall,
-          or(isNull(items.notNowUntil), lte(items.notNowUntil, day)),
-          or(isNull(items.lastOpenedAt), sql`julianday(${items.lastOpenedAt}) < julianday(${openedBefore})`),
-        ))
-        .all();
+      return db.select(CANDIDATE_COLUMNS).from(items).where(candidatesWhere({ until: day, openedBefore })).all();
+    },
+
+    /** What an evening note may name on any night up to `until` (#124): each night checks Not now's day itself. */
+    listEveningCandidates(window: { readonly until: string; readonly openedBefore: string }): readonly EveningCandidate[] {
+      return db.select({ ...CANDIDATE_COLUMNS, notNowUntil: items.notNowUntil }).from(items).where(candidatesWhere(window)).all();
     },
 
     /** Every live item's addresses, let go ones too, for spotting a link that's already saved (#19). Light: four columns. */

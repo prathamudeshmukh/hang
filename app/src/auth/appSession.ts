@@ -17,6 +17,7 @@ import { createThumbStore } from '@/thumbs/thumbStore';
 import { createThumbSync } from '@/thumbs/thumbSync';
 import { createRoomColourStore } from '@/rooms/roomColourStore';
 import { createRoomColourSync } from '@/rooms/roomColourSync';
+import { evening } from '@/evening/appEvening';
 import { createAuthSession } from './authSession';
 import { createGoogleIdTokenProvider } from './googleIdToken';
 import { createSecureSessionStorage } from './secureSessionStorage';
@@ -80,20 +81,25 @@ function colourRooms(): void {
   }
 }
 
-/** Thumbnails and room colours (#85) follow every sync (SPEC §4); sync only runs while signed in, which signing needs. */
+/**
+ * Thumbnails, room colours (#85) and the evening note (#124) follow every sync (SPEC §4); sync only runs while signed
+ * in, which signing needs.
+ */
 const syncer = {
   async sync(): Promise<SyncReport> {
     const report = await syncEngine.sync();
     settleThumbs(thumbs.run());
     colourRooms();
+    void evening.reschedule();
     return report;
   },
 };
 
-/** A wipe (sign-out, or another account) takes this account's thumbnails with it. */
+/** A wipe (sign-out, or another account) takes this account's thumbnails and evening notes with it. */
 function wipeAccount(): void {
   deviceOwner.wipe();
   settleThumbs(thumbs.reconcile());
+  void evening.reschedule();
 }
 
 /** Links shared before any sign-in, which signing in would keep (#77); none once the device has an owner. */

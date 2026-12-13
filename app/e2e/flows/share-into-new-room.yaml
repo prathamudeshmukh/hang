@@ -30,9 +30,11 @@ appId: com.prathamesh.hang
     visible:
       id: home-greeting
     timeout: 10000
+# Centred: a tile at the very bottom counts as visible while its name sits under the navigation bar and its shade.
 - scrollUntilVisible:
     element: ${ROOM}
     direction: DOWN
+    centerElement: true
 - tapOn: ${ROOM}
 - extendedWaitUntil:
     visible:

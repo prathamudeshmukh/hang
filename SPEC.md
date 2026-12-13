@@ -339,11 +339,14 @@ Storage bucket `media` (private): `{user_id}/thumbs/{item_id}.webp` and
   Search still finds them, and *Bring back* clears `archived_at`; so does sharing the link again (#19). Until search exists, a *let go ·
   four* line under the rooms (only while something is archived) opens a list of them. *Let go* is
   on Up next cards and in the feed's ⋯ sheet (with *Not now* when the feed came from Up next).
-- **Evening notification** (local, `expo-notifications`): at most one a day, at a time set in
-  Settings (default evening), naming one item with its thumbnail, never a count. The pick follows
-  Carry on → Still warm → Fits now → From the back, is the item Home shows that day, and skips
-  anything named in the last 7 days. It's rescheduled on every open and sync for tonight, +1, +2,
-  +3 and +7 days, so it goes quiet on its own when Hang isn't opened. Tapping opens the feed on it.
+- **Evening notification** (local, `expo-notifications`, #124): at most one a day, at a time set at Home's foot
+  (default 20:30), naming one item (title over Up next's reason for that night), never a count. Off until the
+  one-time ask under Up next is answered *Yes*. Each reschedule (every open, every sync) plans tonight, +1, +2, +3
+  and +7 days, so it goes quiet on its own when Hang isn't opened. Each night names Carry on → Still warm → Fits now
+  (the evening's length) → From the back, skipping anything named in the last 7 days; tonight prefers what Home
+  already shows today. The nights are kept in the local-only `evening_notes`, and Home hangs a night's item in its
+  slot that day, so the note and Home agree. Opening Hang after 18:00 skips that night. Tapping opens the feed from
+  the item's Up next card. The item's thumbnail is #138.
 - **Measure** (dev tools only, never in the app): the share of saves opened or let go within 30
   days. Baseline 2026-12-03: no save is 30 days old yet (first save 2026-11-11); of the 25 live
   saves at least 14 days old, 6 were opened within 14 days (24%).

@@ -1,6 +1,7 @@
 import { and, eq, ne } from 'drizzle-orm';
 import type { ItemsRepository } from '../db/itemsRepository.ts';
 import { upNextPicks } from '../db/schema.ts';
+import { eveningNoteOn } from '../evening/eveningStore.ts';
 import type { HangDb } from '../db/types.ts';
 import { planUpNext, type PickRow, type PlannedPick, type SlotKey } from './planUpNext.ts';
 import { dayStart, upNextDay } from './upNextDay.ts';
@@ -57,6 +58,7 @@ export function createUpNextStore(db: HangDb, items: StoreItems) {
         rows,
         candidates: items.listUpNextCandidates({ day, openedBefore: dayStart(day).toISOString() }),
         pickedItems: new Map(picked.map(({ id, lastOpenedAt, carryOn }) => [id, { lastOpenedAt, carryOn }])),
+        evening: eveningNoteOn(db, day),
       });
       writes.forEach((row) => {
         put(day, row);
