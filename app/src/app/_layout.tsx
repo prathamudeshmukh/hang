@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { authSession } from '@/auth/appSession';
 import { useAuth } from '@/auth/useAuth';
 import { useDatabaseReady } from '@/db/useDatabaseReady';
+import { startEvening } from '@/evening/appEvening';
 import { HeroLayer } from '@/hero/HeroLayer';
 import { syncTriggers } from '@/sync/syncWiring';
 import { NoteText } from '@/theme/Text';
@@ -63,6 +64,12 @@ export default function RootLayout() {
     if (status.kind !== 'signedIn') return;
     syncTriggers.start();
     return () => syncTriggers.stop();
+  }, [status.kind]);
+
+  // The evening note (#124): its taps and reschedules, for whoever is signed in.
+  useEffect(() => {
+    if (status.kind !== 'signedIn') return;
+    return startEvening();
   }, [status.kind]);
 
   return (

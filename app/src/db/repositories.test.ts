@@ -211,6 +211,16 @@ describe('items repository', () => {
     assert.deepEqual(repo.items.listUpNextCandidates(UP_NEXT_DAY).map((i) => i.id).sort(), ['candidate', 'notNowOver']);
   });
 
+  it('lists what an evening note may name up to its last night, with the day Not now ends (#124)', () => {
+    ['candidate', 'opened', 'notNowLater', 'notNowTooLong'].forEach((id) => repo.items.save({ id, sourceUrl: URL }));
+    repo.clock.advance(60_000);
+    repo.items.markOpened('opened');
+    repo.items.notNow('notNowLater', '2026-11-12');
+    repo.items.notNow('notNowTooLong', '2026-11-30');
+    const listed = repo.items.listEveningCandidates({ until: '2026-11-16', openedBefore: UP_NEXT_DAY.openedBefore });
+    assert.deepEqual(listed.map(({ id, notNowUntil }) => [id, notNowUntil]).sort(), [['candidate', null], ['notNowLater', '2026-11-12']]);
+  });
+
   it('counts a server timestamp opened before the day as not opened today', () => {
     repo.items.save({ id: 'yesterday', sourceUrl: URL });
     repo.clock.advance(60_000);

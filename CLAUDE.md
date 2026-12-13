@@ -201,6 +201,16 @@ from `readHome`, reads and writes the local-only `up_next_picks` and stamps From
 settled. `UpNextSection` draws the pick and two (`shownPicks` holds an opened card while Home is away so the hero
 lands on it); `appUpNext.ts` has Not now, Let go and Undo (`snapshot`/`restore`).
 
+Evening note (`src/evening/`, #124): pure `upcomingNights` (tonight unless it's past the time or 18:00, +1, +2, +3,
++7) and `planEvenings` (Carry on → Still warm → Fits now evening → From the back, a week's quiet per item, tonight
+prefers Home's picks bar a daytime Fits now). `createEvening` (`evening.ts`, injected `Notifier`) keeps the plan in the
+local-only `evening_notes` (fired rows = named) and prefs in `evening_prefs`; `upNextStore.settle` hangs the night's
+item in its slot (`planUpNext`'s `evening`). `appEvening.ts` is the only file that imports expo-notifications:
+`startEvening` (from `_layout` while signed in) reschedules on launch and foreground, `appSession` after every sync and
+on a wipe. Taps go through `eveningTaps` to `useEveningTap` in `UpNextSection` (pure `tapStep`). UI: `EveningAsk`
+under Up next, `EveningLine` at Home's foot (`@expo/ui` time picker). Local notes can't carry a picture (#138).
+`hang://dev/evening` pins the newest save and shows its note now (E2E `evening.yaml`, before `up-next.yaml` in 02).
+
 Bar shades (`src/barShades/`, #99): Home, Inbox and collections lay `BarShades` over their scroll. Pure `edgeShades`
 says from the scroll offset whether the top shade shows (past the title room, or past a collection's band) and which wall
 colour each edge sits on; `useEdgeShades` re-renders only when that changes. A collection's status-bar icons follow the

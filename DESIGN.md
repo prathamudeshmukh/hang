@@ -357,8 +357,7 @@ cutoff is a guess, a native check is too much), and a shade that follows the scr
 The top of Today, under the greeting, before *Recently saved*. Hang's answer to "what first?" (SPEC §5). The section
 name is a plain *Up next* in `title-s`: no "For you", no badge, no count.
 
-- **The pick and two:** the first card (Carry on → Still warm → Fits now → From the back; always the one tonight's
-  notification names) is a full-width 16:9 print, its title under it in Newsreader 22 (two lines). The other two are
+- **The pick and two:** the first card (Carry on → Still warm → Fits now → From the back) is a full-width 16:9 print, its title under it in Newsreader 22 (two lines). The other two are
   rows: a 72dp square print, the title in `title-s` (two lines) and the note line. Fewer picks, fewer cards: one is
   only the wide print; none, no section at all (no placeholder).
 - **The reason is the note,** in `ink-2` so it reads before anything else: *still warm · saved Sunday*,
@@ -395,6 +394,29 @@ portrait prints across (titles shrink to card size, reasons wrap); and over a �
 swiping cards away (undiscoverable, and Home already scrolls). The feed's ⋯, the let-go line and screen were drawn
 2026-12-10 (`.lavish/let-go-feed.html`), over a ⋯ at the top left (where Back lives), Share/Copy in the sheet, pages
 that drop out of the feed, and a Bring back word on each let-go print.
+
+### Evening note (#124)
+
+One notification a night (SPEC §5), naming one of Up next's items, never a count. It reads like the card arriving:
+**the item's title** (a post's author, else the site, when it has none) over **Up next's reason for that night**
+(*fits tonight · 25 min*, *still warm · saved Sunday*). No "Hang says", no question, no sound. It names one of the
+cards Home shows that day, and Home hangs the item a later night names in its slot, so the two always agree. Hang's
+icon for now; the item's thumbnail is #138 (expo-notifications can't put a picture on a local Android note).
+
+- **The ask:** once, the first time Up next has a card, a line under the cards in the note voice, like *Let go. ·
+  Undo*: *One of these each evening? · Yes · No* (`ink-2`, then two `action-s` words). Only *Yes* brings up Android's
+  prompt, so a no never spends one of its two. Either answer and the line is gone for good.
+- **The switch:** a second line at Home's foot, under *signed in as …*: *evening note at* **8:30 pm** *· turn off*,
+  or *evening note off · turn on*. The time is the tap (Android's own clock picker); it's an evening note, so an earlier choice starts at 6:00 pm.
+  Turning it on where Android
+  already said no for good opens Hang's page in Android settings.
+- **A tap** opens Home, waits for its arrival to settle, then the hero flies from that Up next card into the feed,
+  as a tap on the card would. An item gone from Up next by then leaves you on Home. A tap that brings back
+  another screen (a room, the feed) leaves you there: it's let go after 10s rather than flying off later.
+
+Decided 2026-12-11 (grilling): settings stay a foot line until there's a third one, the ask lives in Up next
+rather than at first launch or after a first Carry on, 20:30 by default, and an evening visit to Hang skips that
+night's note.
 
 ### Rooms on Home (#117)
 

@@ -8,6 +8,8 @@ name: Still there after reinstall
 - runFlow: wait-until-synced.yaml
 - runFlow: open-feed.yaml
 - runFlow: back-to-shown.yaml
+# #124: before up-next.yaml, whose Not now keeps the run's link out of the evening note.
+- runFlow: evening.yaml
 - runFlow: up-next.yaml
 # Last: it takes the run's item out of the Inbox, which everything above relies on.
 - runFlow: share-into-new-room.yaml

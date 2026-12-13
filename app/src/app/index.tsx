@@ -3,6 +3,7 @@ import { RefreshControl, View, type LayoutChangeEvent, type NativeScrollEvent, t
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountLine } from '@/auth/AccountLine';
+import { EveningLine } from '@/evening/EveningLine';
 import { LetGoLine } from '@/home/LetGoLine';
 import { BarShades } from '@/barShades/BarShades';
 import { useEdgeShades } from '@/barShades/useEdgeShades';
@@ -112,6 +113,7 @@ export default function Home() {
       <Arrive part="room" order={home.rooms.hanging.length + 2}>
         <LetGoLine count={home.letGoCount} />
         <AccountLine />
+        <EveningLine />
       </Arrive>
     </Animated.ScrollView>
     <BarShades shades={shades} />

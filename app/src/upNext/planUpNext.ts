@@ -37,7 +37,11 @@ export interface UpNextInput {
   readonly candidates: readonly Candidate[];
   /** Each stored pick's item as it is now; absent when the item is gone. */
   readonly pickedItems: ReadonlyMap<string, PickedItem>;
+  /** What tonight's evening note names (#124): a slot that needs a pick takes it, so Home shows what the note said. */
+  readonly evening?: EveningNote | null;
 }
+
+export type EveningNote = { readonly slot: Slot; readonly itemId: string };
 
 /** What a stored pick's item says now: whether it was opened since, and whether it's carried on. */
 export type PickedItem = { readonly lastOpenedAt: string | null; readonly carryOn: boolean };
@@ -87,12 +91,25 @@ function rowFor(planning: Planning, slot: Slot): PickRow | undefined {
   return dayPick && openedSince(planning, dayPick) ? dayPick : undefined;
 }
 
+/** The note's item, if it belongs in this slot now; a Fits now note is an evening length, so it waits for the evening. */
+function eveningPick(planning: Planning, slot: Slot, used: ReadonlySet<string>): Candidate | null {
+  const note = planning.input.evening;
+  if (!note || note.slot !== slot || used.has(note.itemId)) return null;
+  if (slot === 'fits' && planning.period === 'day') return null;
+  return planning.byId.get(note.itemId) ?? null;
+}
+
+function freshPick(planning: Planning, slot: Slot, used: ReadonlySet<string>): Candidate | null {
+  const { now } = planning.input;
+  return eveningPick(planning, slot, used) ?? chooser(slot, now, planning.period)(planning.input.candidates.filter(({ id }) => !used.has(id)));
+}
+
 function planSlot(planning: Planning, slot: Slot, used: ReadonlySet<string>): SlotOutcome {
   const row = rowFor(planning, slot);
   if (row && openedSince(planning, row)) return kept(planning, row, { slot, opened: true });
   if (row && planning.byId.has(row.itemId) && !used.has(row.itemId)) return kept(planning, row, { slot, opened: false });
   const { now } = planning.input;
-  const picked = chooser(slot, now, planning.period)(planning.input.candidates.filter(({ id }) => !used.has(id)));
+  const picked = freshPick(planning, slot, used);
   if (!picked) return null;
   const write: PickRow = {
     slot: keyOf(slot, planning.period),

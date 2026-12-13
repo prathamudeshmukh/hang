@@ -86,4 +86,35 @@ describe('planUpNext', () => {
     const carryOn = aCandidate({ id: 'carry', createdAt: daysAgo(40), carryOn: true, lastOpenedAt: daysAgo(2) });
     assert.deepEqual(plan({ candidates: [warm, carryOn] }).picks.map(({ itemId }) => itemId), ['carry', 'warm']);
   });
+
+  describe("tonight's evening note (#124)", () => {
+    const warmer = aCandidate({ id: 'warmer', createdAt: daysAgo(5) });
+    const longish = aCandidate({ id: 'longish', createdAt: daysAgo(20), readingMin: 20, lastOpenedAt: daysAgo(15) });
+
+    it('hangs the item the note names in its slot', () => {
+      const { picks } = plan({ candidates: [warm, warmer], evening: { slot: 'warm', itemId: 'warm' } });
+      assert.equal(picks.find(({ slot }) => slot === 'warm')?.itemId, 'warm');
+    });
+
+    it('keeps a pick the day already holds', () => {
+      const rows = [row({ slot: 'warm', itemId: 'warmer' })];
+      const { picks } = plan({ rows, candidates: [warm, warmer], evening: { slot: 'warm', itemId: 'warm' } });
+      assert.equal(picks.find(({ slot }) => slot === 'warm')?.itemId, 'warmer');
+    });
+
+    it("waits for the evening to hang a Fits now note, whose length suits the evening", () => {
+      const { picks } = plan({ candidates: [quick, longish], evening: { slot: 'fits', itemId: 'longish' } });
+      assert.equal(picks.find(({ slot }) => slot === 'fits')?.itemId, 'quick');
+    });
+
+    it('hangs a Fits now note in the evening', () => {
+      const { picks } = plan({ now: EVENING, candidates: [long, longish], evening: { slot: 'fits', itemId: 'longish' } });
+      assert.equal(picks.find(({ slot }) => slot === 'fits')?.itemId, 'longish');
+    });
+
+    it('picks as usual when the named item is no longer a candidate', () => {
+      const { picks } = plan({ candidates: [warmer], evening: { slot: 'warm', itemId: 'warm' } });
+      assert.equal(picks[0]?.itemId, 'warmer');
+    });
+  });
 });
