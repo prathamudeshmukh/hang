@@ -46,6 +46,8 @@ export const items = sqliteTable(
 
     title: text('title'),
     rawTitle: text('raw_title'),
+    /** The person's own name for the item (#101); nothing the server runs ever writes it. */
+    userTitle: text('user_title'),
     summary: text('summary'),
     /** The page's own description (#54): shown in the feed until AI writes `summary`. */
     description: text('description'),

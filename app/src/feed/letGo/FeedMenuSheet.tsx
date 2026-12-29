@@ -5,6 +5,7 @@ import { ActionText, NameText, NoteText } from '@/theme/Text';
 import { SPACE } from '@/theme/tokens';
 import type { FeedPage } from '../feedPage';
 import { FeedSheet } from '../FeedSheet';
+import { RENAME_COPY } from '@/rename/renameCopy';
 import { LET_GO_COPY } from './letGoCopy';
 import { menuChoices, type MenuChoice } from './standing';
 
@@ -12,6 +13,7 @@ const SHEET_PADDING_BOTTOM = 20;
 const ROW_MIN_HEIGHT = 56;
 
 const WORDS: Readonly<Record<MenuChoice, { readonly label: string; readonly hint: string; readonly testID: string }>> = {
+  rename: { label: RENAME_COPY.choice, hint: RENAME_COPY.choiceHint, testID: 'feed-menu-rename' },
   notNow: { label: LET_GO_COPY.notNow, hint: LET_GO_COPY.notNowHint, testID: 'feed-menu-not-now' },
   letGo: { label: LET_GO_COPY.letGo, hint: LET_GO_COPY.letGoHint, testID: 'feed-menu-let-go' },
   bringBack: { label: LET_GO_COPY.bringBack, hint: LET_GO_COPY.bringBackHint, testID: 'feed-menu-bring-back' },
@@ -51,7 +53,7 @@ interface FeedMenuSheetProps {
   readonly onClose: () => void;
 }
 
-/** The feed's ⋯ (DESIGN.md §8, #133): the item, then Not now / Let go, or Bring back. Nothing else goes here. */
+/** The feed's ⋯ (DESIGN.md §8, #133, #101): the item, Rename, then Not now / Let go, or Bring back. Nothing else goes here. */
 export function FeedMenuSheet({ page, fromUpNext, onChoose, onClose }: FeedMenuSheetProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();

@@ -18,3 +18,5 @@ name: Still there after reinstall
 - runFlow: carry-on.yaml
 # #133: Let go from the feed, then Bring back from the let-go place; leaves the item where it hung.
 - runFlow: let-go.yaml
+# #101: Rename from the feed's ⋯, then clear it; leaves the item with its original name.
+- runFlow: rename.yaml

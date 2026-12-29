@@ -126,6 +126,13 @@ describe('readHome', () => {
     assert.equal(readHome(s.sources, AT).rooms.hanging[0]?.newestWords, 'aeon.co');
   });
 
+  it('names a room of words by its newest item\'s own name once renamed (#101)', () => {
+    s.collections.create({ id: 'c1', name: 'Reading' });
+    s.save('i1', 'c1');
+    s.sources.items.rename('i1', 'The green sofa');
+    assert.equal(readHome(s.sources, AT).rooms.hanging[0]?.newestWords, 'The green sofa');
+  });
+
   it('offers today\'s picks, each saying why (#132)', () => {
     s.save('old');
     s.update('old', { createdAt: LONG_AGO });

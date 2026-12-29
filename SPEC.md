@@ -246,6 +246,7 @@ items (
 
   title           text,              -- AI-cleaned, falls back to extracted
   raw_title       text,
+  user_title      text,              -- the person's own name (#101); shown over title; nothing server-side writes it
   summary         text,              -- 1–2 lines, AI
   description     text,              -- the page's own (og:description), cleaned; ≤ 500 chars (#54)
   tags            text[],            -- AI, search-only
@@ -407,7 +408,7 @@ and the thumbnail image (vision) for `image`/`video`/`link`; plus the user's col
 9. Native cards for posts and images; rich cards that open the platform's app for other video
 10. Offline reading and saving; pull-and-push sync
 11. Full-text search with type filters
-12. Housekeeping: create, rename, reorder and delete collections; move, delete and mark items read;
+12. Housekeeping: create, rename, reorder and delete collections; move, rename (#101), delete and mark items read;
     retry a failed extraction
 13. Light and dark modes following the system setting; reduce-motion support
 

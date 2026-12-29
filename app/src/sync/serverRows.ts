@@ -33,6 +33,7 @@ const itemRow = z.object({
   extract_error: optionalText,
   title: optionalText,
   raw_title: optionalText,
+  user_title: optionalText,
   summary: optionalText,
   description: optionalText,
   tags: z.array(z.string()).nullish(),

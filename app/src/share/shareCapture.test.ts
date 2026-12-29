@@ -224,6 +224,12 @@ describe('share capture: a link Hang already has (#19)', () => {
     assert.equal(s.outbox.list().length, queued);
   });
 
+  it('names it by the name it was given (#101)', async () => {
+    s.items.rename('old', 'Boredom, by Aeon');
+    const opening = await s.capture.open(AGAIN);
+    assert.equal(opening.kind === 'existing' && opening.item.title, 'Boredom, by Aeon');
+  });
+
   it('says where it hangs, since when, whether it was read, and brings its print', async () => {
     s.collections.create({ id: 'c1', name: 'Tech' });
     s.items.file('old', 'c1');

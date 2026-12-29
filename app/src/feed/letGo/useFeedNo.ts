@@ -9,16 +9,16 @@ import { useScreenReader } from '../useScreenReader';
 import type { PendingAdvance } from '../usePendingAdvance';
 import { createFeedNo } from './feedNo';
 import { LET_GO_COPY } from './letGoCopy';
-import type { MenuChoice } from './standing';
+import type { NoChoice } from './standing';
 
-const FAILED: Readonly<Record<MenuChoice | 'undo', string>> = {
+const FAILED: Readonly<Record<NoChoice | 'undo', string>> = {
   letGo: 'Couldn’t let this go',
   bringBack: 'Couldn’t bring this back',
   notNow: 'Couldn’t put this off',
   undo: 'Couldn’t undo that',
 };
 
-const tellUser = (failed: MenuChoice | 'undo') =>
+const tellUser = (failed: NoChoice | 'undo') =>
   Alert.alert(FAILED[failed], failed === 'undo' ? 'It’s still under let go. Bring it back from there.' : 'It’s still where it was. Try again.');
 
 /** Where Bring back puts it, as TalkBack names it: its room, or the Inbox when it had none or the room is gone. */
@@ -51,7 +51,7 @@ export function useFeedNo(pending: PendingAdvance) {
   const { undo, setUndo, onUndo, onExpire } = useUndo(pending);
   const openMenu = useCallback((page: FeedPage) => setMenuId(page.card.id), []);
   const closeMenu = useCallback(() => setMenuId(null), []);
-  const choose = useCallback((page: FeedPage, choice: MenuChoice) => {
+  const choose = useCallback((page: FeedPage, choice: NoChoice) => {
     setMenuId(null);
     const taken = no.choose({ id: page.card.id, backTo: backTo(page) }, choice);
     if (choice === 'letGo' && taken) setUndo(taken);

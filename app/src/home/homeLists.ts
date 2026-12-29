@@ -2,6 +2,7 @@ import type { CollectionsRepository } from '../db/collectionsRepository.ts';
 import type { FirstPullRepository } from '../db/firstPullRepository.ts';
 import type { ItemsRepository, NewestItem } from '../db/itemsRepository.ts';
 import type { Item } from '../db/schema.ts';
+import { displayTitle } from '../rename/itemTitle.ts';
 import type { RoomColours } from '../rooms/roomColours.ts';
 import type { RoomColourStore } from '../rooms/roomColourStore.ts';
 import { roomOf } from '../rooms/roomOf.ts';
@@ -121,7 +122,7 @@ function readUpNext(sources: ListSources, context: CardContext): readonly UpNext
 }
 
 /** What a room of words is called on its tile: its newest item's name, as its card would say it. */
-const wordsOf = (item: NewestItem) => item.title ?? item.sharedTitle ?? item.siteName ?? hostOf(item.sourceUrl);
+const wordsOf = (item: NewestItem) => displayTitle(item) ?? item.siteName ?? hostOf(item.sourceUrl);
 
 function readRooms(sources: ListSources, counts: ReadonlyMap<string | null, number>, rooms: ReadonlyMap<string, RoomColours>): HomeRooms {
   const pictures = sources.thumbs.picturesByCollection(PEEK_PICTURES);

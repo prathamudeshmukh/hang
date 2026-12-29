@@ -40,10 +40,16 @@ export function standingNote({ before, now }: StandingChange, { collections, now
   return null;
 }
 
-export type MenuChoice = 'notNow' | 'letGo' | 'bringBack';
+export type NoChoice = 'notNow' | 'letGo' | 'bringBack';
+export type MenuChoice = 'rename' | NoChoice;
 
-/** The ⋯ sheet's words (DESIGN.md §8): Bring back on what was let go; Not now only for Up next's picks. */
-export function menuChoices({ letGo, fromUpNext }: { readonly letGo: boolean; readonly fromUpNext: boolean }): readonly MenuChoice[] {
+/** The ⋯ sheet's no's (DESIGN.md §8): Bring back on what was let go; Not now only for Up next's picks. */
+function noChoices({ letGo, fromUpNext }: { readonly letGo: boolean; readonly fromUpNext: boolean }): readonly NoChoice[] {
   if (letGo) return ['bringBack'];
   return fromUpNext ? ['notNow', 'letGo'] : ['letGo'];
+}
+
+/** The ⋯ sheet's words: Rename (#101) about the item first, then the no's. */
+export function menuChoices(page: { readonly letGo: boolean; readonly fromUpNext: boolean }): readonly MenuChoice[] {
+  return ['rename', ...noChoices(page)];
 }

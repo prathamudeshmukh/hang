@@ -374,9 +374,14 @@ name is a plain *Up next* in `title-s`: no "For you", no badge, no count.
 - **In the feed (#133):** a ⋯ at the top right on every page kind: a 44dp target around a 34dp `veil` disc with three
   dots in screen ink, hidden with the chrome on image pages. The counter moves to the top left, same pill. The ⋯ opens
   a sheet in Move's frame (raised paper, handle, scrim, fade): the item's title on one line and its note, then the
-  words in the action voice, each with a note saying what happens: *Not now* (*back in two weeks*, only when the feed
-  came from Up next), *Let go* (*off the wall, kept under let go*), or *Bring back* on a let-go item. Nothing else
-  goes in it; Move stays a pill.
+  words in the action voice, each with a note saying what happens: *Rename* (*how it shows on your wall*, #101), then
+  *Not now* (*back in two weeks*, only when the feed came from Up next), *Let go* (*off the wall, kept under let go*),
+  or *Bring back* on a let-go item. Nothing else goes in it; Move stays a pill.
+- **Rename (#101):** *Rename* swaps the ⋯ sheet for one in the same frame: the name in an ink-bordered field, selected,
+  and under it *was: …* (the original) whenever the field differs from it. Enter saves, the scrim or back keeps the
+  name. A cleared or unchanged field goes back to the original. The sheet closes and the page's title changes in place;
+  no Undo, no advance. Added 2026-12-18: rename is rare and about the item, so it joins the no's rather than taking a
+  pill beside Move.
 - **Let go / Bring back in the feed:** the page stays and says so on its note line (*let go · today*, *back in
   Recipes*, *not now · back in two weeks*), then the feed moves on after the filing pause (a drag cancels it; TalkBack
   stays; the last page just stays). Only Let go shows *Let go. · Undo* (5s) on a raised slip over the foot of the page,

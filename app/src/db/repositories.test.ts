@@ -371,3 +371,27 @@ describe('carry on (#123)', () => {
     assert.throws(() => repo.items.carryOn('nope'), /item nope not found/);
   });
 });
+
+describe('rename (#101)', () => {
+  let repo: ReturnType<typeof setup>;
+  beforeEach(() => {
+    repo = setup();
+    repo.items.save({ id: 'i1', sourceUrl: URL, sharedTitle: 'On boredom' });
+  });
+
+  it('stores the new name and queues only user_title', () => {
+    repo.items.rename('i1', '  Boredom, by Aeon ');
+    assert.equal(repo.items.getById('i1')?.userTitle, 'Boredom, by Aeon');
+    assert.deepEqual(repo.outbox.list().at(-1)?.payload, { user_title: 'Boredom, by Aeon' });
+  });
+
+  it('goes back to the original when the name is cleared or matches it', () => {
+    repo.items.rename('i1', 'Mine');
+    repo.items.rename('i1', 'On boredom');
+    assert.equal(repo.items.getById('i1')?.userTitle, null);
+  });
+
+  it('refuses to rename an item that does not exist', () => {
+    assert.throws(() => repo.items.rename('nope', 'Name'), /item nope not found/);
+  });
+});
