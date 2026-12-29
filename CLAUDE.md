@@ -173,6 +173,12 @@ lands on a pick said no to in the feed before it fades and its refill slides in.
 rooms (`letGoCount`) opens `/let-go`, a `PlaceScreen` with `{ kind: 'letGo' }` (`items.listLetGo`, notes *from AI*);
 `items.bringBack` files into the Inbox when the room is gone. E2E `let-go.yaml` ends flow 02.
 
+Rename (`src/rename/`, #101): the item's own name lives in `user_title` (nothing server-side writes it), and every
+surface reads `displayTitle(item)` (`user_title ?? title ?? shared_title`, pure in `itemTitle.ts`). `items.rename`
+stores `userTitleFrom(entry, original)`: a blank or unchanged entry is null, back to the original. The feed's ⋯ offers
+*Rename* first (`menuChoices`); the Pager splits it from the no's and opens `RenameSheet` (`useRename`, `appRename.ts`).
+E2E `rename.yaml` ends flow 02.
+
 Hero (`src/hero/`, #32): every way into the feed goes through `hero.open({ ids, card, scope })` (`appHero.ts`), and the
 feed's `usePreventRemove` sends every way out through `hero.back`. `hero.ts` runs the trip (`trip.ts` reducer:
 boarding → flying → settling → leaving, or a plain fading cross-fade) with injected ports; `HeroLayer` (above `<Stack>`)

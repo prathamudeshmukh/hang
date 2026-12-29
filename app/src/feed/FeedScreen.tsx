@@ -31,7 +31,10 @@ import type { CardModel } from '@/grid/cardModel';
 import { reportMediaDrawn, useFeedHero, useFeedTextFade } from './useFeedHero';
 import { FeedMenuSheet } from './letGo/FeedMenuSheet';
 import { MoreButton } from './letGo/MoreButton';
+import type { MenuChoice } from './letGo/standing';
 import { useFeedNo } from './letGo/useFeedNo';
+import { RenameSheet } from '@/rename/RenameSheet';
+import { useRename } from '@/rename/useRename';
 import { usePendingAdvance } from './usePendingAdvance';
 import { UndoLine } from '@/upNext/UndoLine';
 
@@ -106,6 +109,12 @@ function Pager({ session, pages, height, onShown, leaveRef }: PagerProps) {
   const pending = usePendingAdvance(advance);
   const filing = useFiling(pending);
   const no = useFeedNo(pending);
+  const rename = useRename();
+  const chooseFromMenu = useCallback((page: FeedPage, choice: MenuChoice) => {
+    if (choice !== 'rename') return no.choose(page, choice);
+    no.closeMenu();
+    rename.open(page.card.id);
+  }, [no, rename]);
   useEffect(() => {
     leaveRef.current = pending.cancel;
   }, [leaveRef, pending]);
@@ -156,7 +165,8 @@ function Pager({ session, pages, height, onShown, leaveRef }: PagerProps) {
       <Counter text={counterText(index, pages.length)} hidden={chromeHidden} />
       <MoreButton hidden={chromeHidden} onPress={() => (pages[index] ? no.openMenu(pages[index]) : undefined)} />
       <MoveSheetHost page={pages.find(({ card }) => card.id === movingId) ?? null} onClose={() => setMovingId(null)} />
-      <FeedMenuSheet page={pages.find(({ card }) => card.id === no.menuId) ?? null} fromUpNext={session.fromUpNext} onChoose={no.choose} onClose={no.closeMenu} />
+      <FeedMenuSheet page={pages.find(({ card }) => card.id === no.menuId) ?? null} fromUpNext={session.fromUpNext} onChoose={chooseFromMenu} onClose={no.closeMenu} />
+      <RenameSheet target={rename.target} onSave={rename.save} onClose={rename.close} />
       {no.undo ? <FeedUndo key={no.undo.itemId} onUndo={no.onUndo} onExpire={no.onExpire} /> : null}
     </FilingActionsProvider>
   );

@@ -109,6 +109,10 @@ describe('toCardModel: content', () => {
     assert.equal(toCardModel(ready({ kind: 'post', post: { text: ['no'] } }), null, CARD_NOW).postText, null);
   });
 
+  it('names a renamed item by its own name (#101)', () => {
+    assert.equal(toCardModel(ready({ userTitle: 'The green sofa' }), null, CARD_NOW).title, 'The green sofa');
+  });
+
   it('prefers the extracted title, then the shared one', () => {
     assert.equal(toCardModel(anItem({ status: 'ready', title: null, sharedTitle: 'Shared' }), null, CARD_NOW).title, 'Shared');
     assert.equal(toCardModel(anItem({ status: 'ready' }), null, CARD_NOW).title, null);

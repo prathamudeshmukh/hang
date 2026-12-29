@@ -1,5 +1,6 @@
 import type { CollectionsRepository } from '../db/collectionsRepository.ts';
 import type { ItemsRepository } from '../db/itemsRepository.ts';
+import { displayTitle } from '../rename/itemTitle.ts';
 import type { ThumbStore } from '../thumbs/thumbStore.ts';
 import type { ParsedShare } from './parseShare.ts';
 import { type CollectionChoice, type CreateOutcome, tryCreateCollection } from '../collections/createCollection.ts';
@@ -83,7 +84,7 @@ export function createShareCapture({ ready, items, collections, newId, thumbs, p
     if (item.archivedAt !== null) items.bringBack(item.id);
     return {
       id: item.id,
-      title: item.title ?? item.sharedTitle,
+      title: displayTitle(item),
       place,
       createdAt: item.createdAt,
       readAt: item.readAt,

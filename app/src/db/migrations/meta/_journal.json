@@ -78,6 +78,13 @@
       "when": 1797000670709,
       "tag": "0010_organic_maggott",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797586718016,
+      "tag": "0011_slimy_pixie",
+      "breakpoints": true
     }
   ]
 }

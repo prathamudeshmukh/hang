@@ -12,6 +12,7 @@ const BLANK_ITEM: Item = {
   extractError: null,
   title: null,
   rawTitle: null,
+  userTitle: null,
   summary: null,
   description: null,
   tags: null,

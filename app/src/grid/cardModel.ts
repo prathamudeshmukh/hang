@@ -1,4 +1,5 @@
 import type { Item, ItemKind } from '../db/schema.ts';
+import { displayTitle } from '../rename/itemTitle.ts';
 import type { PrintSwatch } from '../rooms/roomOf.ts';
 import { hostOf } from './host.ts';
 import { dayWords } from '../copy/dayWords.ts';
@@ -181,7 +182,7 @@ export function sameCard(a: CardModel, b: CardModel): boolean {
 export function toCardModel(item: Item, thumbUri: string | null, now: Date): CardModel {
   const variant = variantOf(item);
   const site = item.siteName ?? hostOf(item.sourceUrl);
-  const title = item.title ?? item.sharedTitle ?? null;
+  const title = displayTitle(item);
   const note = noteFor(item, variant, site, now);
   const author = authorOf(item, variant);
   const handle = variant === 'post' ? handleOf(item) : null;

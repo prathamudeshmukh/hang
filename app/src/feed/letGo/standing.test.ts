@@ -40,15 +40,15 @@ describe('standingNote: what a page says after a no (#133)', () => {
   });
 });
 
-describe('menuChoices: what the ⋯ sheet offers (#133)', () => {
-  it('offers Let go, and Not now first when the feed came from Up next', () => {
+describe('menuChoices: what the ⋯ sheet offers (#133, #101)', () => {
+  it('offers Rename, then Let go, with Not now before it when the feed came from Up next', () => {
     assert.deepEqual(
       [menuChoices({ letGo: false, fromUpNext: false }), menuChoices({ letGo: false, fromUpNext: true })],
-      [['letGo'], ['notNow', 'letGo']],
+      [['rename', 'letGo'], ['rename', 'notNow', 'letGo']],
     );
   });
 
-  it('offers only Bring back on something let go, even from Up next', () => {
-    assert.deepEqual(menuChoices({ letGo: true, fromUpNext: true }), ['bringBack']);
+  it('offers Rename and Bring back on something let go, even from Up next', () => {
+    assert.deepEqual(menuChoices({ letGo: true, fromUpNext: true }), ['rename', 'bringBack']);
   });
 });

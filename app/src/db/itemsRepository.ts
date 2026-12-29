@@ -1,5 +1,6 @@
 import { and, count, desc, eq, inArray, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { EveningCandidate } from '../evening/planEvenings.ts';
+import { originalTitle, userTitleFrom } from '../rename/itemTitle.ts';
 import type { Candidate } from '../upNext/slots.ts';
 import { chunksOf } from './chunks.ts';
 import { liveItem, onWall } from './onWall.ts';
@@ -18,7 +19,7 @@ export interface NewItem {
 
 /** The fields a user (or Home, on their behalf) can change on an item; everything else is the server's enrichment. */
 type ItemUserFields = Partial<Pick<Item,
-  'collectionId' | 'readAt' | 'progress' | 'lastOpenedAt' | 'rediscoveredOn' | 'archivedAt' | 'notNowUntil' | 'carryOn' | 'deletedAt'
+  'collectionId' | 'userTitle' | 'readAt' | 'progress' | 'lastOpenedAt' | 'rediscoveredOn' | 'archivedAt' | 'notNowUntil' | 'carryOn' | 'deletedAt'
 >>;
 
 /** What Up next reads of each item it might pick. */
@@ -43,10 +44,11 @@ function candidatesWhere({ until, openedBefore }: { readonly until: string; read
 }
 
 /** What Home's tile reads of a room's newest item (#106). */
-export type NewestItem = Pick<Item, 'createdAt' | 'title' | 'sharedTitle' | 'siteName' | 'sourceUrl'>;
+export type NewestItem = Pick<Item, 'createdAt' | 'userTitle' | 'title' | 'sharedTitle' | 'siteName' | 'sourceUrl'>;
 
 const NEWEST_ITEM_COLUMNS = {
   createdAt: items.createdAt,
+  userTitle: items.userTitle,
   title: items.title,
   sharedTitle: items.sharedTitle,
   siteName: items.siteName,
@@ -109,6 +111,13 @@ export function createItemsRepository({ db, clock }: RepositoryDeps) {
     /** `null` moves it back to the Inbox. */
     file(id: string, collectionId: string | null): void {
       patch(id, { collectionId });
+    },
+
+    /** #101: a blank or unchanged name goes back to the original. */
+    rename(id: string, entry: string): void {
+      const item = db.select().from(items).where(and(eq(items.id, id), liveItem)).get();
+      if (!item) throw new Error(`item ${id} not found`);
+      patch(id, { userTitle: userTitleFrom(entry, originalTitle(item)) });
     },
 
     markRead(id: string): void {

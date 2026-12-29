@@ -1,0 +1,59 @@
+# #101: Rename from the feed's ⋯; the page shows the new name, and clearing the field brings the original back.
+# Starts on Home (end of let-go); the run's item hangs in the run's room, so it opens from Home's strip.
+# Env (from run.sh): URL_PATTERN.
+appId: com.prathamesh.hang
+---
+- scrollUntilVisible:
+    element:
+      id: ${URL_PATTERN}
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: ${URL_PATTERN}
+- extendedWaitUntil:
+    visible:
+      id: feed
+    timeout: 5000
+- tapOn:
+    id: feed-more
+- extendedWaitUntil:
+    visible:
+      id: feed-menu-rename
+    timeout: 3000
+- tapOn:
+    id: feed-menu-rename
+- extendedWaitUntil:
+    visible:
+      id: rename-field
+    timeout: 3000
+# The field opens with the name selected, so typing replaces it.
+- inputText: Renamed by E2E
+- pressKey: Enter
+- extendedWaitUntil:
+    notVisible:
+      id: rename-sheet
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      text: Renamed by E2E
+    timeout: 3000
+# Clearing the field goes back to the original.
+- tapOn:
+    id: feed-more
+- tapOn:
+    id: feed-menu-rename
+- extendedWaitUntil:
+    visible:
+      id: rename-field
+    timeout: 3000
+- eraseText: 60
+- pressKey: Enter
+- extendedWaitUntil:
+    notVisible:
+      text: Renamed by E2E
+    timeout: 3000
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: feed
+    timeout: 5000
