@@ -11,7 +11,7 @@ Guidance for Claude Code when working in this project.
 | Design explorations | [design/explorations/](./design/explorations/) |
 | Repo | [github.com/prathamudeshmukh/hang](https://github.com/prathamudeshmukh/hang) (public), `main` |
 | Supabase project | `ffofgzyudtloekityjfw` (hosted, linked; `npx supabase … --remote`) |
-| Play Console / internal testing | `com.prathamesh.hang`, internal track (set up per #25) |
+| Play Console / internal testing | `app.hang`, internal track (set up per #25) |
 | CI | [Actions](https://github.com/prathamudeshmukh/hang/actions) · `.github/workflows/ci.yml` |
 | Kanban board | [GitHub Project #4 "Hang"](https://github.com/users/prathamudeshmukh/projects/4) |
 | Error tracking | — |

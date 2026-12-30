@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { describe, it } = require('node:test');
 const { withReleaseVersion } = require('./releaseVersion.js');
 
-const CONFIG = Object.freeze({ name: 'Hang', version: '1.0.0', android: Object.freeze({ package: 'com.prathamesh.hang' }) });
+const CONFIG = Object.freeze({ name: 'Hang', version: '1.0.0', android: Object.freeze({ package: 'app.hang' }) });
 
 describe('withReleaseVersion', () => {
   it('numbers the build from HANG_VERSION_CODE', () => {
@@ -10,7 +10,7 @@ describe('withReleaseVersion', () => {
 
     assert.equal(released.android.versionCode, 412);
     assert.equal(released.version, '1.0.412');
-    assert.equal(released.android.package, 'com.prathamesh.hang');
+    assert.equal(released.android.package, 'app.hang');
   });
 
   it('leaves the config as it was when HANG_VERSION_CODE is not set', () => {
