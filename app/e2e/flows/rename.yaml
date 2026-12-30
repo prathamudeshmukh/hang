@@ -1,7 +1,7 @@
 # #101: Rename from the feed's ⋯; the page shows the new name, and clearing the field brings the original back.
 # Starts on Home (end of let-go); the run's item hangs in the run's room, so it opens from Home's strip.
 # Env (from run.sh): URL_PATTERN.
-appId: com.prathamesh.hang
+appId: app.hang
 ---
 - scrollUntilVisible:
     element:

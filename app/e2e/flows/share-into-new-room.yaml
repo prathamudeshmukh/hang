@@ -1,7 +1,7 @@
 # #76: the share sheet's + New. Re-shares the run's link (in the Inbox, so Save is the move), names a new
 # collection, Enter selects it, Save files; then Home has the room and the item hangs in it.
 # From Home, signed in, with the run's item synced. Env (from run.sh): URL, URL_PATTERN, DEVICE, ROOM.
-appId: com.prathamesh.hang
+appId: app.hang
 ---
 - runFlow:
     when:

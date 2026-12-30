@@ -17,7 +17,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": true,
-      "package": "com.prathamesh.hang",
+      "package": "app.hang",
       "allowBackup": false
     },
     "web": {

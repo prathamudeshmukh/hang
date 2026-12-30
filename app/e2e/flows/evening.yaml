@@ -3,7 +3,7 @@
 # would keep the run's link out of the note.
 # Needs a build with EXPO_PUBLIC_HANG_DEV_TOOLS=1 (run.sh builds one). Starts on Home (end of back-to-shown).
 # Env (from run.sh): URL_REGEX (ids are regexes; the URL has a `?`).
-appId: com.prathamesh.hang
+appId: app.hang
 ---
 - openLink: hang://dev/upnext
 - extendedWaitUntil:

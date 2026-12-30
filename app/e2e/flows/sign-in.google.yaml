@@ -4,7 +4,7 @@
 # picker looks the same), so let the app settle and re-tap while the sign-in button is still there.
 # Google may skip the picker and sign straight in with the account it remembers, so tap the account
 # only if it's offered.
-appId: com.prathamesh.hang
+appId: app.hang
 ---
 - extendedWaitUntil:
     visible:

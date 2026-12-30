@@ -2,7 +2,7 @@
 # The dev link makes the newest save (the run's link) today's Still warm pick (#132), so Let go and Not now act on the
 # run's own item, never on the account's real picks; run.sh soft-deletes it on exit.
 # Env (from run.sh): URL_REGEX (ids are regexes; the URL has a `?`).
-appId: com.prathamesh.hang
+appId: app.hang
 ---
 - openLink: hang://dev/upnext
 - extendedWaitUntil:

@@ -3,7 +3,7 @@
 # The let-go place and its feed may hold the account's own let-go items, so nothing here counts pages or reads notes
 # that a neighbour page could also draw.
 # Env (from run.sh): URL_PATTERN.
-appId: com.prathamesh.hang
+appId: app.hang
 ---
 - scrollUntilVisible:
     element:
