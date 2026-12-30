@@ -1,6 +1,6 @@
 # After uninstall + reinstall: allowBackup is off, so the item can only come back through sync.
 # Env (from run.sh): URL, URL_PATTERN, ACCOUNT, DEVICE, ROOM.
-appId: com.prathamesh.hang
+appId: app.hang
 name: Still there after reinstall
 ---
 - launchApp

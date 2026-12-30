@@ -11,7 +11,7 @@ The UI is a plain list. It must work, it doesn't need to look like DESIGN.md yet
 
 ```
 hang/
-  app/          Expo app (SDK 58, same pinned versions as the spikes), package com.prathamesh.hang
+  app/          Expo app (SDK 58, same pinned versions as the spikes), package app.hang
   supabase/     migrations, RLS tests (pgTAP), Edge Functions
   spikes/       kept for reference, not built
 ```

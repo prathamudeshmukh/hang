@@ -2,7 +2,7 @@
 # From the Inbox with the run's item at the top (newest first). Env (from run.sh): URL_PATTERN.
 # With 11+ items, the last page's card is at the bottom of the wall, below the fold or behind the nav bar,
 # so coming back from it has to scroll the wall past its title.
-appId: com.prathamesh.hang
+appId: app.hang
 ---
 - tapOn:
     id: ${URL_PATTERN}

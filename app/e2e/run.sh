@@ -13,7 +13,7 @@
 # logged in and linked; it writes to production). HANG_E2E_KEEP_DATA=1 leaves them, to look into a failure.
 set -euo pipefail
 
-readonly PACKAGE=com.prathamesh.hang
+readonly PACKAGE=app.hang
 readonly APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 readonly FLOWS="$APP_DIR/e2e/flows"
 readonly REPO_DIR="$(cd "$APP_DIR/.." && pwd)"

@@ -1,7 +1,7 @@
 # Fresh install: share URL from Chrome before signing in, see sign-in count it (#77), sign in (which claims it),
 # then wait until the server has it.
 # Env (from run.sh): URL, URL_PATTERN, ACCOUNT, DEVICE.
-appId: com.prathamesh.hang
+appId: app.hang
 name: Share before sign-in, then claimed and synced
 ---
 - runFlow:
