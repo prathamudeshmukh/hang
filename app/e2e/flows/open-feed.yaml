@@ -18,11 +18,17 @@ appId: com.prathamesh.hang
         id: feed-counter
     commands:
       - assertVisible: 1 of \d+
+      # Slow and past half a page, so the page turns by distance. A 400ms swipe outruns a busy app (a fresh install's first
+      # sync): the finger lifts early and still, and the feed snaps back (#139: 5 of 10 fresh installs, 0 of 10 at 1500ms).
       - swipe:
-          direction: UP
+          start: 50%, 75%
+          end: 50%, 15%
+          duration: 1500
       - assertVisible: 2 of \d+
       - swipe:
-          direction: DOWN
+          start: 50%, 15%
+          end: 50%, 75%
+          duration: 1500
       - assertVisible: 1 of \d+
 # An unsorted page files from the page itself (#91): the row stands in for Move.
 - assertVisible:

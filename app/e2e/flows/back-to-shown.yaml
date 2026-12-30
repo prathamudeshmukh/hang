@@ -21,8 +21,11 @@ appId: com.prathamesh.hang
             notVisible: (\d+) of \1
           times: 60
           commands:
+            # Slow and past half a page (see open-feed.yaml).
             - swipe:
-                direction: UP
+                start: 50%, 75%
+                end: 50%, 15%
+                duration: 1500
       - back
       - assertNotVisible:
           id: feed

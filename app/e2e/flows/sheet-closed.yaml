@@ -1,0 +1,10 @@
+# Waits for the share sheet to slide out and close. Bringing Hang forward during the slide sends Hang to the back and
+# leaves the sheet on top, invisible and taking every touch (#139).
+appId: com.prathamesh.hang
+---
+- extendedWaitUntil:
+    notVisible:
+      id: new-chip
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000

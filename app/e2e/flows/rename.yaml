@@ -7,7 +7,7 @@ appId: com.prathamesh.hang
     element:
       id: ${URL_PATTERN}
     direction: UP
-    timeout: 10000
+    timeout: 30000
 - tapOn:
     id: ${URL_PATTERN}
 - extendedWaitUntil:

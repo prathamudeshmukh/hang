@@ -19,6 +19,13 @@ appId: com.prathamesh.hang
 - assertVisible: moved to Inbox
 - back
 - back
+# Home keeps where it was scrolled to reach the room, which can leave the Inbox pill just off the top (#139).
+- scrollUntilVisible:
+    element:
+      id: home-greeting
+    direction: UP
+    speed: 80
+    timeout: 30000
 - extendedWaitUntil:
     visible:
       id: inbox
@@ -53,8 +60,11 @@ appId: com.prathamesh.hang
       - extendedWaitUntil:
           notVisible: moved to ${ROOM}
           timeout: 3000
+      # Slow and past half a page (see open-feed.yaml).
       - swipe:
-          direction: DOWN
+          start: 50%, 15%
+          end: 50%, 75%
+          duration: 1500
 - assertVisible: moved to ${ROOM}
 # The filed page keeps its row for this visit: its room selected, the Inbox there to un-file it.
 - assertVisible:

@@ -23,7 +23,16 @@ appId: com.prathamesh.hang
     selected: true
 - assertNotVisible:
     id: new-chip-name
-- tapOn: Save
+# The sheet drops with the keyboard, so a tap can miss Save: tap until it goes.
+- repeat:
+    times: 3
+    while:
+      visible: Save
+    commands:
+      - tapOn: Save
+      - waitForAnimationToEnd:
+          timeout: 3000
+- runFlow: sheet-closed.yaml
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
@@ -36,6 +45,10 @@ appId: com.prathamesh.hang
     direction: DOWN
     centerElement: true
 - tapOn: ${ROOM}
+# The run's link is on Home's strip too, so only the room's own count shows that the tap opened it.
+- extendedWaitUntil:
+    visible: 1 thing
+    timeout: 5000
 - extendedWaitUntil:
     visible:
       id: ${URL_PATTERN}
