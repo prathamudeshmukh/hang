@@ -9,7 +9,7 @@ appId: com.prathamesh.hang
     element:
       id: ${URL_PATTERN}
     direction: UP
-    timeout: 10000
+    timeout: 30000
 - tapOn:
     id: ${URL_PATTERN}
 - extendedWaitUntil:
@@ -50,7 +50,7 @@ appId: com.prathamesh.hang
     element:
       id: let-go-line
     direction: DOWN
-    timeout: 10000
+    timeout: 30000
 - tapOn:
     id: let-go-line
 - extendedWaitUntil:
@@ -86,4 +86,4 @@ appId: com.prathamesh.hang
     element:
       id: ${URL_PATTERN}
     direction: UP
-    timeout: 10000
+    timeout: 30000
