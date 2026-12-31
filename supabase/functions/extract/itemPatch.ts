@@ -2,12 +2,11 @@ import type { Embed, Extracted, PostSnapshot } from '../_shared/extraction/types
 import { hostLabel, stripTracking } from '../_shared/extraction/url.ts';
 import { cleanDescription } from './description.ts';
 import type { ClaimedItem, EmbedJson, ItemPatch, PostJson } from './types.ts';
+import { webUrl } from './webUrl.ts';
 
 const MAX_TITLE_LENGTH = 500;
 const MAX_TEXT_LENGTH = 1000;
 const MAX_BRAND_LENGTH = 200;
-const MAX_URL_LENGTH = 4096;
-const WEB_PROTOCOLS = new Set(['http:', 'https:']);
 
 function clean(value: string | undefined | null, maxLength = MAX_TEXT_LENGTH): string | null {
   const trimmed = value?.trim();
@@ -38,18 +37,6 @@ function toPostJson(post: PostSnapshot | undefined): PostJson | null {
     media: post.mediaUrls,
     posted_at: toIsoDate(post.postedAt),
   };
-}
-
-/** An absolute http(s) address the DB check accepts, or null. Relative ones resolve against the page. */
-function webUrl(value: string | undefined, base: string): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value, base);
-    const href = url.toString();
-    return WEB_PROTOCOLS.has(url.protocol) && href.length <= MAX_URL_LENGTH ? href : null;
-  } catch {
-    return null;
-  }
 }
 
 function leadImage(extracted: Extracted): string | null {

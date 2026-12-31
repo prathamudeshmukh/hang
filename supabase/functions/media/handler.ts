@@ -1,8 +1,10 @@
-import { errorName, readItemRequest, reply, STATUS } from '../_shared/edge/itemRequest.ts';
+import { errorName, reply, STATUS } from '../_shared/edge/itemRequest.ts';
+import type { LogFields } from '../_shared/edge/logger.ts';
 import { readImageHeader } from './imageHeader.ts';
 import { paletteOf } from './palette.ts';
+import { type MediaTarget, readMediaRequest } from './request.ts';
 import { makeThumbnail, MAX_PIXELS, type Thumbnail } from './thumbnail.ts';
-import type { MediaDeps, MediaPatch, MediaSource } from './types.ts';
+import type { MediaDeps, MediaPatch, MediaSource, MediaStore } from './types.ts';
 
 /** Why an image was set aside. The item stays a good text card either way (SPEC §2); its `image_url` is cleared. */
 type Unusable = 'fetch_failed' | 'not_an_image' | 'too_many_pixels' | 'decode_failed';
@@ -35,67 +37,88 @@ async function thumbnailFor(source: MediaSource, deps: MediaDeps): Promise<Thumb
   return (await attempt(() => makeThumbnail(bytes))) ?? 'decode_failed';
 }
 
-async function dropUnusable(source: MediaSource, reason: Unusable, deps: MediaDeps): Promise<Response> {
-  deps.log.warn('media.unusable', { item_id: source.id, reason });
+/** Where a target's row lives, how logs name it, and whether it gets a palette. */
+interface Job {
+  readonly id: string;
+  readonly store: MediaStore;
+  readonly subject: LogFields;
+  readonly withPalette: boolean;
+  readonly deps: MediaDeps;
+}
+
+function jobFor(target: MediaTarget, deps: MediaDeps): Job {
+  return 'itemId' in target
+    ? { id: target.itemId, store: deps.store, subject: { item_id: target.itemId }, withPalette: true, deps }
+    : { id: target.pictureId, store: deps.pictures, subject: { picture_id: target.pictureId }, withPalette: false, deps };
+}
+
+const logFailure = ({ deps, subject }: Job) => (error: unknown) => deps.log.error('media.failed', { ...subject, error: errorName(error) });
+
+async function dropUnusable(source: MediaSource, reason: Unusable, job: Job): Promise<Response> {
+  job.deps.log.warn('media.unusable', { ...job.subject, reason });
   try {
-    await deps.store.dropImage(source);
+    await job.store.dropImage(source);
     return reply(STATUS.ok, reason);
   } catch (error) {
-    deps.log.error('media.failed', { item_id: source.id, error: errorName(error) });
+    logFailure(job)(error);
     return reply(STATUS.internal, 'failed');
   }
 }
 
 /** A file left behind is only wasted space, so failing to remove it is a warning. */
-async function removeUnused(source: MediaSource, path: string, deps: MediaDeps): Promise<void> {
+async function removeUnused(path: string, { deps, subject }: Job): Promise<void> {
   await attempt(() => deps.storage.remove(path), (error) =>
-    deps.log.warn('media.thumb_not_removed', { item_id: source.id, error: errorName(error) }));
+    deps.log.warn('media.thumb_not_removed', { ...subject, error: errorName(error) }));
 }
 
-/** The item now shows the new thumbnail, so the earlier one can go. */
-async function removeEarlier(source: MediaSource, newPath: string, deps: MediaDeps): Promise<void> {
+/** The row now shows the new thumbnail, so the earlier one can go. Clients can write `thumb_path`: only the owner's own files. */
+async function removeEarlier(source: MediaSource, newPath: string, job: Job): Promise<void> {
   const earlier = source.thumbPath;
-  if (earlier && earlier !== newPath) await removeUnused(source, earlier, deps);
+  const isOwn = earlier?.startsWith(`${source.userId}/thumbs/`);
+  if (earlier && isOwn && earlier !== newPath) await removeUnused(earlier, job);
 }
 
-/** The image changed while this one was being made: the item keeps its thumbnail until the newer run replaces it. */
-async function superseded(source: MediaSource, ownPath: string, deps: MediaDeps): Promise<Response> {
-  deps.log.info('media.superseded', { item_id: source.id });
-  await removeUnused(source, ownPath, deps);
+/** The image changed while this one was being made: the row keeps its thumbnail until the newer run replaces it. */
+async function superseded(ownPath: string, job: Job): Promise<Response> {
+  job.deps.log.info('media.superseded', job.subject);
+  await removeUnused(ownPath, job);
   return reply(STATUS.ok, 'superseded');
 }
 
-async function store(source: MediaSource, thumb: Thumbnail, deps: MediaDeps): Promise<Response> {
+async function store(source: MediaSource, thumb: Thumbnail, job: Job): Promise<Response> {
   const patch: MediaPatch = {
     thumb_path: await thumbPath(source),
     thumb_w: thumb.width,
     thumb_h: thumb.height,
-    palette: paletteOf(thumb.rgba),
+    ...(job.withPalette ? { palette: paletteOf(thumb.rgba) } : {}),
   };
   const saved = await attempt(async () => {
-    await deps.storage.upload(patch.thumb_path, thumb.webp);
-    return await deps.store.save(source, patch);
-  }, (error) => deps.log.error('media.failed', { item_id: source.id, error: errorName(error) }));
+    await job.deps.storage.upload(patch.thumb_path, thumb.webp);
+    return await job.store.save(source, patch);
+  }, logFailure(job));
   if (saved === undefined) return reply(STATUS.internal, 'failed');
-  if (!saved) return superseded(source, patch.thumb_path, deps);
-  deps.log.info('media.stored', { item_id: source.id, width: thumb.width, height: thumb.height });
-  await removeEarlier(source, patch.thumb_path, deps);
+  if (!saved) return superseded(patch.thumb_path, job);
+  job.deps.log.info('media.stored', { ...job.subject, width: thumb.width, height: thumb.height });
+  await removeEarlier(source, patch.thumb_path, job);
   return reply(STATUS.ok, 'stored');
 }
 
-/** POST { item_id } from the `image_url` trigger → thumbnail, size and palette (SPEC §4 media step). */
+/**
+ * POST { item_id } or { picture_id } from an `image_url` trigger → thumbnail and size, and an item's palette
+ * (SPEC §4 media step).
+ */
 export function makeMediaHandler(deps: MediaDeps): (req: Request) => Promise<Response> {
   return async (req) => {
-    const request = await readItemRequest(req, deps.secret);
+    const request = await readMediaRequest(req, deps.secret);
     if ('rejection' in request) return request.rejection;
-    const source = await attempt(() => deps.store.load(request.itemId), (error) =>
-      deps.log.error('media.failed', { item_id: request.itemId, error: errorName(error) }));
+    const job = jobFor(request.body, deps);
+    const source = await attempt(() => job.store.load(job.id), logFailure(job));
     if (source === undefined) return reply(STATUS.internal, 'failed');
     if (!source) {
-      deps.log.info('media.skipped', { item_id: request.itemId });
+      deps.log.info('media.skipped', job.subject);
       return reply(STATUS.ok, 'skipped');
     }
     const thumb = await thumbnailFor(source, deps);
-    return typeof thumb === 'string' ? dropUnusable(source, thumb, deps) : store(source, thumb, deps);
+    return typeof thumb === 'string' ? dropUnusable(source, thumb, job) : store(source, thumb, job);
   };
 }

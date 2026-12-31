@@ -30,16 +30,21 @@ interface MediaRow {
   readonly palette: { dominant: string; muted: string; onDominant: string; vibrant: string | null } | null;
 }
 
-async function waitForThumb(id: string): Promise<MediaRow> {
+type Sized = Pick<MediaRow, 'thumb_path' | 'thumb_w' | 'thumb_h'>;
+
+async function pollThumb<T extends Sized>(table: 'items' | 'item_pictures', columns: string, id: string): Promise<T> {
   const deadline = Date.now() + POLL_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const { data, error } = await admin.from('items').select('thumb_path, thumb_w, thumb_h, palette').eq('id', id).single<MediaRow>();
+    const { data, error } = await admin.from(table).select(columns).eq('id', id).single<T>();
     if (error) throw error;
     if (data.thumb_path) return data;
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
-  throw new Error(`item ${id} got no thumbnail within ${POLL_TIMEOUT_MS} ms`);
+  throw new Error(`${table} ${id} got no thumbnail within ${POLL_TIMEOUT_MS} ms`);
 }
+
+const waitForThumb = (id: string) => pollThumb<MediaRow>('items', 'thumb_path, thumb_w, thumb_h, palette', id);
+const waitForPicture = (id: string) => pollThumb<Sized>('item_pictures', 'thumb_path, thumb_w, thumb_h', id);
 
 describe('media against the local stack', () => {
   let userId = '';
@@ -91,5 +96,34 @@ describe('media against the local stack', () => {
     const { data } = await admin.from('items').select('thumb_path, image_url').eq('id', id)
       .single<{ thumb_path: string | null; image_url: string | null }>();
     expect(data).toEqual({ thumb_path: null, image_url: null });
+  });
+
+  it("makes a thumbnail for a post's further picture, and tombstones it with its item (#64)", async () => {
+    const itemId = await readyItem();
+    const { data: picture, error } = await admin.from('item_pictures')
+      .insert({ item_id: itemId, user_id: userId, position: 1, image_url: PUBLIC_IMAGE }).select('id').single<{ id: string }>();
+    if (error) throw error;
+    const row = await waitForPicture(picture.id);
+    expect(row).toMatchObject({ thumb_w: 544, thumb_h: 184 });
+    expect(row.thumb_path).toMatch(new RegExp(`^${userId}/thumbs/${picture.id}-[0-9a-f]{12}\\.webp$`));
+    const deletion = await admin.from('items').update({ deleted_at: new Date().toISOString() }).eq('id', itemId);
+    if (deletion.error) throw deletion.error;
+    const { data: after } = await admin.from('item_pictures').select('deleted_at').eq('id', picture.id).single<{ deleted_at: string | null }>();
+    expect(after?.deleted_at).not.toBeNull();
+  });
+
+  it("drops a post's further picture it can't use, and only that (#64)", async () => {
+    const itemId = await readyItem();
+    const { data: picture, error } = await admin.from('item_pictures')
+      .insert({ item_id: itemId, user_id: userId, position: 1, image_url: PRIVATE_IMAGE }).select('id').single<{ id: string }>();
+    if (error) throw error;
+    const deadline = Date.now() + POLL_TIMEOUT_MS;
+    let address: string | null = PRIVATE_IMAGE;
+    while (address !== null && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+      const { data } = await admin.from('item_pictures').select('image_url').eq('id', picture.id).single<{ image_url: string | null }>();
+      address = data ? data.image_url : address;
+    }
+    expect(address).toBeNull();
   });
 });

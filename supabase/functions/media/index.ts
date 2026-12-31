@@ -3,7 +3,7 @@ import { consoleLogger } from '../_shared/edge/consoleLogger.ts';
 import { makeDnsLookup } from '../_shared/extraction/net/dnsLookup.ts';
 import { makeImageFetcher } from '../_shared/extraction/net/fetcher.ts';
 import { makeMediaHandler } from './handler.ts';
-import { makeSupabaseMediaStore, makeSupabaseThumbStorage } from './supabaseMediaStore.ts';
+import { makeSupabaseMediaStore, makeSupabasePictureStore, makeSupabaseThumbStorage } from './supabaseMediaStore.ts';
 
 /** The only file that touches Deno globals and env; everything it wires is tested with fakes. */
 function requireEnv(name: string): string {
@@ -22,6 +22,7 @@ const client = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SER
 Deno.serve(makeMediaHandler({
   secret: requireEnv('EXTRACT_SECRET'),
   store: makeSupabaseMediaStore(client),
+  pictures: makeSupabasePictureStore(client),
   storage: makeSupabaseThumbStorage(client),
   fetchImage: makeImageFetcher({ lookup }),
   log: consoleLogger,

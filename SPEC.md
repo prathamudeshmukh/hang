@@ -169,6 +169,9 @@ back to a generic link card (Open Graph image, title, site), never to a broken s
    an unusable image is dropped (`image_url` cleared) and leaves a text card. Client writes to `image_url` never
    trigger a fetch. The app mirrors `image_url` to hold a dashed box for the coming image, for at most 2 minutes
    after the item's last server change (#34).
+   A post's further pictures (#64, at most 30 with the lead) are `item_pictures` rows, written by `extract` before
+   the item turns ready. Each row's `image_url` triggers its own `media` run, by picture id: a thumbnail and a size,
+   no palette. An unusable one is cleared the same way. Clients can only read them.
 4. **Enrich**: one Haiku 5.5 call (see §6).
 5. **Write**: updates `items` and `item_content`, sets `status = ready` (or `failed` with
    `extract_error`, after which the generic adapter is retried as a fallback).
@@ -284,6 +287,17 @@ item_content (                       -- separate so list queries stay light
   text       text,                   -- plain text for FTS
   word_count int,
   updated_at, deleted_at
+)
+
+item_pictures (                      -- a post's pictures after its lead (#64); server-written, clients read
+  id         uuid pk,
+  item_id    uuid not null references items,
+  user_id    uuid not null,
+  position   int not null,           -- place in the post; the lead is 0 and lives on `items`
+  image_url  text,                   -- cleared when unusable
+  thumb_path text, thumb_w int, thumb_h int,
+  updated_at, deleted_at,            -- tombstoned with its item
+  unique (item_id, position)
 )
 ```
 

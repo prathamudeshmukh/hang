@@ -57,6 +57,15 @@ export interface ContentRow {
   readonly word_count: number;
 }
 
+/** A post's picture after its lead (#64); inserting it triggers the `media` function. */
+export interface PictureRow {
+  readonly item_id: string;
+  readonly user_id: string;
+  /** Place in the post; the lead is 0 and lives on the item. */
+  readonly position: number;
+  readonly image_url: string;
+}
+
 /** Short codes only: never a URL or a stack trace (SPEC §7). */
 export type ExtractErrorCode = 'internal';
 
@@ -65,6 +74,8 @@ export interface ItemStore {
   readonly claim: (id: string) => Promise<ClaimedItem | null>;
   /** Written before the item turns ready, so a device never pulls a ready article whose text is still missing. */
   readonly saveContent: (content: ContentRow) => Promise<void>;
+  /** Written before the item turns ready too, so a device knows which pictures are coming. */
+  readonly savePictures: (pictures: readonly PictureRow[]) => Promise<void>;
   readonly complete: (id: string, patch: ItemPatch) => Promise<void>;
   readonly fail: (id: string, code: ExtractErrorCode) => Promise<void>;
 }

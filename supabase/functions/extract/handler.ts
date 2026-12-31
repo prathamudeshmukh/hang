@@ -1,6 +1,7 @@
 import { errorName, readItemRequest, reply, STATUS } from '../_shared/edge/itemRequest.ts';
 import { toItemContent } from './itemContent.ts';
 import { toItemPatch } from './itemPatch.ts';
+import { toItemPictures } from './itemPictures.ts';
 import type { ClaimedItem, ExtractItem, ItemStore, Logger } from './types.ts';
 
 export interface ExtractDeps {
@@ -16,6 +17,8 @@ async function extractAndSave(item: ClaimedItem, deps: ExtractDeps): Promise<Res
     errors.forEach(({ adapter }) => deps.log.warn('extract.adapter_failed', { item_id: item.id, adapter }));
     const content = toItemContent(item, extracted);
     if (content) await deps.store.saveContent(content);
+    const pictures = toItemPictures(item, extracted.post?.mediaUrls ?? []);
+    if (pictures.length > 0) await deps.store.savePictures(pictures);
     await deps.store.complete(item.id, toItemPatch(item, extracted));
     deps.log.info('extract.ready', { item_id: item.id, adapter: extracted.adapter, kind: extracted.kind });
     return reply(STATUS.ok, 'ready');
