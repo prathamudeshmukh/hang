@@ -5,7 +5,7 @@ import { thingsCount } from './catalogueNote.ts';
 export type KindFilter = ItemKind | 'all';
 
 /** Chip order (#42). */
-const KIND_ORDER: readonly ItemKind[] = ['article', 'video', 'post', 'image', 'link'];
+export const KIND_ORDER: readonly ItemKind[] = ['article', 'video', 'post', 'image', 'link'];
 /** Below this many kinds, All and the only chip would show the same wall, so the row is hidden. */
 export const MIN_KINDS_FOR_CHIPS = 2;
 

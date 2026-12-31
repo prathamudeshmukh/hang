@@ -2,8 +2,8 @@ import { DAY_MS, MONTHS, localMidnight } from '../copy/calendar.ts';
 
 const DAYS_PER_WEEK = 7;
 /** Below a week, count days; up to this many days, count weeks; past it, name the month (#54). */
-const LAST_DAY_COUNTED = 6;
-const LAST_DAY_OF_LAST_WEEK = 13;
+export const LAST_DAY_COUNTED = 6;
+export const LAST_DAY_OF_LAST_WEEK = 13;
 const LAST_DAY_IN_WEEKS = 34;
 
 /** Calendar days in the device's timezone; rounding absorbs a daylight-saving hour. */

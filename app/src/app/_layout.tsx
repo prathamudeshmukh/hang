@@ -89,6 +89,7 @@ export default function RootLayout() {
             <Stack.Screen name="inbox" />
             <Stack.Screen name="collection/[id]" />
             <Stack.Screen name="let-go" />
+            <Stack.Screen name="search" />
             {/* The hero layer animates the way in and out (#32): no native animation, and the wall stays drawn underneath. */}
             <Stack.Screen name="feed" options={FEED_OPTIONS} />
           </Stack.Protected>

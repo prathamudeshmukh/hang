@@ -44,9 +44,17 @@ appId: app.hang
     stopApp: false
 - waitForAnimationToEnd:
     timeout: 3000
-- tapOn:
-    id: com.android.chrome:id/menu_button
-    retryTapIfNoChange: false
+# Chrome sometimes misses the tap (#139), so up to 6 tries; a window left over it would take all of them.
+- repeat:
+    times: 6
+    while:
+      notVisible: Share…|Share
+    commands:
+      - tapOn:
+          id: com.android.chrome:id/menu_button
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 3000
 - extendedWaitUntil:
     visible: Share…|Share
     timeout: 5000

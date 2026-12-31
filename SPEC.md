@@ -77,7 +77,7 @@ back to a generic link card (Open Graph image, title, site), never to a broken s
 | 12 | Images | Both image links (Open Graph image extracted) and shared files (uploaded to Storage) |
 | 13 | AI | **Claude Haiku 5.5**, one structured call per item → collection, title, summary, tags (with vision for images) |
 | 14 | Offline | Local SQLite copy of metadata, article text and downscaled images; offline shares queue; simple pull-and-push sync |
-| 15 | Search | On-device SQLite **FTS5** over title, site, summary, tags and article text; type filters |
+| 15 | Search | On-device SQLite **FTS5** over titles, site, link host, author, brand, description, post text, summary, tags and article text; rooms by name; filters by when saved and by kind (#141) |
 | 16 | Home | **Up next** (≤3 picks with reasons; Rediscover is its third slot) → Recently saved strip (holds the Inbox) → collections as colour-field tiles, newest first, empty rooms in one line (#117) |
 | 17 | Design | "Curious on a calm base": Gallery direction. Full detail in DESIGN.md |
 | 18 | Name | **Hang** |
@@ -338,7 +338,7 @@ Storage bucket `media` (private): `{user_id}/thumbs/{item_id}.webp` and
   item is first in Fits now from the next day until it's finished, put off or let go.
 - **Archived** items (`archived_at` set) leave the wall: no grid, strip, feed, Inbox or its count,
   room count, room colour, Rediscover or Up next. They keep their `collection_id` and thumbnail.
-  Search still finds them, and *Bring back* clears `archived_at`; so does sharing the link again (#19). Until search exists, a *let go ·
+  Search still finds them, and *Bring back* clears `archived_at`; so does sharing the link again (#19). A *let go ·
   four* line under the rooms (only while something is archived) opens a list of them. *Let go* is
   on Up next cards and in the feed's ⋯ sheet (with *Not now* when the feed came from Up next).
 - **Evening notification** (local, `expo-notifications`, #124): at most one a day, at a time set at Home's foot

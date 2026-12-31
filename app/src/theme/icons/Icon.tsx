@@ -4,9 +4,9 @@ import type { Palette } from '../tokens';
 
 /** Phosphor Light paths (MIT), drawn on Phosphor's 256 grid. DESIGN.md §6: only these four. */
 const GRID = 256;
-const SIZE_DP = 22;
+export const ICON_DP = 22;
 const STROKE_DP = 1.25;
-const STROKE = (STROKE_DP * GRID) / SIZE_DP;
+const STROKE = (STROKE_DP * GRID) / ICON_DP;
 const DOT_RADIUS = 10;
 
 export type IconName = 'play' | 'back' | 'search' | 'more';
@@ -37,7 +37,7 @@ const GLYPHS: Readonly<Record<IconName, (color: string) => React.JSX.Element>> =
 export function Icon({ name, color = 'ink' }: { readonly name: IconName; readonly color?: IconInk }) {
   const theme = useTheme();
   return (
-    <Svg width={SIZE_DP} height={SIZE_DP} viewBox={`0 0 ${GRID} ${GRID}`} accessible={false}>
+    <Svg width={ICON_DP} height={ICON_DP} viewBox={`0 0 ${GRID} ${GRID}`} accessible={false}>
       {GLYPHS[name](theme.color[color])}
     </Svg>
   );
