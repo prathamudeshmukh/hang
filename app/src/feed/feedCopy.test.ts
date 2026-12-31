@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { actionFor, counterText, movedNote } from './feedCopy.ts';
+import { actionFor, counterText, movedNote, pictureLabel } from './feedCopy.ts';
 
 describe('actionFor', () => {
   it('reads articles and watches videos', () => {
@@ -35,5 +35,11 @@ describe('movedNote', () => {
 
   it('still says it moved when the place is no longer on the device', () => {
     assert.equal(movedNote(null), 'moved');
+  });
+});
+
+describe('pictureLabel (#64)', () => {
+  it('counts a post’s pictures, and leaves the only one uncounted', () => {
+    assert.deepEqual([pictureLabel(2, 12), pictureLabel(0, 1)], ['Picture 3 of 12', 'Picture']);
   });
 });

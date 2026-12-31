@@ -20,7 +20,6 @@ import { feedBottomInset } from './feedLayout';
 import { useFeedStyles } from './feedStyles';
 import { createImageViewer } from './image/imageChrome';
 import { ImageViewerProvider, useImageViewer, useViewerState } from './image/imageViewerContext';
-import { useQuickFade } from '@/theme/useQuickFade';
 import { MoveSheet } from './MoveSheet';
 import { TopShade } from './TopShade';
 import { FilingActionsProvider } from './filing/filingActions';
@@ -28,7 +27,11 @@ import { useFiling } from './filing/useFiling';
 import { CarryOnProvider } from './carryOn/carryOnContext';
 import { useCarryOn } from './carryOn/useCarryOn';
 import type { CardModel } from '@/grid/cardModel';
-import { reportMediaDrawn, useFeedHero, useFeedTextFade } from './useFeedHero';
+import { reportMediaDrawn, useFeedHero } from './useFeedHero';
+import { createPictureViewer } from './post/viewer/pictureViewer';
+import { PictureViewerProvider, useOpenViewer, usePictureViewer } from './post/viewer/pictureViewerContext';
+import { PictureViewerLayer } from './post/viewer/PictureViewerLayer';
+import { FeedCounter } from './FeedCounter';
 import { FeedMenuSheet } from './letGo/FeedMenuSheet';
 import { MoreButton } from './letGo/MoreButton';
 import type { MenuChoice } from './letGo/standing';
@@ -74,19 +77,6 @@ function useStep(list: RefObject<FlatList<FeedPage> | null>, index: number, tota
   }, [list]);
 }
 
-function Counter({ text, hidden }: { readonly text: string | null; readonly hidden: boolean }) {
-  const styles = useFeedStyles();
-  const insets = useSafeAreaInsets();
-  const textFade = useFeedTextFade();
-  const chromeFade = useQuickFade(hidden);
-  if (text === null) return null;
-  return (
-    <Animated.View style={[styles.counter, { top: insets.top + SPACE.tight }, textFade, chromeFade]} pointerEvents="none">
-      <NoteText testID="feed-counter" color="ink">{text}</NoteText>
-    </Animated.View>
-  );
-}
-
 interface PagerProps {
   readonly session: FeedSession;
   readonly pages: readonly FeedPage[];
@@ -101,6 +91,7 @@ interface PagerProps {
 const KEEP_VISIBLE_PAGE = { minIndexForVisible: 0 } as const;
 
 function Pager({ session, pages, height, onShown, leaveRef }: PagerProps) {
+  const styles = useFeedStyles();
   const insets = useSafeAreaInsets();
   const list = useRef<FlatList<FeedPage>>(null);
   const { index, onViewableItemsChanged } = useCurrentPage(session, pages);
@@ -122,6 +113,8 @@ function Pager({ session, pages, height, onShown, leaveRef }: PagerProps) {
   useEffect(() => onShown(shownCard), [onShown, shownCard]);
   const viewer = useImageViewer();
   const { chromeHidden, zoomed } = useViewerState(viewer);
+  const pictures = usePictureViewer();
+  const behindPictures = useOpenViewer(pictures) !== null;
   const shownId = shownCard?.id;
   const carryOn = useCarryOn(shownId ?? null);
   const openPage = carryOn.open;
@@ -140,34 +133,37 @@ function Pager({ session, pages, height, onShown, leaveRef }: PagerProps) {
 
   return (
     <FilingActionsProvider value={filing}>
-      <CarryOnProvider value={carryOn}>
-        <FlatList
-          ref={list}
-          data={pages}
-          keyExtractor={(page) => page.card.id}
-          renderItem={renderItem}
-          pagingEnabled
-          scrollEnabled={!zoomed}
-          showsVerticalScrollIndicator={false}
-          initialScrollIndex={initialIndex}
-          getItemLayout={(_, at) => ({ length: height, offset: height * at, index: at })}
-          maintainVisibleContentPosition={KEEP_VISIBLE_PAGE}
-          windowSize={PAGES_KEPT_DRAWN}
-          initialNumToRender={1}
-          onViewableItemsChanged={onViewableItemsChanged}
-          viewabilityConfig={VISIBLE_TO_COUNT}
-          onScrollBeginDrag={pending.cancel}
-          keyboardShouldPersistTaps="handled"
-        />
-      </CarryOnProvider>
-      <StatusBar style="light" hidden={chromeHidden} />
-      <TopShade hidden={chromeHidden} />
-      <Counter text={counterText(index, pages.length)} hidden={chromeHidden} />
-      <MoreButton hidden={chromeHidden} onPress={() => (pages[index] ? no.openMenu(pages[index]) : undefined)} />
-      <MoveSheetHost page={pages.find(({ card }) => card.id === movingId) ?? null} onClose={() => setMovingId(null)} />
-      <FeedMenuSheet page={pages.find(({ card }) => card.id === no.menuId) ?? null} fromUpNext={session.fromUpNext} onChoose={chooseFromMenu} onClose={no.closeMenu} />
-      <RenameSheet target={rename.target} onSave={rename.save} onClose={rename.close} />
-      {no.undo ? <FeedUndo key={no.undo.itemId} onUndo={no.onUndo} onExpire={no.onExpire} /> : null}
+      <View style={styles.pager} importantForAccessibility={behindPictures ? 'no-hide-descendants' : 'auto'}>
+        <CarryOnProvider value={carryOn}>
+          <FlatList
+            ref={list}
+            data={pages}
+            keyExtractor={(page) => page.card.id}
+            renderItem={renderItem}
+            pagingEnabled
+            scrollEnabled={!zoomed}
+            showsVerticalScrollIndicator={false}
+            initialScrollIndex={initialIndex}
+            getItemLayout={(_, at) => ({ length: height, offset: height * at, index: at })}
+            maintainVisibleContentPosition={KEEP_VISIBLE_PAGE}
+            windowSize={PAGES_KEPT_DRAWN}
+            initialNumToRender={1}
+            onViewableItemsChanged={onViewableItemsChanged}
+            viewabilityConfig={VISIBLE_TO_COUNT}
+            onScrollBeginDrag={pending.cancel}
+            keyboardShouldPersistTaps="handled"
+          />
+        </CarryOnProvider>
+        <StatusBar style="light" hidden={chromeHidden} />
+        <TopShade hidden={chromeHidden} />
+        <FeedCounter testID="feed-counter" text={counterText(index, pages.length)} hidden={chromeHidden} />
+        <MoreButton hidden={chromeHidden} onPress={() => (pages[index] ? no.openMenu(pages[index]) : undefined)} />
+        <MoveSheetHost page={pages.find(({ card }) => card.id === movingId) ?? null} onClose={() => setMovingId(null)} />
+        <FeedMenuSheet page={pages.find(({ card }) => card.id === no.menuId) ?? null} fromUpNext={session.fromUpNext} onChoose={chooseFromMenu} onClose={no.closeMenu} />
+        <RenameSheet target={rename.target} onSave={rename.save} onClose={rename.close} />
+        {no.undo ? <FeedUndo key={no.undo.itemId} onUndo={no.onUndo} onExpire={no.onExpire} /> : null}
+      </View>
+      <PictureViewerLayer viewer={pictures} pages={pages} height={height} />
     </FilingActionsProvider>
   );
 }
@@ -201,8 +197,10 @@ export function FeedScreen({ session, sessionKey }: { readonly session: FeedSess
   const pages = useFeedPages(session, sessionKey);
   const [height, setHeight] = useState(0);
   const [viewer] = useState(createImageViewer);
+  const [pictures] = useState(createPictureViewer);
+  const takesBack = useCallback(() => pictures.takesBack() || viewer.backZoomsOut(), [pictures, viewer]);
   const leaveRef = useRef<() => void>(() => undefined);
-  const { onShown, onLayout: reportLayout, opacity } = useFeedHero(viewer, leaveRef);
+  const { onShown, onLayout: reportLayout, opacity } = useFeedHero(takesBack, leaveRef);
   const insets = useSafeAreaInsets();
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height: laidOut } = event.nativeEvent.layout;
@@ -225,7 +223,9 @@ export function FeedScreen({ session, sessionKey }: { readonly session: FeedSess
         ) : null}
         {pages.length > 0 && height > 0 ? (
           <ImageViewerProvider value={viewer}>
-            <Pager session={session} pages={pages} height={height} onShown={onShown} leaveRef={leaveRef} />
+            <PictureViewerProvider value={pictures}>
+              <Pager session={session} pages={pages} height={height} onShown={onShown} leaveRef={leaveRef} />
+            </PictureViewerProvider>
           </ImageViewerProvider>
         ) : null}
       </Animated.View>

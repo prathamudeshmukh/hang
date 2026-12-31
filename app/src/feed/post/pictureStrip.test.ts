@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { pictureStrip, STRIP_MIN_HEIGHT, stripOffsets } from './pictureStrip.ts';
+import { pictureStrip, scrollToShow, STRIP_MIN_HEIGHT, stripOffsets } from './pictureStrip.ts';
 
 const WIDTH = 320;
 const strip = (ratios: readonly number[], maxHeight = 300) => pictureStrip({ width: WIDTH, ratios, maxHeight });
@@ -43,5 +43,22 @@ describe('pictureStrip (#64)', () => {
 describe('stripOffsets', () => {
   it('says where each picture starts, a gap after the last', () => {
     assert.deepEqual(stripOffsets([100, 50, 80], 10), [0, 110, 170]);
+  });
+});
+
+describe('scrollToShow', () => {
+  // Pictures at 0, 210, 420 and 630 of a strip 360 wide, 20 in from its edges.
+  const from = (scroll: number, at: number) => scrollToShow({ widths: [200, 200, 200, 200], gap: 10, margin: 20, viewport: 360, scroll }, at);
+
+  it('stays put when the picture already shows whole', () => {
+    assert.equal(from(100, 1), 100);
+  });
+
+  it('brings one from the right in to the right margin, and one from the left to the left margin', () => {
+    assert.deepEqual([from(0, 2), from(500, 1)], [300, 210]);
+  });
+
+  it('ends at the strip’s ends, and ignores a picture it does not have', () => {
+    assert.deepEqual([from(500, 0), from(0, 3), from(70, 9)], [0, 510, 70]);
   });
 });

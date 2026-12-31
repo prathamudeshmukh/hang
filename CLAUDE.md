@@ -306,6 +306,13 @@ a new save never waits behind a big post. Realtime listens to both tables. `read
 (pure `postPictures`: lead first, coming ones without a `uri`, lost ones left out); pure `pictureStrip` lays them out for
 `usePostFit`, and `PostStrip` draws them. The grid, Home, rooms and the hero still use only the lead.
 
+Pictures full screen (`src/feed/post/viewer/`, #64): `pictureViewer.ts` is a plain store, one per open feed (boarding →
+opening → open → closing), and answers back before the feed does (`takesBack`). `PictureViewerLayer` draws it over the
+Pager with the image page's `ZoomableImage` and its own `createImageViewer` for the count and zoom. `useViewerFlight`
+flies a flyer between the strip and the page: the pages mount only once it lands, and it waits unseen under them with the
+current picture drawn, so closing starts at once. The strip's `StripHandle` scrolls to (`reveal`) and finds (`locate`)
+a picture. Pull-to-close maths is pure in `viewerMotion.ts`.
+
 YouTube pictures (#107): the `youtube` adapter asks for 16:9 `maxresdefault` (checked with the context's
 `imageExists` HEAD port), else `mqdefault`; oEmbed's `hqdefault` is 4:3 with the frame letterboxed. Items saved before
 get theirs from `supabase/functions/scripts/backfill-youtube-thumbs/run.ts` (rewrites `image_url` only; dry run unless

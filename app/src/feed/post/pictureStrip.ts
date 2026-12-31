@@ -35,3 +35,21 @@ export function pictureStrip({ width, ratios, maxHeight }: StripRoom): PictureSt
 export function stripOffsets(widths: readonly number[], gap: number): readonly number[] {
   return widths.map((_, at) => widths.slice(0, at).reduce((x, width) => x + width + gap, 0));
 }
+
+export interface StripView {
+  readonly widths: readonly number[];
+  readonly gap: number;
+  /** Kept clear at both ends of the strip. */
+  readonly margin: number;
+  /** The strip's own width on screen. */
+  readonly viewport: number;
+  readonly scroll: number;
+}
+
+/** The nearest scroll that shows a picture whole: where it already is, if it does. */
+export function scrollToShow({ widths, gap, margin, viewport, scroll }: StripView, at: number): number {
+  const left = stripOffsets(widths, gap)[at];
+  if (left === undefined) return scroll;
+  const rightmost = left + widths[at] + 2 * margin - viewport;
+  return Math.max(0, Math.min(left, Math.max(rightmost, scroll)));
+}

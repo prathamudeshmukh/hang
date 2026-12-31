@@ -12,6 +12,7 @@ const COUNTER_PADDING_X = 10;
 /** Drawn inside `ScreeningRoom`, so `wall` is the screen color and `ink` is screen ink. */
 export const useFeedStyles = makeStyles(({ color }) => ({
   screen: { flex: 1, backgroundColor: color.wall },
+  pager: { flex: 1 },
   page: { backgroundColor: color.wall },
   media: { width: '100%', backgroundColor: color.raised, overflow: 'hidden' },
   /** A picture drawn whole sits on its own glow, not on a raised box (#95). */
