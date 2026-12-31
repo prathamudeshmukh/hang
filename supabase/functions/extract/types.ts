@@ -36,6 +36,8 @@ export interface ItemPatch {
   readonly raw_title: string | null;
   readonly site_name: string | null;
   readonly author: string | null;
+  /** Who makes what a shop page sells (#149); search only. */
+  readonly brand: string | null;
   /** The page's own description, cleaned (#54); the feed shows it until AI writes `summary`. */
   readonly description: string | null;
   readonly duration_s: number | null;

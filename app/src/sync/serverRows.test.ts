@@ -25,6 +25,10 @@ describe('parseServerRow', () => {
     assert.deepEqual([row.archived_at, row.not_now_until, row.carry_on], [said.archived_at, said.not_now_until, true]);
   });
 
+  it('keeps a shop page\'s brand (#149)', () => {
+    assert.equal(parseServerRow('items', { ...ITEM, brand: 'IKEA' }).brand, 'IKEA');
+  });
+
   it('rejects a carry_on that is not a boolean', () => {
     assert.throws(() => parseServerRow('items', { ...ITEM, carry_on: 'yes' }), /malformed items row.*carry_on/i);
   });

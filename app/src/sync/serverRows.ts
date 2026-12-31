@@ -39,6 +39,7 @@ const itemRow = z.object({
   tags: z.array(z.string()).nullish(),
   site_name: optionalText,
   author: optionalText,
+  brand: optionalText,
   published_at: optionalText,
   duration_s: optionalInt,
   reading_min: optionalInt,

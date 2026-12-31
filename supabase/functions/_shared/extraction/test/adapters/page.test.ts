@@ -108,6 +108,12 @@ describe('shopPage adapter', () => {
     expect(result?.description?.startsWith('Buy Calmora')).toBe(true);
   });
 
+  it('keeps the brand from the listing (#149)', async () => {
+    const html = '<meta property="og:type" content="product"><meta property="product:brand" content="IKEA"><title>Hektar floor lamp</title>';
+    const ctx = makeContext('https://shop.test/hektar', { page: htmlPage(html, 'https://shop.test/hektar') });
+    expect(await shopPage.extract(ctx)).toMatchObject({ title: 'Hektar floor lamp', brand: 'IKEA' });
+  });
+
   it('declines pages that are not shops', async () => {
     const ctx = makeContext('https://mag.test/e', { page: htmlPage(fixture('article.html'), 'https://mag.test/e') });
     expect(await shopPage.extract(ctx)).toBeNull();

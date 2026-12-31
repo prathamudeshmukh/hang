@@ -54,6 +54,8 @@ export const items = sqliteTable(
     tags: text('tags', { mode: 'json' }).$type<readonly string[]>(),
     siteName: text('site_name'),
     author: text('author'),
+    /** Who makes what a shop page sells (#149); only search reads it. */
+    brand: text('brand'),
     publishedAt: text('published_at'),
     durationS: integer('duration_s'),
     readingMin: integer('reading_min'),

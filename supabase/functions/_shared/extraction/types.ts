@@ -23,6 +23,8 @@ export interface Extracted {
   readonly title?: string;
   readonly siteName?: string;
   readonly author?: string;
+  /** Who makes what a shop page sells (#149); search only. */
+  readonly brand?: string;
   readonly imageUrl?: string;
   readonly imageWidth?: number;
   readonly imageHeight?: number;

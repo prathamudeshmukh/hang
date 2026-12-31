@@ -38,6 +38,11 @@ describe('toItemPatch', () => {
     expect(toItemPatch(item, { ...link, title: 'The Case for Slow Software', description: 'The case for slow software.' }).description).toBeNull();
   });
 
+  it('keeps a shop page\'s brand, trimmed and capped, else null (#149)', () => {
+    const brands = [' IKEA ', 'x'.repeat(500), undefined].map((brand) => toItemPatch(item, { ...link, brand }).brand);
+    expect(brands).toEqual(['IKEA', 'x'.repeat(200), null]);
+  });
+
   it('never writes the user fields', () => {
     const keys = Object.keys(toItemPatch(item, link));
     expect(keys.filter((k) => ['collection_id', 'read_at', 'progress', 'shared_title', 'source_url'].includes(k))).toEqual([]);
