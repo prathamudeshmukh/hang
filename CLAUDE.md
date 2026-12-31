@@ -253,7 +253,8 @@ from the Actions tab (`workflow_dispatch`). No OTA (#112).
   `HANG_VERSION_CODE` (`plugins/releaseVersion.js`); unset locally, so local builds stay 1 / 1.0.0.
 - Signing: `plugins/withReleaseSigning.js` signs release builds with the upload key when `HANG_UPLOAD_STORE_FILE`
   (+ `_STORE_PASSWORD`, `_KEY_ALIAS`, `_KEY_PASSWORD`) is set, else debug.keystore (E2E unchanged). Google holds the
-  app signing key; its SHA-1 has its own Android OAuth client.
+  app signing keys. Play signs with three certificates (one for Android 16 and older, a hybrid pair for Android 17), and
+  each SHA-1 has its own Android OAuth client: a missing one can fail sign-in with `DEVELOPER_ERROR`.
 - `production` secrets: `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`,
   `ANDROID_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON`; variables: the three `EXPO_PUBLIC_*`.
 - A broken release: revert and merge; the next `versionCode` ships. Re-running a commit that already shipped fails
