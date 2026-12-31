@@ -2,7 +2,7 @@ import { expect } from '@std/expect';
 import { beforeEach, describe, it } from '@std/testing/bdd';
 import type { ExtractionResult } from '../_shared/extraction/registry.ts';
 import { makeExtractHandler } from './handler.ts';
-import type { ClaimedItem, ContentRow, ExtractErrorCode, ItemPatch, ItemStore, LogFields, Logger } from './types.ts';
+import type { ClaimedItem, ContentRow, ExtractErrorCode, ItemPatch, ItemStore, LogFields, Logger, PictureRow } from './types.ts';
 
 const SECRET = 'test-secret-value';
 const ITEM_ID = '0192f0a1-2b3c-7d4e-8f90-123456789abc';
@@ -11,19 +11,33 @@ const CLAIMED: ClaimedItem = { id: ITEM_ID, userId: 'u1', sourceUrl: 'https://bl
 interface Recorder {
   readonly completed: Array<{ id: string; patch: ItemPatch }>;
   readonly contents: ContentRow[];
+  readonly pictures: PictureRow[];
+  readonly steps: string[];
   readonly failed: Array<{ id: string; code: ExtractErrorCode }>;
   readonly logs: Array<{ level: string; event: string; fields: LogFields }>;
 }
 
-function fakeStore(rec: Recorder, claimed: ClaimedItem | null, completeError?: Error): ItemStore {
+interface StoreErrors {
+  readonly completeError?: Error;
+  readonly picturesError?: Error;
+}
+
+function fakeStore(rec: Recorder, claimed: ClaimedItem | null, { completeError, picturesError }: StoreErrors): ItemStore {
   return {
     claim: () => Promise.resolve(claimed),
     saveContent: (content) => {
       rec.contents.push(content);
       return Promise.resolve();
     },
+    savePictures: (pictures) => {
+      if (picturesError) return Promise.reject(picturesError);
+      rec.pictures.push(...pictures);
+      rec.steps.push('pictures');
+      return Promise.resolve();
+    },
     complete: (id, patch) => {
       if (completeError) return Promise.reject(completeError);
+      rec.steps.push('ready');
       rec.completed.push({ id, patch });
       return Promise.resolve();
     },
@@ -48,6 +62,14 @@ const articleResult = {
   kind: 'article', adapter: 'article', url: 'https://mag.test/a', title: 'Hello', contentHtml: '<p>Hello there.</p>', contentText: 'Hello there.',
 } as const;
 
+const postResult: ExtractionResult = {
+  extracted: {
+    kind: 'post', adapter: 'xPost', url: 'https://x.test/alex/status/1', imageUrl: 'https://pbs.test/0.jpg',
+    post: { authorName: 'Alex', handle: 'alex', text: 'Two.', mediaUrls: ['https://pbs.test/0.jpg', 'https://pbs.test/1.jpg'] },
+  },
+  errors: [],
+};
+
 function request(body: unknown, secret = SECRET): Request {
   return new Request('http://fn.test/extract', {
     method: 'POST',
@@ -59,13 +81,13 @@ function request(body: unknown, secret = SECRET): Request {
 describe('extract handler', () => {
   let rec: Recorder;
   beforeEach(() => {
-    rec = { completed: [], contents: [], failed: [], logs: [] };
+    rec = { completed: [], contents: [], pictures: [], steps: [], failed: [], logs: [] };
   });
 
-  const handler = (claimed: ClaimedItem | null = CLAIMED, opts: { completeError?: Error; result?: ExtractionResult } = {}) =>
+  const handler = (claimed: ClaimedItem | null = CLAIMED, opts: StoreErrors & { result?: ExtractionResult } = {}) =>
     makeExtractHandler({
       secret: SECRET,
-      store: fakeStore(rec, claimed, opts.completeError),
+      store: fakeStore(rec, claimed, opts),
       extractItem: () => Promise.resolve(opts.result ?? blockedResult),
       log: fakeLogger(rec),
     });
@@ -108,6 +130,22 @@ describe('extract handler', () => {
   it('saves no reader text for a link', async () => {
     await handler()(request({ item_id: ITEM_ID }));
     expect(rec.contents).toEqual([]);
+  });
+
+  it("saves a post's pictures after the lead, before it turns ready (#64)", async () => {
+    await handler(CLAIMED, { result: postResult })(request({ item_id: ITEM_ID }));
+    expect(rec.pictures).toEqual([{ item_id: ITEM_ID, user_id: 'u1', position: 1, image_url: 'https://pbs.test/1.jpg' }]);
+    expect(rec.steps).toEqual(['pictures', 'ready']);
+  });
+
+  it('never turns a post ready when its pictures could not be saved', async () => {
+    await handler(CLAIMED, { result: postResult, picturesError: new Error('db down') })(request({ item_id: ITEM_ID }));
+    expect([rec.completed, rec.failed]).toEqual([[], [{ id: ITEM_ID, code: 'internal' }]]);
+  });
+
+  it('saves no pictures for a link', async () => {
+    await handler()(request({ item_id: ITEM_ID }));
+    expect(rec.steps).toEqual(['ready']);
   });
 
   it('logs adapter errors with the item id and never the url', async () => {

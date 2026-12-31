@@ -3,10 +3,11 @@ import { beforeEach, describe, it } from '@std/testing/bdd';
 import { Image } from 'imagescript';
 import type { LogFields } from '../_shared/edge/logger.ts';
 import { makeMediaHandler } from './handler.ts';
-import type { MediaDeps, MediaPatch, MediaSource } from './types.ts';
+import type { MediaDeps, MediaPatch, MediaSource, MediaStore } from './types.ts';
 
 const SECRET = 'media-test-secret';
 const ITEM_ID = '0190f1c2-7a3b-7c4d-8e5f-0123456789ab';
+const PICTURE_ID = '0190f1c2-7a3b-7c4d-8e5f-ba9876543210';
 const HEX = /^#[0-9a-f]{6}$/;
 const SOURCE: MediaSource = { id: ITEM_ID, userId: 'user-1', imageUrl: 'https://cdn.test/private/lead.jpg', thumbPath: null };
 const VERSIONED = new RegExp(`^user-1/thumbs/${ITEM_ID}-[0-9a-f]{12}\\.webp$`);
@@ -28,6 +29,7 @@ function depsWith(rec: Recorder, overrides: Partial<MediaDeps> = {}): MediaDeps 
       save: (source, patch) => (rec.saved.push({ source, patch }), Promise.resolve(true)),
       dropImage: (source) => (rec.dropped.push(source), Promise.resolve()),
     },
+    pictures: { load: () => Promise.reject(new Error('not an item')), save: () => Promise.reject(), dropImage: () => Promise.reject() },
     storage: {
       upload: (path, webp) => (rec.uploads.push({ path, size: webp.length }), Promise.resolve()),
       remove: (path) => (rec.removed.push(path), Promise.resolve()),
@@ -79,6 +81,12 @@ describe('media handler', () => {
     expect(rec.removed).toEqual([`user-1/thumbs/${ITEM_ID}.webp`]);
   });
 
+  it("never removes a file outside the owner's thumbnails", async () => {
+    const planted = { ...SOURCE, thumbPath: 'user-2/thumbs/theirs.webp' };
+    await run(depsWith(rec, { store: { ...depsWith(rec).store, load: () => Promise.resolve(planted) } }));
+    expect([rec.saved.length, rec.removed]).toEqual([1, []]);
+  });
+
   it('still answers stored, with a warning, when the earlier thumbnail cannot be removed', async () => {
     const earlier = { ...SOURCE, thumbPath: `user-1/thumbs/${ITEM_ID}.webp` };
     const storage = { upload: () => Promise.resolve(), remove: () => Promise.reject(new Error('storage down')) };
@@ -95,15 +103,43 @@ describe('media handler', () => {
     expect(rec.removed).toEqual([rec.uploads[0]?.path]);
   });
 
-  it('rejects a wrong secret and a body without an item id', async () => {
+  it('rejects a wrong secret and a body without an id', async () => {
     const results = [await run(depsWith(rec), post({ item_id: ITEM_ID }, 'nope')), await run(depsWith(rec), post({}))];
-    expect(await Promise.all(results.map(outcome))).toEqual([[401, 'unauthorized'], [400, 'item_id required']]);
+    expect(await Promise.all(results.map(outcome))).toEqual([[401, 'unauthorized'], [400, 'item_id or picture_id required']]);
     expect(rec.uploads).toEqual([]);
   });
 
   it('skips an item that has nothing to fetch', async () => {
     const res = await run(depsWith(rec, { store: { load: () => Promise.resolve(null), save: () => Promise.reject(), dropImage: () => Promise.reject() } }));
     expect(await outcome(res)).toEqual([200, 'skipped']);
+  });
+
+  describe("a post's further picture (#64)", () => {
+    const PICTURE: MediaSource = { ...SOURCE, id: PICTURE_ID, imageUrl: 'https://cdn.test/private/second.jpg' };
+    const pictures: MediaStore = {
+      load: (id) => Promise.resolve(id === PICTURE_ID ? PICTURE : null),
+      save: (source, patch) => (rec.saved.push({ source, patch }), Promise.resolve(true)),
+      dropImage: (source) => (rec.dropped.push(source), Promise.resolve()),
+    };
+
+    it('stores its thumbnail under its own id, with a size and no palette', async () => {
+      const res = await run(depsWith(rec, { pictures }), post({ picture_id: PICTURE_ID }));
+      expect(await outcome(res)).toEqual([200, 'stored']);
+      expect(rec.uploads[0]?.path).toMatch(new RegExp(`^user-1/thumbs/${PICTURE_ID}-[0-9a-f]{12}\\.webp$`));
+      expect(rec.saved).toEqual([{ source: PICTURE, patch: { thumb_path: rec.uploads[0]?.path, thumb_w: 1080, thumb_h: 540 } }]);
+    });
+
+    it('drops only itself when unusable, and logs its own id', async () => {
+      const res = await run(depsWith(rec, { pictures, fetchImage: () => Promise.reject(new TypeError('offline')) }), post({ picture_id: PICTURE_ID }));
+      expect(await outcome(res)).toEqual([200, 'fetch_failed']);
+      expect(rec.dropped).toEqual([PICTURE]);
+      expect(rec.logs).toEqual([{ level: 'warn', event: 'media.unusable', fields: { picture_id: PICTURE_ID, reason: 'fetch_failed' } }]);
+    });
+
+    it('rejects a body naming both an item and a picture', async () => {
+      const res = await run(depsWith(rec, { pictures }), post({ item_id: ITEM_ID, picture_id: PICTURE_ID }));
+      expect(res.status).toBe(400);
+    });
   });
 
   it('drops an unusable image, so the app stops waiting for it, and logs why without the url', async () => {

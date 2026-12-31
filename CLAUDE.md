@@ -291,6 +291,13 @@ no thumbnail says *the picture didn't come through* (`card.pictureLost`). Posts 
 `supabase/functions/scripts/backfill-post-pictures/run.ts` (re-extracts, writes `post` and `image_url`; dry run unless
 `--apply`; service-role key). The scripts share `scripts/_shared/supabaseScript.ts`.
 
+A post's further pictures (#64): `extract` writes one `item_pictures` row per picture after the lead
+(`extract/itemPictures.ts`, 30 at most with it); the lead stays on `items`, so lists never read the table. Each new
+`image_url` there wakes `media` with a `picture_id` instead of an `item_id` (`media/request.ts`). Clients can only read
+the table. No address and no thumbnail means the picture is lost. Posts saved before get theirs from
+`supabase/functions/scripts/backfill-item-pictures/run.ts` (reads the stored `post.media`, never the source, ten rows
+every 5 s; dry run unless `--apply`; service-role key).
+
 YouTube pictures (#107): the `youtube` adapter asks for 16:9 `maxresdefault` (checked with the context's
 `imageExists` HEAD port), else `mqdefault`; oEmbed's `hqdefault` is 4:3 with the frame letterboxed. Items saved before
 get theirs from `supabase/functions/scripts/backfill-youtube-thumbs/run.ts` (rewrites `image_url` only; dry run unless
