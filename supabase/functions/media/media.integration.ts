@@ -112,6 +112,19 @@ describe('media against the local stack', () => {
     expect(after?.deleted_at).not.toBeNull();
   });
 
+  it("makes a post's pictures one after another, past one it can't use (#64)", async () => {
+    const itemId = await readyItem();
+    const addresses = [PUBLIC_IMAGE, PRIVATE_IMAGE, PUBLIC_IMAGE, PUBLIC_IMAGE];
+    const rows = addresses.map((image_url, at) => ({ item_id: itemId, user_id: userId, position: at + 1, image_url }));
+    const { data: pictures, error } = await admin.from('item_pictures').insert(rows).select('id, position').order('position')
+      .overrideTypes<{ id: string; position: number }[], { merge: false }>();
+    if (error) throw error;
+    await waitForPicture(pictures.at(-1)?.id ?? '');
+    const { data: made } = await admin.from('item_pictures').select('position, updated_at').eq('item_id', itemId).not('thumb_path', 'is', null)
+      .order('updated_at').overrideTypes<{ position: number }[], { merge: false }>();
+    expect(made?.map(({ position }) => position)).toEqual([1, 3, 4]);
+  });
+
   it("drops a post's further picture it can't use, and only that (#64)", async () => {
     const itemId = await readyItem();
     const { data: picture, error } = await admin.from('item_pictures')

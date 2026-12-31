@@ -12,7 +12,6 @@ const post = (id: string, count: number, stored: readonly number[] = []): Pictur
 describe('runBackfill (item pictures, #64)', () => {
   let saved: PictureRow[][];
   let lines: string[];
-  let pauses: number;
   let waiting: string[];
   let asked: string[];
   beforeEach(() => {
@@ -20,7 +19,6 @@ describe('runBackfill (item pictures, #64)', () => {
     asked = [];
     saved = [];
     lines = [];
-    pauses = 0;
   });
 
   const run = (posts: readonly PicturedPost[], apply: boolean) =>
@@ -31,7 +29,6 @@ describe('runBackfill (item pictures, #64)', () => {
         askAgain: (ids) => (asked.push(...ids), Promise.resolve()),
         addPictures: (rows) => (saved.push([...rows]), Promise.resolve()),
       },
-      pause: () => (pauses += 1, Promise.resolve()),
       apply,
       print: (line) => lines.push(line),
     });
@@ -47,10 +44,10 @@ describe('runBackfill (item pictures, #64)', () => {
     expect(lines).toEqual(['a: 2 to add', '2 posts with pictures: 2 pictures to add to 1 post (dry run: nothing changed)']);
   });
 
-  it('adds a batch at a time, pausing between them so the media step is not flooded', async () => {
-    await run([post('a', BATCH + 2), post('b', BATCH + 1)], true);
-    expect(saved.map((rows) => rows.length)).toEqual([BATCH, BATCH, 1]);
-    expect(pauses).toBe(2);
+  it('writes a batch of rows at a time', async () => {
+    // 29 pictures each after the lead.
+    await run(['a', 'b', 'c', 'd'].map((id) => post(id, 30)), true);
+    expect(saved.map((rows) => rows.length)).toEqual([BATCH, 16]);
   });
 
   it('leaves out an address that is not one of X’s pictures', async () => {

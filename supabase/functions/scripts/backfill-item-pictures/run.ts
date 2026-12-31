@@ -5,14 +5,12 @@
  *   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… deno run --allow-net --allow-env scripts/backfill-item-pictures/run.ts --apply   # writes
  *
  * Reads the addresses already in `post.media` (nothing is extracted again) and adds the missing `item_pictures`
- * rows, a few at a time; each one wakes the media step. Run it again to ask for pictures whose media run died. Prints
- * ids and counts only.
+ * rows. The database makes their thumbnails one at a time (`picture_queue`), a few seconds each, after this has ended. Run
+ * it again to ask for pictures given up on. Prints ids and counts only.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { failIf, listAll, required } from '../_shared/supabaseScript.ts';
 import { type BackfillStore, type PicturedPost, runBackfill, savedMedia } from './backfill.ts';
-
-const PAUSE_MS = 5_000;
 
 interface PostRow {
   readonly id: string;
@@ -55,8 +53,7 @@ function supabaseStore(client: SupabaseClient): BackfillStore {
       return rows.map(({ id }) => id);
     },
     askAgain: async (pictureIds) => {
-      const sent = await Promise.all(pictureIds.map((id) => client.rpc('post_to_function', { url_secret: 'media_url', body: { picture_id: id } })));
-      sent.forEach(({ error }) => failIf(error, 'ask again'));
+      failIf((await client.rpc('queue_pictures', { picture_ids: [...pictureIds] })).error, 'ask again');
     },
     addPictures: async (rows) => {
       // A picture saved meanwhile keeps its row.
@@ -69,7 +66,6 @@ if (import.meta.main) {
   const client = createClient(required('SUPABASE_URL'), required('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
   await runBackfill({
     store: supabaseStore(client),
-    pause: () => new Promise((resolve) => setTimeout(resolve, PAUSE_MS)),
     apply: Deno.args.includes('--apply'),
     print: console.log,
   });
