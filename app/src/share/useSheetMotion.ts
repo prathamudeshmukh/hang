@@ -1,18 +1,27 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { once } from './once';
 import { MOTION, SHEET } from './tokens';
 
 const OFFSCREEN = 2000;
 
+export interface SheetExit {
+  /** The share is left as it stands. Runs once, however the sheet goes. */
+  readonly onLeave: () => void;
+  /** Takes the sheet's window away once it has slid out. */
+  readonly closeWindow: () => void;
+}
+
 /**
- * Sheet slides up on mount; every exit (Save, swipe down, scrim tap, back) slides it out first and
- * then finishes ShareActivity via BackHandler.exitApp() → invokeDefaultOnBackPressed() → finish().
- * The first exit wins: later ones (and drags) during the slide-out are ignored, so its `afterClose` runs.
+ * Sheet slides up on mount; every exit (Save, swipe down, scrim tap, back) slides it out first and then closes its
+ * window. The first exit wins: later ones (and drags) during the slide-out are ignored.
+ * ShareActivity also closes by itself when another app or Hang covers it (#143); the unmount is then the exit.
  */
-export function useSheetMotion(onDismissToInbox: () => void) {
+export function useSheetMotion({ onLeave, closeWindow }: SheetExit) {
+  const [leave] = useState(() => once(onLeave));
   const offset = useSharedValue(OFFSCREEN);
   const scrim = useSharedValue(0);
   const closing = useSharedValue(false);
@@ -22,31 +31,30 @@ export function useSheetMotion(onDismissToInbox: () => void) {
     scrim.set(withTiming(1, { duration: MOTION.scrimMs }));
   }, [offset, scrim]);
 
-  const close = useCallback(
-    (afterClose?: () => void) => {
-      if (closing.get()) return;
-      closing.set(true);
-      const finish = () => {
-        afterClose?.();
-        BackHandler.exitApp();
-      };
-      scrim.set(withTiming(0, { duration: MOTION.sheetOutMs }));
-      offset.set(
-        withTiming(OFFSCREEN, { duration: MOTION.sheetOutMs }, (done) => {
-          if (done) scheduleOnRN(finish);
-        }),
-      );
-    },
-    [offset, scrim, closing],
-  );
+  useEffect(() => leave, [leave]);
+
+  const close = useCallback(() => {
+    if (closing.get()) return;
+    closing.set(true);
+    const finish = () => {
+      leave();
+      closeWindow();
+    };
+    scrim.set(withTiming(0, { duration: MOTION.sheetOutMs }));
+    offset.set(
+      withTiming(OFFSCREEN, { duration: MOTION.sheetOutMs }, (done) => {
+        if (done) scheduleOnRN(finish);
+      }),
+    );
+  }, [offset, scrim, closing, leave, closeWindow]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      close(onDismissToInbox);
+      close();
       return true;
     });
     return () => sub.remove();
-  }, [close, onDismissToInbox]);
+  }, [close]);
 
   const pan = Gesture.Pan()
     .onChange((event) => {
@@ -56,7 +64,7 @@ export function useSheetMotion(onDismissToInbox: () => void) {
     .onEnd((event) => {
       if (closing.get()) return;
       if (offset.get() > SHEET.dismissDistance || event.velocityY > SHEET.dismissVelocity) {
-        scheduleOnRN(close, onDismissToInbox);
+        scheduleOnRN(close);
       } else {
         offset.set(withTiming(0, { duration: MOTION.sheetOutMs, easing: MOTION.easing }));
       }

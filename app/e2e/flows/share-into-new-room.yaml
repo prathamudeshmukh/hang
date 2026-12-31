@@ -32,7 +32,6 @@ appId: app.hang
       - tapOn: Save
       - waitForAnimationToEnd:
           timeout: 3000
-- runFlow: sheet-closed.yaml
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
