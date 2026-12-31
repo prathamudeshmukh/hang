@@ -6,7 +6,7 @@ import type { PulledPage, SyncStore } from '../sync/types.ts';
 import { createFirstPullRepository } from './firstPullRepository.ts';
 import { createOutboxRepository, type OutboxRepository } from './outboxRepository.ts';
 import { fromServerRow, primaryKeyColumn, toLocalFields, type ServerRow } from './rowShape.ts';
-import { itemContent, SYNC_TABLES, syncState, type SyncTableName } from './schema.ts';
+import { itemContent, itemPictures, SYNC_TABLES, syncState, type SyncTableName } from './schema.ts';
 import type { HangDb, RepositoryDeps } from './types.ts';
 
 type AnyValues = Record<string, unknown>;
@@ -23,11 +23,13 @@ interface ApplyContext {
   readonly outbox: OutboxRepository;
 }
 
-/** An item's reader content goes with it (the server also tombstones it; this covers older rows). */
+/** An item's reader content and further pictures go with it (the server also tombstones it; this covers older rows). */
 function purge({ tx, tableName }: ApplyContext, id: string): void {
   const table = SYNC_TABLES[tableName];
   tx.delete(table).where(eq(primaryKey(table), id)).run();
-  if (tableName === 'items') tx.delete(itemContent).where(eq(itemContent.itemId, id)).run();
+  if (tableName !== 'items') return;
+  tx.delete(itemContent).where(eq(itemContent.itemId, id)).run();
+  tx.delete(itemPictures).where(eq(itemPictures.itemId, id)).run();
 }
 
 function applyRow(context: ApplyContext, row: ServerRow): void {

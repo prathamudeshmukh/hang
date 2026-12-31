@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { items, thumbFiles, type ItemKind, type ItemStatus } from '../db/schema.ts';
+import { itemPictures, items, thumbFiles, type ItemKind, type ItemStatus } from '../db/schema.ts';
 import { createTestDeps } from '../db/testing/testDb.ts';
 import type { HangDb } from '../db/types.ts';
 import { createThumbStore, type ThumbStore } from './thumbStore.ts';
@@ -115,6 +115,40 @@ describe('thumb store', () => {
     seed(db, { id: 'letGo', createdAt: '2026-11-02T00:00:00Z', collectionId: 'c1', archivedAt: '2026-11-11T00:00:00Z' });
     ['kept', 'letGo'].forEach((id) => recordFile(store, id));
     assert.deepEqual(store.picturesByCollection(3).get('c1'), ['file:///thumbs/kept.webp']);
+  });
+
+  describe('a post’s further pictures (#64)', () => {
+    const addPicture = (id: string, itemId: string, position: number, thumbPath: string | null = `u/thumbs/${id}.webp`) =>
+      db.insert(itemPictures).values({ id, itemId, position, thumbPath }).run();
+
+    it('are listed after every lead, newest post first, in posting order', () => {
+      seed(db, { id: 'old', createdAt: '2026-11-01T00:00:00Z' });
+      seed(db, { id: 'new', createdAt: '2026-11-10T00:00:00Z' });
+      addPicture('old1', 'old', 1);
+      addPicture('new2', 'new', 2);
+      addPicture('new1', 'new', 1);
+      addPicture('unmade', 'new', 3, null);
+      assert.deepEqual(store.missing().map(({ itemId }) => itemId), ['new', 'old', 'new1', 'new2', 'old1']);
+    });
+
+    it('are kept while their row is, never listed again, and stale once it goes', () => {
+      seed(db, { id: 'post', createdAt: '2026-11-01T00:00:00Z' });
+      addPicture('p1', 'post', 1);
+      ['post', 'p1'].forEach((id) => recordFile(store, id));
+      assert.deepEqual([store.missing(), store.stale()], [[], []]);
+      db.delete(itemPictures).run();
+      assert.deepEqual(store.stale().map(({ itemId }) => itemId), ['p1']);
+    });
+
+    it('are not downloaded once their post is deleted, and never stand for it in a room', () => {
+      seed(db, { id: 'gone', createdAt: '2026-11-01T00:00:00Z', deletedAt: '2026-11-02T00:00:00Z' });
+      seed(db, { id: 'post', createdAt: '2026-11-01T00:00:00Z', collectionId: 'c1' });
+      addPicture('g1', 'gone', 1);
+      addPicture('p1', 'post', 1);
+      ['post', 'p1'].forEach((id) => recordFile(store, id));
+      assert.deepEqual(store.missing(), []);
+      assert.deepEqual(store.picturesByCollection(3).get('c1'), ['file:///thumbs/post.webp']);
+    });
   });
 
   it('gives Inbox items no pictures', () => {

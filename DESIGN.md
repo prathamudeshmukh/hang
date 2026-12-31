@@ -593,13 +593,17 @@ post with its media on top, a tap-to-zoom image on the usual split page, and pil
 - **Imprint, not a header:** directly under the last line, the author's name in upright Newsreader 16 then
   *@handle* in `screen-ink` at 64%. No name → *@handle* alone. Who said it signs the words; it never comes first.
 - **The picture answers:** across the seam, at its own shape, capped at 40% of the page height (a tall picture sits
-  narrower, left-aligned). Several pictures sit in one strip at one height, in posting order; tapping one opens it
-  full screen, as image pages do. The words fit the space left above. For now only the first picture shows (#64).
+  narrower, left-aligned). The words fit the space left above. Tapping a picture opens it full screen (#64, to come).
+- **Several pictures** (#64) sit in one strip at one height, in posting order, 10 apart, and scroll sideways off both
+  edges of the page. The first sets the height, taking at most 85% of the measure so the next one always shows; the
+  40% cap still holds. A very wide first picture is cropped at the sides to keep the strip at least 120 tall, and no
+  later picture is wider than the measure. One on its way holds its place dashed, in the first one's shape; one that
+  was lost is left out and the strip closes up.
   A video or GIF answers with its frame (#110).
-- **A picture that never came** (listed in the post, no thumbnail): across the seam, one line in the note voice,
+- **No picture came** (the post lists some, none has a thumbnail): across the seam, one line in the note voice,
   *the picture didn't come through*, so words ending on a colon still lead somewhere. Not a frame: dashed means
   still coming (#110).
-- **No words** (a picture-only post): the picture takes the words' place, at its own shape in the room they'd have
+- **No words** (a picture-only post): the pictures take the words' place, in the room they'd have
   had, with no seam; the imprint signs under it.
 - **A tap on the words does nothing:** they're already read whole, and Open sits at the foot.
 - **No quote marks, boxes, avatars or counts.** The grid print's two rules fade out on the way in: the page has no frame.

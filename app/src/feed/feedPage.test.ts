@@ -114,11 +114,11 @@ describe('toFeedPage: a post page’s parts (#59)', () => {
 
   it('has the words, the imprint and the picture that answers them', () => {
     const media = postOf({ text: 'A thread', author: 'Ada Lovelace' }, WITH_THUMB);
-    assert.deepEqual([media.words, media.imprint, media.picture?.uri], ['A thread', { author: 'Ada Lovelace', handle: '@ada' }, 'file:///thumb.jpg']);
+    assert.deepEqual([media.words, media.imprint, media.pictures[0]?.uri], ['A thread', { author: 'Ada Lovelace', handle: '@ada' }, 'file:///thumb.jpg']);
   });
 
   it('has no words for a picture-only post: the picture takes their place', () => {
-    assert.deepEqual([postOf({ text: '' }, WITH_THUMB).words, postOf({ text: '' }, WITH_THUMB).picture !== null], [null, true]);
+    assert.deepEqual([postOf({ text: '' }, WITH_THUMB).words, postOf({ text: '' }, WITH_THUMB).pictures.length], [null, 1]);
   });
 
   it('falls back to the title for a post with neither words nor picture, so the page is never empty', () => {
@@ -140,6 +140,19 @@ describe('toFeedPage: a post page’s parts (#59)', () => {
   it('tells TalkBack the picture never came, after the rest of the label', () => {
     const page = pageOf({ status: 'ready', kind: 'post', title: 'Here’s mine:', post: { handle: 'ada', text: 'Here’s mine:', media: ['https://pbs.test/p.jpg'] } });
     assert.match(page.accessibilityLabel, /, the picture didn’t come through$/);
+  });
+
+  it('counts its pictures for TalkBack, and only says they are lost when none came (#64)', () => {
+    const showed = { status: 'ready', kind: 'post', title: 'Two.', post: { text: 'Two.', media: ['https://pbs.test/p.jpg'] } } as const;
+    const pictures = ['p1', 'p2'].map((id) => ({ id, ratio: 1, uri: null }));
+    assert.match(pageOf(showed, { ...UNMOVED, pictures }).accessibilityLabel, /, 2 pictures$/);
+    assert.match(pageOf(showed, { ...UNMOVED, pictures: [] }).accessibilityLabel, /didn’t come through$/);
+  });
+
+  it('sees a further picture arrive by sync (#64)', () => {
+    const post = { status: 'ready', kind: 'post', post: { text: 'Two.' } } as const;
+    const withUri = (uri: string | null) => pageOf(post, { ...UNMOVED, pictures: [{ id: 'p1', ratio: 1, uri }] });
+    assert.deepEqual([samePage(withUri(null), withUri('file:///p1.webp')), samePage(withUri(null), withUri(null))], [false, true]);
   });
 
   it('has no imprint when the server knew neither author nor handle', () => {

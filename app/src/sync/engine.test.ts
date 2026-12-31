@@ -6,7 +6,7 @@ import { createFirstPullRepository } from '../db/firstPullRepository.ts';
 import { createItemsRepository } from '../db/itemsRepository.ts';
 import { createOutboxRepository } from '../db/outboxRepository.ts';
 import { createSqliteSyncStore } from '../db/sqliteSyncStore.ts';
-import { itemContent } from '../db/schema.ts';
+import { itemContent, itemPictures, SYNC_TABLE_ORDER } from '../db/schema.ts';
 import { createTestDeps } from '../db/testing/testDb.ts';
 import { NIL_ID } from './cursor.ts';
 import { createSyncEngine } from './engine.ts';
@@ -173,6 +173,27 @@ describe('sync engine: pull', () => {
     assert.equal(t.db.select().from(itemContent).all().length, 0);
   });
 
+  it('mirrors a post’s further pictures, and purges them with their item, whose own tombstones may lag (#64)', async () => {
+    t = setup({ overlapMs: 0 });
+    t.remote.write('items', { id: 'i1', source_url: URL, created_at: '2026-11-09T09:00:00+00:00' });
+    t.remote.write('item_pictures', { id: 'p1', item_id: 'i1', position: 1, image_url: 'https://pbs.test/1.jpg' });
+    t.remote.write('item_pictures', { id: 'p9', item_id: 'i9', position: 1 });
+    await t.engine.sync();
+    assert.equal(t.db.select().from(itemPictures).get()?.imageUrl, 'https://pbs.test/1.jpg');
+    t.remote.write('items', { id: 'i1', deleted_at: '2026-11-09T12:00:00+00:00' });
+    await t.engine.sync();
+    assert.deepEqual(t.db.select().from(itemPictures).all().map(({ id }) => id), ['p9']);
+  });
+
+  it('purges a tombstoned further picture while its item stays (#64)', async () => {
+    t.remote.write('items', { id: 'i1', source_url: URL, created_at: '2026-11-09T09:00:00+00:00' });
+    t.remote.write('item_pictures', { id: 'p1', item_id: 'i1', position: 1 });
+    await t.engine.sync();
+    t.remote.write('item_pictures', { id: 'p1', deleted_at: '2026-11-09T12:00:00+00:00' });
+    await t.engine.sync();
+    assert.deepEqual([t.db.select().from(itemPictures).all().length, t.items.getById('i1')?.id], [0, 'i1']);
+  });
+
   it('marks the first pull finished even when the server has nothing yet (#75)', async () => {
     await t.engine.sync();
     assert.equal(t.firstPulls.hasPulled(), true);
@@ -196,7 +217,7 @@ describe('sync engine: runs', () => {
     const t = setup();
     const reports = await Promise.all([t.engine.sync(), t.engine.sync(), t.engine.sync()]);
     assert.equal(reports[1], reports[2]);
-    assert.equal(t.remote.pulls.length, 6);
+    assert.equal(t.remote.pulls.length, SYNC_TABLE_ORDER.length * 2);
   });
 
   it('pushes a save made while a run is already past its push', async () => {
@@ -212,7 +233,7 @@ describe('sync engine: runs', () => {
     const t = setup();
     await t.engine.sync();
     await t.engine.sync();
-    assert.equal(t.remote.pulls.length, 6);
+    assert.equal(t.remote.pulls.length, SYNC_TABLE_ORDER.length * 2);
   });
 
   it('runs again after a failed run', async () => {

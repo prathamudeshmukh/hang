@@ -99,6 +99,13 @@
       "when": 1798710087527,
       "tag": "0013_search_index",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798722114610,
+      "tag": "0014_typical_starfox",
+      "breakpoints": true
     }
   ]
 }

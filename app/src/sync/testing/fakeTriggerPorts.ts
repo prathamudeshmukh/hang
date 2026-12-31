@@ -2,7 +2,7 @@ import { createFakeClock, type FakeClock } from '../../db/testing/testDb.ts';
 import type { SyncReport } from '../types.ts';
 import type { SyncTriggerPorts, Unsubscribe } from '../syncTriggers.ts';
 
-const REPORT: SyncReport = { pushed: 0, failed: 0, waiting: false, pulled: { collections: 0, items: 0, item_content: 0 } };
+const REPORT: SyncReport = { pushed: 0, failed: 0, waiting: false, pulled: { collections: 0, items: 0, item_content: 0, item_pictures: 0 } };
 
 interface Timer {
   readonly at: number;

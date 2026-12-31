@@ -14,6 +14,9 @@ export const usePostStyles = makeStyles(({ color }) => ({
   handle: { color: color.ink3 },
   seam: { height: HAIRLINE, backgroundColor: color.rule, marginVertical: POST_SEAM_GAP },
   picture: { borderRadius: RADIUS.print, overflow: 'hidden', backgroundColor: color.raised },
+  /** Out to the page's edges, past its margins. */
+  strip: { marginHorizontal: -SPACE.margin, flexGrow: 0 },
+  stripContent: { paddingHorizontal: SPACE.margin },
   /** Fetching fills in (DESIGN.md §7): the box waits dashed until its thumbnail comes. */
   waiting: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: color.ink3 },
   fill: { width: '100%', height: '100%' },

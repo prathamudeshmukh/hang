@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
-import type { CardMedia } from '@/grid/cardModel';
 import { POST_FIT, type PostFitStep } from '@/theme/typeScale';
 import { fitStep, type MeasuredStep, type WordsFit } from './postFit';
-import { answerCap, contentRoom, lostAnswerHeight, pictureBox, wordsRoom, type Box } from './postLayout';
+import { pictureStrip, type PictureStrip } from './pictureStrip';
+import type { PostPicture } from './postPictures';
+import { answerCap, contentRoom, lostAnswerHeight, wordsRoom, type Box } from './postLayout';
 
 type Slots = readonly (MeasuredStep | null)[];
 const UNMEASURED: Slots = POST_FIT.map(() => null);
@@ -38,8 +39,8 @@ export interface PostFitInput {
   readonly words: string | null;
   /** False when nobody signs: no imprint line, and no gap kept for one. */
   readonly signed: boolean;
-  readonly picture: CardMedia | null;
-  /** The post showed a picture that never came: its line answers the words instead (#110). */
+  readonly pictures: readonly PostPicture[];
+  /** The post showed pictures and none came: its line answers the words instead (#110). */
   readonly pictureLost: boolean;
   readonly pageHeight: number;
   readonly fontScale: number;
@@ -49,7 +50,7 @@ export interface PostFit {
   /** Null until measured; a picture-only post is ready as soon as the body is laid out. */
   readonly step: PostFitStep | null;
   readonly maxLines: number | null;
-  readonly picture: Box | null;
+  readonly strip: PictureStrip | null;
   readonly ready: boolean;
   /** True while the hidden settings still have to be laid out. */
   readonly measuring: boolean;
@@ -57,8 +58,8 @@ export interface PostFit {
 
 const stepOfSize = (fit: WordsFit | null) => POST_FIT.find(({ size }) => size === fit?.size) ?? null;
 
-/** Lays a post page out: which `post-fit` step the words take, and the picture's box (DESIGN.md §8). */
-export function usePostFit({ words, signed, picture, pictureLost, pageHeight, fontScale }: PostFitInput) {
+/** Lays a post page out: which `post-fit` step the words take, and its pictures' strip (DESIGN.md §8). */
+export function usePostFit({ words, signed, pictures, pictureLost, pageHeight, fontScale }: PostFitInput) {
   const [body, onBodyLayout] = useLaidOutBox();
   const [imprint, onImprintLayout] = useLaidOutBox();
   const { measured, onMeasured, key: measureKey } = useMeasuredSteps(`${body?.width ?? 0}:${fontScale}:${words ?? ''}`);
@@ -66,11 +67,11 @@ export function usePostFit({ words, signed, picture, pictureLost, pageHeight, fo
     const signing = signed ? (imprint?.height ?? null) : 0;
     const content = body && signing !== null ? contentRoom({ body: body.height, imprint: signed ? signing : null }) : null;
     const maxHeight = words && content !== null ? answerCap({ pageHeight, content, fontScale }) : content;
-    const box = body && picture && maxHeight !== null ? pictureBox({ width: body.width, ratio: picture.naturalRatio, maxHeight }) : null;
-    const answer = box?.height ?? (pictureLost ? lostAnswerHeight(fontScale) : null);
+    const strip = body && maxHeight !== null ? pictureStrip({ width: body.width, ratios: pictures.map(({ ratio }) => ratio), maxHeight }) : null;
+    const answer = strip?.height ?? (pictureLost ? lostAnswerHeight(fontScale) : null);
     const wordsFit = words && content !== null && measured ? fitStep(wordsRoom(content, answer), measured) : null;
     const ready = words ? wordsFit !== null : content !== null;
-    return { step: stepOfSize(wordsFit), maxLines: wordsFit?.maxLines ?? null, picture: box, ready, measuring: Boolean(words && body && !measured) };
-  }, [body, imprint, measured, picture, pictureLost, pageHeight, words, signed, fontScale]);
+    return { step: stepOfSize(wordsFit), maxLines: wordsFit?.maxLines ?? null, strip, ready, measuring: Boolean(words && body && !measured) };
+  }, [body, imprint, measured, pictures, pictureLost, pageHeight, words, signed, fontScale]);
   return { fit, onBodyLayout, onImprintLayout, onMeasured, measureKey };
 }

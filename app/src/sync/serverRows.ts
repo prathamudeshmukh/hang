@@ -71,10 +71,22 @@ const itemContentRow = z.object({
   ...syncColumns,
 });
 
+const itemPictureRow = z.object({
+  id: z.string().min(1),
+  item_id: z.string().min(1),
+  position: z.number().int(),
+  image_url: optionalText,
+  thumb_path: optionalText,
+  thumb_w: optionalInt,
+  thumb_h: optionalInt,
+  ...syncColumns,
+});
+
 const SERVER_ROW_SCHEMAS: Readonly<Record<SyncTableName, z.ZodType<ServerRow>>> = {
   collections: collectionRow,
   items: itemRow,
   item_content: itemContentRow,
+  item_pictures: itemPictureRow,
 };
 
 export function parseServerRow(tableName: SyncTableName, row: unknown): ServerRow {

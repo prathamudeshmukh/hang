@@ -122,7 +122,8 @@ function listsPicture(item: Item): boolean {
   return Array.isArray(media) && media.some((url) => typeof url === 'string');
 }
 
-function awaitsImage(item: Item, now: Date): boolean {
+/** The server still has the address and may yet make the thumbnail. */
+export function awaitsImage(item: Pick<Item, 'imageUrl' | 'updatedAt'>, now: Date): boolean {
   if (item.imageUrl === null || item.updatedAt === null) return false;
   return now.getTime() - Date.parse(item.updatedAt) < IMAGE_WAIT_MS;
 }

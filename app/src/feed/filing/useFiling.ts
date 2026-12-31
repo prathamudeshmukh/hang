@@ -31,6 +31,7 @@ export function useFiling(pending: PendingAdvance): FilingActions {
     return {
       file: (page: FeedPage, to: string | null) => filer.file({ id: page.card.id, placeId: page.placeId }, to),
       create: (page: FeedPage, name: string) => filer.create({ id: page.card.id, placeId: page.placeId }, name),
+      stay: pending.cancel,
     };
   }, [pending, screenReader]);
 }

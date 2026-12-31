@@ -33,9 +33,6 @@ export interface ThumbReport {
 const CONCURRENCY = 3;
 const SIGN_BATCH = 50;
 
-const chunks = <T>(list: readonly T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
-
 async function inPool<T>(tasks: readonly T[], worker: (task: T) => Promise<void>): Promise<void> {
   const queue = [...tasks];
   const lanes = Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
@@ -92,22 +89,24 @@ export function createThumbSync({ store, files, signer, log }: ThumbSyncDeps) {
     }
   }
 
-  async function download(): Promise<number> {
+  /** Asks what's missing again before each batch, so a link saved meanwhile goes ahead of a post's further pictures (#64). */
+  async function download(): Promise<Pick<ThumbReport, 'downloaded' | 'failed'>> {
+    const tried = new Set<string>();
+    const nextBatch = () => store.missing().filter(({ thumbPath }) => !tried.has(thumbPath)).slice(0, SIGN_BATCH);
     let downloaded = 0;
-    for (const batch of chunks(store.missing(), SIGN_BATCH)) {
+    for (let batch = nextBatch(); batch.length > 0; batch = nextBatch()) {
+      batch.forEach(({ thumbPath }) => tried.add(thumbPath));
       const urls = await signed(batch);
       await inPool(batch, async (thumb) => {
         if (await downloadOne(thumb, urls.get(thumb.thumbPath))) downloaded += 1;
       });
     }
-    return downloaded;
+    return { downloaded, failed: tried.size - downloaded };
   }
 
   async function pass(): Promise<ThumbReport> {
     const removed = await removeGoneFiles();
-    const before = store.missing().length;
-    const downloaded = await download();
-    return { downloaded, failed: before - downloaded, removed };
+    return { ...(await download()), removed };
   }
 
   let running: Promise<ThumbReport> | null = null;

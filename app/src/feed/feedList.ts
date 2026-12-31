@@ -1,12 +1,14 @@
 import type { CollectionsRepository } from '../db/collectionsRepository.ts';
 import type { ContentRepository } from '../db/contentRepository.ts';
 import type { ItemsRepository } from '../db/itemsRepository.ts';
+import type { PicturesRepository } from '../db/picturesRepository.ts';
 import type { Item } from '../db/schema.ts';
 import { listCard } from '../grid/listCard.ts';
 import type { RoomColourStore } from '../rooms/roomColourStore.ts';
 import type { ThumbStore } from '../thumbs/thumbStore.ts';
 import { toFeedPage, type FeedPage } from './feedPage.ts';
 import { asksFinished } from './carryOn/carryOn.ts';
+import { postPictures } from './post/postPictures.ts';
 import { filingOf } from './filing/filing.ts';
 import { placeName } from './moveChoices.ts';
 import { savedNote } from './savedNote.ts';
@@ -18,6 +20,7 @@ export interface FeedSources {
   readonly thumbs: Pick<ThumbStore, 'fileUris'>;
   readonly content: Pick<ContentRepository, 'openings'>;
   readonly rooms: Pick<RoomColourStore, 'all'>;
+  readonly pictures: Pick<PicturesRepository, 'further'>;
 }
 
 /** How each item stood when the feed opened, so a move shows as *moved to X* and a no says what it did (#133). */
@@ -44,11 +47,14 @@ export function readFeed(sources: FeedSources, { ids, origins }: FeedSnapshot, n
   const context = { thumbs: sources.thumbs.fileUris(), rooms: sources.rooms.all(), now };
   const collections = sources.collections.list();
   const openings = sources.content.openings(ids);
+  const further = sources.pictures.further(ids);
   return liveItems(sources, ids).map((item) => {
     const origin = origins.get(item.id);
     const moved = origin !== undefined && origin.collectionId !== item.collectionId;
     const standing = standingNote({ before: origin ?? item, now: item }, { collections, now });
-    return toFeedPage(listCard(item, context), {
+    const card = listCard(item, context);
+    return toFeedPage(card, {
+      pictures: postPictures(card, further.get(item.id) ?? [], now),
       summary: item.summary ?? item.description,
       opening: openings.get(item.id) ?? null,
       saved: savedNote(item.createdAt, now),

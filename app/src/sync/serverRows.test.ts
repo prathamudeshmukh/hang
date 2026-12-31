@@ -37,6 +37,11 @@ describe('parseServerRow', () => {
     assert.throws(() => parseServerRow('items', { ...ITEM, kind: 'podcast' }), /malformed items row.*kind/i);
   });
 
+  it('rejects a further picture without its place in the post (#64)', () => {
+    const picture = { id: 'p1', item_id: 'i1', updated_at: '2026-11-09T10:00:00+00:00' };
+    assert.throws(() => parseServerRow('item_pictures', picture), /malformed item_pictures row.*position/i);
+  });
+
   it('rejects a row without updated_at', () => {
     assert.throws(() => parseServerRow('item_content', { item_id: 'i1' }), /malformed item_content row.*updated_at/i);
   });
