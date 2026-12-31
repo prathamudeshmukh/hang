@@ -11,7 +11,7 @@ const LEAD = { ratio: 1.25, naturalRatio: 1.25, uri: 'file:///lead.webp' };
 const stored = (id: string, overrides: Partial<StoredPicture> = {}): StoredPicture =>
   ({ id, itemId: 'i1', imageUrl: `https://pbs.test/${id}.jpg`, thumbW: 1000, thumbH: 500, fileUri: `file:///${id}.webp`, updatedAt: LONG_AGO, ...overrides });
 const read = (further: readonly StoredPicture[], media: typeof LEAD | null = LEAD) =>
-  postPictures({ id: 'i1', media }, further, NOW);
+  postPictures({ id: 'i1', media, original: 'https://pbs.test/lead.jpg' }, further, NOW);
 
 describe('postPictures (#64)', () => {
   it('puts the lead first, then the others in posting order, each at its own shape', () => {
@@ -34,6 +34,10 @@ describe('postPictures (#64)', () => {
 
   it('starts with the next picture when the lead was lost', () => {
     assert.deepEqual(read([stored('p1')], null).map(({ id }) => id), ['p1']);
+  });
+
+  it('knows each one’s original, to zoom into', () => {
+    assert.deepEqual(read([stored('p1')]).map(({ original }) => original), ['https://pbs.test/lead.jpg', 'https://pbs.test/p1.jpg']);
   });
 
   it('sees a picture arrive, and nothing else as a change', () => {

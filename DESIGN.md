@@ -593,13 +593,20 @@ post with its media on top, a tap-to-zoom image on the usual split page, and pil
 - **Imprint, not a header:** directly under the last line, the author's name in upright Newsreader 16 then
   *@handle* in `screen-ink` at 64%. No name → *@handle* alone. Who said it signs the words; it never comes first.
 - **The picture answers:** across the seam, at its own shape, capped at 40% of the page height (a tall picture sits
-  narrower, left-aligned). The words fit the space left above. Tapping a picture opens it full screen (#64, to come).
+  narrower, left-aligned). The words fit the space left above. Tapping a picture opens it full screen (below).
 - **Several pictures** (#64) sit in one strip at one height, in posting order, 10 apart, and scroll sideways off both
   edges of the page. The first sets the height, taking at most 85% of the measure so the next one always shows; the
   40% cap still holds. A very wide first picture is cropped at the sides to keep the strip at least 120 tall, and no
   later picture is wider than the measure. One on its way holds its place dashed, in the first one's shape; one that
   was lost is left out and the strip closes up.
   A video or GIF answers with its frame (#110).
+- **A picture full screen** (#64): the picture whole on the screen and a count, *3 of 12* (none for a single picture),
+  nothing else. Swipe sideways for the next; pinch and double-tap zoom as on image pages, into the original. A tap or
+  a zoom hides the count, a tap or the next picture brings it back. Back closes it, zooming out first; so does pulling
+  the picture down, which shrinks it and lets the post show through (past 96dp or a quick flick; less, and it settles
+  back). It grows out of its place in the strip and shrinks back on the hero's flight curve, and the strip has moved to
+  the last picture seen. Reduce motion: a cross-fade. TalkBack: the page offers *View pictures*; each reads *Picture
+  3 of 12*, with next and previous.
 - **No picture came** (the post lists some, none has a thumbnail): across the seam, one line in the note voice,
   *the picture didn't come through*, so words ending on a colon still lead somewhere. Not a frame: dashed means
   still coming (#110).

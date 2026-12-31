@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,25 +7,28 @@ import { NoteText, PostFitText } from '@/theme/Text';
 import type { FeedPageViewProps } from '../FeedPageView';
 import { PICTURE_LOST } from '../feedCopy';
 import type { PostMedia } from '../feedPage';
-import { PAGE_ACTIONS, stepOf } from '../pageA11y';
+import { PAGE_ACTIONS, POST_ACTIONS, stepOf, viewsPictures } from '../pageA11y';
 import { useFeedTextFade, useFeedTrailFade, useHiddenUnderFlyer } from '../useFeedHero';
 import { FilingRow } from '../filing/FilingRow';
 import { PostImprint } from './PostImprint';
 import { PostMeasure } from './PostMeasure';
-import { PostStrip } from './PostStrip';
+import { PostStrip, type StripSide } from './PostStrip';
 import { isMostlyCjk } from './postFit';
 import { POST_NOTE_TOP } from './postLayout';
 import { usePostStyles } from './postStyles';
 import { usePostFit, type PostFit } from './usePostFit';
 import { PageNote } from '../carryOn/PageNote';
+import type { StripHandle } from './viewer/pictureViewer';
+import { usePagePictures } from './viewer/pictureViewerContext';
 
 interface WordsProps {
   readonly post: PostMedia;
   readonly fit: PostFit;
+  readonly side: StripSide;
 }
 
 /** The words at their fitted step, or, for a picture-only post, the pictures in their place (#59 decision 6). */
-function Words({ post, fit }: WordsProps) {
+function Words({ post, fit, side }: WordsProps) {
   if (post.words && fit.step) {
     return (
       <PostFitText step={fit.step} cjk={isMostlyCjk(post.words)} testID="feed-post-words" numberOfLines={fit.maxLines ?? undefined} ellipsizeMode="tail">
@@ -33,18 +36,18 @@ function Words({ post, fit }: WordsProps) {
       </PostFitText>
     );
   }
-  return !post.words && fit.strip ? <PostStrip pictures={post.pictures} strip={fit.strip} /> : null;
+  return !post.words && fit.strip ? <PostStrip pictures={post.pictures} strip={fit.strip} side={side} /> : null;
 }
 
 /** What answers the words under the seam: their pictures, or the line saying none came (#110). */
-function Answer({ post, fit }: WordsProps) {
+function Answer({ post, fit, side }: WordsProps) {
   const styles = usePostStyles();
   if (!post.words) return null;
   if (fit.strip) {
     return (
       <>
         <View style={styles.seam} />
-        <PostStrip pictures={post.pictures} strip={fit.strip} />
+        <PostStrip pictures={post.pictures} strip={fit.strip} side={side} />
       </>
     );
   }
@@ -66,6 +69,10 @@ export function PostPageView({ page, post, height, bottomInset, onOpen, onMove, 
   const trailFade = useFeedTrailFade();
   const { id } = page.card;
   const hidden = useHiddenUnderFlyer(id);
+  const strip = useRef<StripHandle>(null);
+  const { awayId, openPicture } = usePagePictures(id, strip);
+  const side = useMemo(() => ({ ref: strip, awayId, onPick: openPicture }), [awayId, openPicture]);
+  const [firstPicture] = post.pictures;
   const { fit, onBodyLayout, onImprintLayout, onMeasured, measureKey } = usePostFit({
     words: post.words,
     signed: post.imprint !== null,
@@ -84,10 +91,11 @@ export function PostPageView({ page, post, height, bottomInset, onOpen, onMove, 
         style={styles.content}
         accessible
         accessibilityLabel={page.accessibilityLabel}
-        accessibilityActions={PAGE_ACTIONS}
+        accessibilityActions={firstPicture ? POST_ACTIONS : PAGE_ACTIONS}
         onAccessibilityAction={(event) => {
           const step = stepOf(event);
           if (step) onStep(step);
+          if (firstPicture && viewsPictures(event)) openPicture(firstPicture.id);
         }}
       >
         <Animated.View style={textFade}>
@@ -96,7 +104,7 @@ export function PostPageView({ page, post, height, bottomInset, onOpen, onMove, 
         <View style={styles.body} onLayout={onBodyLayout}>
           {fit.measuring && post.words ? <PostMeasure key={measureKey} words={post.words} onMeasured={onMeasured} /> : null}
           <View style={[!fit.ready && styles.unsettled, hidden && styles.hidden]}>
-            <Words post={post} fit={fit} />
+            <Words post={post} fit={fit} side={side} />
           </View>
           <View style={!fit.ready && styles.unsettled}>
             <Animated.View style={trailFade}>
@@ -104,7 +112,7 @@ export function PostPageView({ page, post, height, bottomInset, onOpen, onMove, 
             </Animated.View>
           </View>
           <View style={!fit.ready && styles.unsettled}>
-            <Answer post={post} fit={fit} />
+            <Answer post={post} fit={fit} side={side} />
           </View>
         </View>
       </View>

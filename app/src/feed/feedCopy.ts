@@ -16,6 +16,12 @@ export function counterText(index: number, total: number): string | null {
   return index < 0 || total <= SINGLE ? null : `${index + 1} of ${total}`;
 }
 
+/** What TalkBack reads for a picture in the viewer (#64). */
+export function pictureLabel(index: number, total: number): string {
+  const count = counterText(index, total);
+  return count === null ? 'Picture' : `Picture ${count}`;
+}
+
 /** Null: moved somewhere no longer on the device. */
 export function movedNote(placeName: string | null): string {
   return placeName === null ? 'moved' : `moved to ${placeName}`;

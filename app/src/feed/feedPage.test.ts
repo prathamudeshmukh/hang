@@ -144,14 +144,14 @@ describe('toFeedPage: a post page’s parts (#59)', () => {
 
   it('counts its pictures for TalkBack, and only says they are lost when none came (#64)', () => {
     const showed = { status: 'ready', kind: 'post', title: 'Two.', post: { text: 'Two.', media: ['https://pbs.test/p.jpg'] } } as const;
-    const pictures = ['p1', 'p2'].map((id) => ({ id, ratio: 1, uri: null }));
+    const pictures = ['p1', 'p2'].map((id) => ({ id, ratio: 1, uri: null, original: null }));
     assert.match(pageOf(showed, { ...UNMOVED, pictures }).accessibilityLabel, /, 2 pictures$/);
     assert.match(pageOf(showed, { ...UNMOVED, pictures: [] }).accessibilityLabel, /didn’t come through$/);
   });
 
   it('sees a further picture arrive by sync (#64)', () => {
     const post = { status: 'ready', kind: 'post', post: { text: 'Two.' } } as const;
-    const withUri = (uri: string | null) => pageOf(post, { ...UNMOVED, pictures: [{ id: 'p1', ratio: 1, uri }] });
+    const withUri = (uri: string | null) => pageOf(post, { ...UNMOVED, pictures: [{ id: 'p1', ratio: 1, uri, original: null }] });
     assert.deepEqual([samePage(withUri(null), withUri('file:///p1.webp')), samePage(withUri(null), withUri(null))], [false, true]);
   });
 
