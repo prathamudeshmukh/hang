@@ -1,0 +1,55 @@
+# #143: a share sheet left open closes by itself, so Back in Hang is Hang's own.
+# From Home, signed in, with the run's item in the Inbox. Env (from run.sh): URL, URL_PATTERN, DEVICE.
+appId: app.hang
+---
+- runFlow:
+    when:
+      true: ${DEVICE == 'emulator'}
+    file: share-from-chrome.emulator.yaml
+- runFlow:
+    when:
+      true: ${DEVICE == 'phone'}
+    file: share-from-chrome.phone.yaml
+- extendedWaitUntil:
+    visible:
+      id: new-chip
+    timeout: 10000
+# Straight to Hang, with the sheet still open.
+- launchApp:
+    stopApp: false
+- scrollUntilVisible:
+    element:
+      id: home-greeting
+    direction: UP
+    speed: 80
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: inbox
+    timeout: 10000
+- tapOn:
+    id: inbox
+- extendedWaitUntil:
+    notVisible:
+      id: home-greeting
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 5000
+# Nothing of Hang's is left over the browser.
+- launchApp:
+    appId: com.android.chrome
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: com.android.chrome:id/menu_button
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: Share…|Share
+    timeout: 5000
+- back
+- launchApp:
+    stopApp: false

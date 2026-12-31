@@ -17,6 +17,9 @@ dist/
 web-build/
 expo-env.d.ts
 android/
+# Hand-written native code of the local Expo modules (the generated android/ stays out)
+!app/modules/*/android/
+app/modules/*/android/build/
 ios/
 .kotlin/
 .metro-health-check*

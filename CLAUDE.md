@@ -253,6 +253,11 @@ Sign-in (#77): the tagline is `signInTagline(unclaimedCount())` (`src/signIn/`),
 owns. The route is mounted under the splash while the session restores and the database may still be migrating,
 so `sign-in.tsx` draws only the wall until `status` leaves `restoring`.
 
+Leaving the share sheet (#143): ShareActivity and MainActivity share one React host, so `BackHandler.exitApp()` closes
+whichever is in front. The sheet closes its own window through `modules/share-sheet` (local Expo module, `finish(openedAt)`),
+and ShareActivity finishes itself in `onStop` unless the screen is off: left for another app, its link is in the Inbox.
+`useSheetMotion` runs `onLeave` (the push) once, from the slide-out or the unmount.
+
 Duplicate shares (#19): `supabase/functions/_shared/links/linkKey.ts` says when two links are the same thing; the app
 imports it by relative path (Metro watches only that folder), so keep it dependency-free. `src/share/sameLink.ts`
 finds the live item a share already is, and the capture opens on it (`kind: 'existing'`) instead of saving. The one-off

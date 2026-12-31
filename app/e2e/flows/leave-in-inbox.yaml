@@ -6,6 +6,5 @@ appId: app.hang
     visible: Where does it hang\?|Saved.*|.*Inbox.*
     timeout: 10000
 - back
-- runFlow: sheet-closed.yaml
 - launchApp:
     stopApp: false

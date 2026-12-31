@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { parseShare, type ShareIntentProps } from './parseShare';
 import type { ShareOpening } from './shareCapture';
 import { createAppShareCapture } from './shareSession';
+import { closeShareWindow } from './shareWindow';
 import { canSave, sheetHint } from './sheetNote';
 import { SheetPreview } from './SheetPreview';
 import { useNewCollections } from './useNewCollections';
@@ -19,7 +20,7 @@ import { useSheetMotion } from './useSheetMotion';
 
 export interface ShareSheetProps extends ShareIntentProps {
   /** System.currentTimeMillis() when ShareActivity was created. */
-  readonly openedAt?: number;
+  readonly openedAt: number;
 }
 
 /** A saved or re-shared link asks where it hangs; nothing else on the sheet can be filed. */
@@ -50,15 +51,16 @@ function Sheet({ openedAt, ...intent }: ShareSheetProps) {
     });
   }, [capture, share]);
 
-  const leaveInInbox = useCallback(() => void capture.close(), [capture]);
-  const { close, isClosing, pan, sheetStyle, scrimStyle } = useSheetMotion(leaveInInbox);
+  const onLeave = useCallback(() => void capture.close(), [capture]);
+  const closeWindow = useCallback(() => closeShareWindow(openedAt), [openedAt]);
+  const { close, isClosing, pan, sheetStyle, scrimStyle } = useSheetMotion({ onLeave, closeWindow });
 
   /** Files before the slide-out starts, so the choice is on disk even if the process dies mid-animation. */
   const save = () => {
     const itemId = itemIdOf(opening);
     if (itemId === null || selected === null || !canSave(opening, selected) || isClosing()) return;
     capture.file(itemId, selected);
-    close(leaveInInbox);
+    close();
   };
 
   const choosing = takesChoice(opening);
@@ -68,13 +70,13 @@ function Sheet({ openedAt, ...intent }: ShareSheetProps) {
   return (
     <View style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => close(leaveInInbox)} accessibilityLabel="Leave it in Inbox" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Leave it in Inbox" />
       </Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View
           style={[styles.sheet, lift, sheetStyle]}
           onLayout={() => {
-            if (__DEV__ && openedAt) console.info(`Share sheet laid out ${Date.now() - openedAt} ms after ShareActivity started`);
+            if (__DEV__) console.info(`Share sheet laid out ${Date.now() - openedAt} ms after ShareActivity started`);
           }}
         >
           <View style={styles.handle} />

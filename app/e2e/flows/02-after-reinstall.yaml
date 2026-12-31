@@ -11,6 +11,8 @@ name: Still there after reinstall
 # #124: before up-next.yaml, whose Not now keeps the run's link out of the evening note.
 - runFlow: evening.yaml
 - runFlow: up-next.yaml
+# #143: needs the run's item in the Inbox, so before it is filed.
+- runFlow: sheet-left-behind.yaml
 # Last: it takes the run's item out of the Inbox, which everything above relies on.
 - runFlow: share-into-new-room.yaml
 - runFlow: file-from-feed.yaml
