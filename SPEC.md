@@ -252,6 +252,7 @@ items (
   tags            text[],            -- AI, search-only
   site_name       text,
   author          text,
+  brand           text,              -- who makes what a shop page sells, search-only (#149)
   published_at    timestamptz,
   duration_s      int,               -- video
   reading_min     int,               -- article

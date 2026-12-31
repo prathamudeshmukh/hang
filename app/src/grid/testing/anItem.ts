@@ -18,6 +18,7 @@ const BLANK_ITEM: Item = {
   tags: null,
   siteName: null,
   author: null,
+  brand: null,
   publishedAt: null,
   durationS: null,
   readingMin: null,

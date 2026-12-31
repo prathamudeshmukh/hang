@@ -1,3 +1,4 @@
+import { readBrand } from '../brand.ts';
 import { isShopPage } from '../shop.ts';
 import { isHtml } from '../text.ts';
 import type { ContentSource } from '../types.ts';
@@ -10,6 +11,6 @@ export const shopPage: ContentSource = {
   extract: async (ctx) => {
     const page = await ctx.page();
     if (!isHtml(page.contentType) || !isShopPage(page.body)) return null;
-    return { ...linkCard(page, ctx.sharedTitle), adapter: 'shopPage' };
+    return { ...linkCard(page, ctx.sharedTitle), adapter: 'shopPage', brand: readBrand(page.body) };
   },
 };

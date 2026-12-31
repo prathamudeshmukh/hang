@@ -270,6 +270,11 @@ that get theirs from `supabase/functions/scripts/backfill-content/run.ts` (dry r
 tombstoned; a `generic` result is a failed fetch, never a shop). Other articles have their *stored* text trimmed to
 its first sentence, so a page edited since never replaces what was saved.
 
+Brand (#149): `shopPage` keeps who makes the product (`_shared/extraction/brand.ts`: `product:brand`, `og:brand`, then
+JSON-LD) in `items.brand`, for search only (#141). Shop pages saved before get theirs from
+`supabase/functions/scripts/backfill-brand/run.ts` (fetches each page again, writes `brand` only; dry run unless `--apply`;
+service-role key). Apply it only once the phone runs a version that knows the column: an older one drops it for good.
+
 Post pictures (#110): the mirror keeps a video's or GIF's frame as the post's picture; a post that lists a picture with
 no thumbnail says *the picture didn't come through* (`card.pictureLost`). Posts saved before get theirs from
 `supabase/functions/scripts/backfill-post-pictures/run.ts` (re-extracts, writes `post` and `image_url`; dry run unless

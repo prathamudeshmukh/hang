@@ -5,6 +5,7 @@ import type { ClaimedItem, EmbedJson, ItemPatch, PostJson } from './types.ts';
 
 const MAX_TITLE_LENGTH = 500;
 const MAX_TEXT_LENGTH = 1000;
+const MAX_BRAND_LENGTH = 200;
 const MAX_URL_LENGTH = 4096;
 const WEB_PROTOCOLS = new Set(['http:', 'https:']);
 
@@ -69,6 +70,7 @@ export function toItemPatch(item: ClaimedItem, extracted: Extracted): ItemPatch 
     raw_title: rawTitle,
     site_name: clean(extracted.siteName) ?? hostLabel(canonical),
     author: clean(extracted.author),
+    brand: clean(extracted.brand, MAX_BRAND_LENGTH),
     description: cleanDescription({ description: extracted.description, title: extracted.title }),
     duration_s: wholeNumber(extracted.durationSeconds),
     reading_min: wholeNumber(extracted.readingMinutes),

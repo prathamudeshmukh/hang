@@ -85,6 +85,13 @@
       "when": 1797586718016,
       "tag": "0011_slimy_pixie",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798709461489,
+      "tag": "0012_solid_gertrude_yorkes",
+      "breakpoints": true
     }
   ]
 }
