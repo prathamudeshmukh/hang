@@ -8,6 +8,8 @@ export interface FilingActions {
   readonly file: (page: FeedPage, collectionId: string | null) => void;
   /** + New's Enter: create the collection and file into it. */
   readonly create: (page: FeedPage, name: string) => CreateOutcome;
+  /** The reader has turned to this page's pictures (#64): don't move on from it. */
+  readonly stay: () => void;
 }
 
 const FilingActionsContext = createContext<FilingActions | null>(null);

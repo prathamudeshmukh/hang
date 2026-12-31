@@ -29,6 +29,7 @@ const COLUMN_MAPS: Readonly<Record<SyncTableName, ColumnMaps>> = {
   collections: buildColumnMaps('collections'),
   items: buildColumnMaps('items'),
   item_content: buildColumnMaps('item_content'),
+  item_pictures: buildColumnMaps('item_pictures'),
 };
 
 export function toServerShape(tableName: SyncTableName, values: LocalValues): ServerRow {

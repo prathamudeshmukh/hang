@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 import { db } from '@/db/client';
 import { createContentRepository } from '@/db/contentRepository';
 import { createItemsRepository } from '@/db/itemsRepository';
+import { createPicturesRepository } from '@/db/picturesRepository';
 import { systemClock } from '@/db/types';
 import { appCollections } from '@/home/appListSources';
 import { errorMessage } from '@/home/openItem';
@@ -20,7 +21,14 @@ const warn = (message: string) => console.warn(message);
 const items = createItemsRepository({ db, clock: systemClock });
 
 export const feedContent = createContentRepository(db);
-export const feedSources: FeedSources = { items, collections: appCollections, thumbs: createThumbStore(db), content: feedContent, rooms: createRoomColourStore(db) };
+export const feedSources: FeedSources = {
+  items,
+  collections: appCollections,
+  thumbs: createThumbStore(db),
+  content: feedContent,
+  rooms: createRoomColourStore(db),
+  pictures: createPicturesRepository(db),
+};
 
 /** Pushes the feed route on the list as the opener shows it, starting at `start`. Openers go through the hero (#32). */
 export function pushFeedRoute(ids: readonly string[], start: string, scope: Scope): void {

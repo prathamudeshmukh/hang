@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, describe, it } from 'node:test';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { ITEMS_CHANGES } from './realtimeItems.ts';
+import { ITEMS_CHANGES, PICTURES_CHANGES } from './realtimeItems.ts';
 
 const API_URL = process.env.API_URL;
 const ANON_KEY = process.env.ANON_KEY;
@@ -49,6 +49,8 @@ async function listen(client: SupabaseClient) {
         seen.push(id);
         waiters.get(id)?.();
       })
+      // Written by the server only, so just the subscription is proved here: it fails if the table isn't published (#64).
+      .on('postgres_changes', PICTURES_CHANGES, () => undefined)
       .subscribe((status, error) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') reject(error ?? new Error(status));
       });

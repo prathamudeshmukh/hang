@@ -5,9 +5,11 @@ const FAILED_STATUSES: ReadonlySet<string> = new Set(['CHANNEL_ERROR', 'TIMED_OU
 
 /** Every change to the user's items; RLS limits it to their rows (init migration, `supabase_realtime`). */
 export const ITEMS_CHANGES = { event: '*', schema: 'public', table: 'items' } as const;
+/** A post's further pictures finish after its item's last change (#64). */
+export const PICTURES_CHANGES = { event: '*', schema: 'public', table: 'item_pictures' } as const;
 
 interface RealtimeChannelLike {
-  on(type: 'postgres_changes', filter: typeof ITEMS_CHANGES, callback: () => void): RealtimeChannelLike;
+  on(type: 'postgres_changes', filter: typeof ITEMS_CHANGES | typeof PICTURES_CHANGES, callback: () => void): RealtimeChannelLike;
   subscribe(callback: (status: string, error?: Error) => void): RealtimeChannelLike;
 }
 
@@ -33,11 +35,13 @@ export function createItemsRealtime({ client, log }: ItemsRealtimeDeps): SyncTri
     subscribe({ onChange, onError }) {
       let open = true;
       opened += 1;
+      const signal = () => {
+        if (open) onChange();
+      };
       const channel = client
         .channel(`${TOPIC_PREFIX}-${opened}`)
-        .on('postgres_changes', ITEMS_CHANGES, () => {
-          if (open) onChange();
-        })
+        .on('postgres_changes', ITEMS_CHANGES, signal)
+        .on('postgres_changes', PICTURES_CHANGES, signal)
         .subscribe((status, error) => {
           if (open && FAILED_STATUSES.has(status)) onError(error ? `${status} (${error.message})` : status);
         });

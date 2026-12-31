@@ -5,7 +5,7 @@ import type { AuthBackend, AuthSessionDeps, AuthUser, IdTokenResult } from '../t
 export const ALICE: AuthUser = { id: '11111111-1111-4111-8111-111111111111', email: 'alice@example.com' };
 export const BOB: AuthUser = { id: '22222222-2222-4222-8222-222222222222', email: 'bob@example.com' };
 
-export const EMPTY_REPORT: SyncReport = { pushed: 0, failed: 0, waiting: false, pulled: { collections: 0, items: 0, item_content: 0 } };
+export const EMPTY_REPORT: SyncReport = { pushed: 0, failed: 0, waiting: false, pulled: { collections: 0, items: 0, item_content: 0, item_pictures: 0 } };
 
 export interface Deferred<T> {
   readonly promise: Promise<T>;

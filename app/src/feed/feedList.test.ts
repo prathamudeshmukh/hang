@@ -5,7 +5,8 @@ import { eq } from 'drizzle-orm';
 import { createCollectionsRepository } from '../db/collectionsRepository.ts';
 import { createContentRepository } from '../db/contentRepository.ts';
 import { createItemsRepository } from '../db/itemsRepository.ts';
-import { itemContent, items, type Item } from '../db/schema.ts';
+import { createPicturesRepository } from '../db/picturesRepository.ts';
+import { itemContent, itemPictures, items, type Item } from '../db/schema.ts';
 import { createTestDeps } from '../db/testing/testDb.ts';
 import { createRoomColourStore } from '../rooms/roomColourStore.ts';
 import { roomColours } from '../rooms/roomColours.ts';
@@ -23,13 +24,15 @@ function setup() {
     thumbs: createThumbStore(deps.db),
     content: createContentRepository(deps.db),
     rooms: createRoomColourStore(deps.db),
+    pictures: createPicturesRepository(deps.db),
   };
   sources.collections.create({ id: 'c1', name: 'Reading' });
   sources.collections.create({ id: 'c2', name: 'Recipes' });
   const save = (id: string, collectionId: string | null = 'c1') => sources.items.save({ id, sourceUrl: URL, collectionId });
   const update = (id: string, changes: Partial<Item>) => deps.db.update(items).set(changes).where(eq(items.id, id)).run();
   const addText = (itemId: string, text: string) => deps.db.insert(itemContent).values({ itemId, text }).run();
-  return { ...sources, sources, save, update, addText };
+  const addPicture = (id: string, itemId: string, position: number) => deps.db.insert(itemPictures).values({ id, itemId, position, thumbW: 800, thumbH: 600 }).run();
+  return { ...sources, sources, save, update, addText, addPicture };
 }
 
 const idsOf = (pages: readonly { readonly card: { readonly id: string } }[]) => pages.map(({ card }) => card.id);
@@ -67,6 +70,14 @@ describe('readFeed', () => {
     s.update('a', { status: 'ready', kind: 'link', description: 'A single-binary TUI for SQLite files.' });
     s.update('b', { status: 'ready', kind: 'link', description: 'From the page.', summary: 'From the AI.' });
     assert.deepEqual(readFeed(s.sources, { ids, origins }, CARD_NOW).map((page) => page.summary), ['A single-binary TUI for SQLite files.', 'From the AI.']);
+  });
+
+  it('gives a post page all its pictures (#64)', () => {
+    s.update('a', { status: 'ready', kind: 'post', post: { text: 'Three.' }, thumbW: 800, thumbH: 600 });
+    s.addPicture('p2', 'a', 2);
+    s.addPicture('p1', 'a', 1);
+    const [{ media }] = readFeed(s.sources, { ids: ['a'], origins: new Map() }, CARD_NOW);
+    assert.deepEqual(media.kind === 'post' && media.pictures.map(({ id }) => id), ['a', 'p1', 'p2']);
   });
 
   it('tells a link how long it has hung', () => {

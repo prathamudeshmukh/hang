@@ -298,6 +298,12 @@ the table. No address and no thumbnail means the picture is lost. Posts saved be
 `supabase/functions/scripts/backfill-item-pictures/run.ts` (reads the stored `post.media`, never the source, ten rows
 every 5 s; dry run unless `--apply`; service-role key).
 
+On the phone (#64) `item_pictures` is mirrored like `item_content`, and `thumb_files` holds these files too, under the
+picture's id. `thumbStore.missing` lists every lead before any of them, and `thumbSync` asks again before each batch, so
+a new save never waits behind a big post. Realtime listens to both tables. `readFeed` gives a post page its `pictures`
+(pure `postPictures`: lead first, coming ones without a `uri`, lost ones left out); pure `pictureStrip` lays them out for
+`usePostFit`, and `PostStrip` draws them. The grid, Home, rooms and the hero still use only the lead.
+
 YouTube pictures (#107): the `youtube` adapter asks for 16:9 `maxresdefault` (checked with the context's
 `imageExists` HEAD port), else `mqdefault`; oEmbed's `hqdefault` is 4:3 with the frame letterboxed. Items saved before
 get theirs from `supabase/functions/scripts/backfill-youtube-thumbs/run.ts` (rewrites `image_url` only; dry run unless

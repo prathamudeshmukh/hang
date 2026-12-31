@@ -7,7 +7,7 @@ import { createTestDb } from './testDb.ts';
 const INDEX_TABLES = ['items_fts', 'item_text_fts'];
 
 describe('local migrations', () => {
-  it('create the three mirrored tables plus outbox, sync_state, first_pull, device_owner, thumb_files, room_colours, up_next_picks, evening_notes and evening_prefs', () => {
+  it('create the four mirrored tables plus outbox, sync_state, first_pull, device_owner, thumb_files, room_colours, up_next_picks, evening_notes and evening_prefs', () => {
     const db = createTestDb();
     const rows = db.all<{ name: string }>(
       sql`select name from sqlite_master where type = 'table' order by name`,
@@ -15,7 +15,7 @@ describe('local migrations', () => {
     const appTables = rows.map((row) => row.name).filter((name) => !name.startsWith('__') && !name.startsWith('sqlite_') && !name.includes('_fts'));
     assert.deepEqual(
       appTables,
-      ['collections', 'device_owner', 'evening_notes', 'evening_prefs', 'first_pull', 'item_content', 'items', 'outbox', 'room_colours', 'sync_state', 'thumb_files', 'up_next_picks'],
+      ['collections', 'device_owner', 'evening_notes', 'evening_prefs', 'first_pull', 'item_content', 'item_pictures', 'items', 'outbox', 'room_colours', 'sync_state', 'thumb_files', 'up_next_picks'],
     );
   });
 

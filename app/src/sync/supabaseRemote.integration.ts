@@ -56,7 +56,7 @@ describe('supabase remote against the local stack', () => {
     const tablet = device(alice, 1);
     const pulled = await tablet.engine.sync();
     assert.equal(pushed.pushed, 3);
-    assert.deepEqual(pulled.pulled, { collections: 1, items: 2, item_content: 0 });
+    assert.deepEqual(pulled.pulled, { collections: 1, items: 2, item_content: 0, item_pictures: 0 });
     assert.equal(tablet.items.listInCollection(collectionId).length, 1);
   });
 
@@ -116,7 +116,7 @@ describe('supabase remote against the local stack', () => {
     const report = await bob.engine.sync();
     const aliceAgain = device(aliceClient);
     await aliceAgain.engine.sync();
-    assert.deepEqual(report.pulled, { collections: 0, items: 0, item_content: 0 });
+    assert.deepEqual(report.pulled, { collections: 0, items: 0, item_content: 0, item_pictures: 0 });
     assert.equal(aliceAgain.items.getById(id)?.sourceUrl, 'https://example.com/alice');
   });
 

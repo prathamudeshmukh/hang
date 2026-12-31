@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { items } from '../db/schema.ts';
+import { itemPictures, items } from '../db/schema.ts';
 import { createTestDeps } from '../db/testing/testDb.ts';
 import type { HangDb } from '../db/types.ts';
 import { createThumbStore, type ThumbStore } from './thumbStore.ts';
@@ -67,6 +67,25 @@ describe('thumb sync', () => {
     assert.deepEqual(report, { downloaded: 5, failed: 0, removed: 0 });
     assert.deepEqual([files.maxInFlight, files.downloads[0]], [3, fileOf('e')]);
     assert.deepEqual([...store.fileUris().keys()].sort(), ['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('takes a link saved during a long run before the rest of the backlog (#64)', async () => {
+    seedReady(db, ['post']);
+    const backlog = Array.from({ length: 120 }, (_, i) => `p${i}`);
+    backlog.forEach((id, i) => db.insert(itemPictures).values({ id, itemId: 'post', position: i + 1, thumbPath: pathOf(id) }).run());
+    const base = fakeFiles();
+    let saved = false;
+    const files: FakeFiles = {
+      ...base,
+      download: async (url, uri) => {
+        if (!saved) seedReady(db, ['late']);
+        saved = true;
+        await base.download(url, uri);
+      },
+    };
+    const report = await createThumbSync(deps(files)).run();
+    assert.equal(report.downloaded, 122);
+    assert.ok(base.downloads.indexOf(fileOf('late')) < 60);
   });
 
   it('skips a failed download, keeps going, and tries it again next run without logging the url', async () => {

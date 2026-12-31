@@ -1,9 +1,10 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
-import { items, thumbFiles, type ItemKind, type ThumbFile } from '../db/schema.ts';
+import { itemPictures, items, thumbFiles, type ItemKind, type ThumbFile } from '../db/schema.ts';
 import { liveItem, onWall } from '../db/onWall.ts';
 import type { HangDb } from '../db/types.ts';
 
 export interface MissingThumb {
+  /** The item's id, or a further picture's (#64). */
   readonly itemId: string;
   readonly thumbPath: string;
   /** The file an earlier thumbnail is in, kept on screen until the new one has downloaded (#107). */
@@ -12,10 +13,13 @@ export interface MissingThumb {
 
 /** Which items need a thumbnail file, and which files no longer have a live item (SPEC §4, #27). */
 export interface ThumbStore {
-  /** Ready, live items (let go ones too, for the way back) with a server thumbnail and no file made from it, newest first. */
+  /**
+   * Ready, live items (let go ones too, for the way back) with a server thumbnail and no file made from it, newest first;
+   * then the same for posts' further pictures (#64), so a new save never waits behind them.
+   */
   missing(): readonly MissingThumb[];
   record(file: RecordedThumb): void;
-  /** Recorded files whose item is tombstoned or gone. */
+  /** Recorded files whose item (or further picture) is tombstoned or gone. */
   stale(): readonly Pick<ThumbFile, 'itemId' | 'fileUri'>[];
   forget(itemIds: readonly string[]): void;
   all(): readonly ThumbFile[];
@@ -38,7 +42,16 @@ export interface RecordedThumb {
 const PHOTO_KINDS: readonly ItemKind[] = ['image', 'video', 'post'];
 
 /** No file yet, or one made from another path; a file recorded before paths were kept counts as another path. */
-const noCurrentFile = or(isNull(thumbFiles.itemId), isNull(thumbFiles.thumbPath), ne(thumbFiles.thumbPath, items.thumbPath));
+const noCurrentFile = (table: typeof items | typeof itemPictures) =>
+  or(isNull(thumbFiles.itemId), isNull(thumbFiles.thumbPath), ne(thumbFiles.thumbPath, table.thumbPath));
+
+interface ThumbRow {
+  readonly itemId: string;
+  readonly thumbPath: string | null;
+  readonly fileUri: string | null;
+}
+
+const withPath = ({ itemId, thumbPath, fileUri }: ThumbRow): readonly MissingThumb[] => (thumbPath ? [{ itemId, thumbPath, fileUri }] : []);
 
 interface CollectionFile {
   readonly collectionId: string | null;
@@ -51,16 +64,30 @@ function groupNewest(rows: readonly CollectionFile[]): ReadonlyMap<string, reado
     collectionId ? groups.set(collectionId, [...(groups.get(collectionId) ?? []), fileUri]) : groups, new Map<string, readonly string[]>());
 }
 
+const readyItem = and(eq(items.status, 'ready'), liveItem);
+
+function missingLeads(db: HangDb): readonly ThumbRow[] {
+  return db.select({ itemId: items.id, thumbPath: items.thumbPath, fileUri: thumbFiles.fileUri })
+    .from(items)
+    .leftJoin(thumbFiles, eq(thumbFiles.itemId, items.id))
+    .where(and(readyItem, isNotNull(items.thumbPath), noCurrentFile(items)))
+    .orderBy(desc(items.createdAt))
+    .all();
+}
+
+function missingFurther(db: HangDb): readonly ThumbRow[] {
+  return db.select({ itemId: itemPictures.id, thumbPath: itemPictures.thumbPath, fileUri: thumbFiles.fileUri })
+    .from(itemPictures)
+    .innerJoin(items, eq(items.id, itemPictures.itemId))
+    .leftJoin(thumbFiles, eq(thumbFiles.itemId, itemPictures.id))
+    .where(and(readyItem, isNull(itemPictures.deletedAt), isNotNull(itemPictures.thumbPath), noCurrentFile(itemPictures)))
+    .orderBy(desc(items.createdAt), asc(items.id), asc(itemPictures.position))
+    .all();
+}
+
 export function createThumbStore(db: HangDb): ThumbStore {
   return {
-    missing: () =>
-      db.select({ itemId: items.id, thumbPath: items.thumbPath, fileUri: thumbFiles.fileUri })
-        .from(items)
-        .leftJoin(thumbFiles, eq(thumbFiles.itemId, items.id))
-        .where(and(eq(items.status, 'ready'), liveItem, isNotNull(items.thumbPath), noCurrentFile))
-        .orderBy(desc(items.createdAt))
-        .all()
-        .flatMap(({ itemId, thumbPath, fileUri }) => (thumbPath ? [{ itemId, thumbPath, fileUri }] : [])),
+    missing: () => [...missingLeads(db), ...missingFurther(db)].flatMap(withPath),
     record: ({ itemId, fileUri, thumbPath }) => {
       db.insert(thumbFiles).values({ itemId, fileUri, thumbPath })
         .onConflictDoUpdate({ target: thumbFiles.itemId, set: { fileUri, thumbPath } })
@@ -70,7 +97,8 @@ export function createThumbStore(db: HangDb): ThumbStore {
       db.select({ itemId: thumbFiles.itemId, fileUri: thumbFiles.fileUri })
         .from(thumbFiles)
         .leftJoin(items, eq(items.id, thumbFiles.itemId))
-        .where(or(isNull(items.id), isNotNull(items.deletedAt)))
+        .leftJoin(itemPictures, eq(itemPictures.id, thumbFiles.itemId))
+        .where(and(or(isNull(items.id), isNotNull(items.deletedAt)), or(isNull(itemPictures.id), isNotNull(itemPictures.deletedAt))))
         .all(),
     forget: (itemIds) => {
       if (itemIds.length > 0) db.delete(thumbFiles).where(inArray(thumbFiles.itemId, [...itemIds])).run();

@@ -2,6 +2,7 @@ import { joinNote } from '../grid/catalogueNote.ts';
 import { postWords, sameCard, type CardMedia, type CardModel } from '../grid/cardModel.ts';
 import { actionFor, movedNote, PICTURE_LOST, type FeedAction } from './feedCopy.ts';
 import { sameFiling, type Filing } from './filing/filing.ts';
+import { leadPicture, samePictures, type PostPicture } from './post/postPictures.ts';
 
 export type FeedMedia =
   /** Thumbnails crop to fill the top of the page (#31). */
@@ -27,14 +28,15 @@ export interface Imprint {
   readonly handle: string | null;
 }
 
-/** A post page set as a broadside (DESIGN.md §8): the words, who signs them, the picture that answers them. */
+/** A post page set as a broadside (DESIGN.md §8): the words, who signs them, the pictures that answer them. */
 export interface PostMedia {
   readonly kind: 'post';
-  /** Null for a picture-only post: the picture takes the words' place. */
+  /** Null for a picture-only post: the pictures take the words' place. */
   readonly words: string | null;
   readonly imprint: Imprint | null;
-  readonly picture: CardMedia | null;
-  /** It showed a picture that never came (#110): the page says so where the picture would be. */
+  /** All it showed that are here or on their way, in posting order (#64). */
+  readonly pictures: readonly PostPicture[];
+  /** It showed pictures and none came (#110): the page says so where they would be. */
   readonly pictureLost: boolean;
 }
 
@@ -76,12 +78,16 @@ export interface FeedPage {
   readonly accessibilityLabel: string;
 }
 
+const picturesOf = ({ media }: FeedPage): readonly PostPicture[] => (media.kind === 'post' ? media.pictures : []);
+
 /** Pages are rebuilt on every live-query refresh; this keeps unchanged ones from redrawing. */
 export function samePage(a: FeedPage, b: FeedPage): boolean {
-  return sameCard(a.card, b.card) && a.note === b.note && a.summary === b.summary && a.opening?.text === b.opening?.text && a.placeId === b.placeId && sameFiling(a.filing, b.filing) && a.asksFinished === b.asksFinished && a.letGo === b.letGo;
+  return sameCard(a.card, b.card) && a.note === b.note && a.summary === b.summary && a.opening?.text === b.opening?.text && a.placeId === b.placeId && sameFiling(a.filing, b.filing) && a.asksFinished === b.asksFinished && a.letGo === b.letGo && samePictures(picturesOf(a), picturesOf(b));
 }
 
 export interface FeedPageExtras {
+  /** A post's pictures, lead included (#64); without them the page has the card's own. */
+  readonly pictures?: readonly PostPicture[];
   readonly summary: string | null;
   /** The start of the item's reader text, when it has any (#61). */
   readonly opening?: string | null;
@@ -100,7 +106,8 @@ export interface FeedPageExtras {
 /** The same words the post's print sets (#58), so a flight never lands words on a page without them. */
 function postMediaOf(card: CardModel): PostMedia {
   const { author, handle, pictureLost } = card;
-  return { kind: 'post', words: postWords(card), imprint: author || handle ? { author, handle } : null, picture: card.media, pictureLost };
+  const pictures = leadPicture(card);
+  return { kind: 'post', words: postWords(card), imprint: author || handle ? { author, handle } : null, pictures, pictureLost };
 }
 
 export function feedMediaOf(card: CardModel): FeedMedia {
@@ -137,14 +144,23 @@ function noteOf(card: CardModel, { movedTo, saved, standing }: FeedPageExtras): 
   return card.variant === 'link' ? joinNote([card.note, saved ?? null]) : card.note;
 }
 
-/** The card's label, plus what the page alone says: a post's picture never came (#110). */
+/** The card's label, plus what the page alone says: how many pictures (#64), or that none came (#110). */
 function labelOf(card: CardModel, media: FeedMedia): string {
-  return media.kind === 'post' && media.pictureLost ? `${card.accessibilityLabel}, ${PICTURE_LOST}` : card.accessibilityLabel;
+  if (media.kind !== 'post') return card.accessibilityLabel;
+  const { pictureLost, pictures } = media;
+  if (pictureLost) return `${card.accessibilityLabel}, ${PICTURE_LOST}`;
+  return pictures.length > 1 ? `${card.accessibilityLabel}, ${pictures.length} pictures` : card.accessibilityLabel;
+}
+
+/** A post page shows every picture, not just the card's; it lost its picture only when none came (#64). */
+function withPictures(media: FeedMedia, pictures: readonly PostPicture[] | undefined): FeedMedia {
+  if (media.kind !== 'post' || !pictures) return media;
+  return { ...media, pictures, pictureLost: media.pictureLost && pictures.length === 0 };
 }
 
 export function toFeedPage(card: CardModel, extras: FeedPageExtras): FeedPage {
   const opening = openingOf(card, extras.opening);
-  const media = pageMediaOf(card, opening !== null);
+  const media = withPictures(pageMediaOf(card, opening !== null), extras.pictures);
   return {
     card,
     media,

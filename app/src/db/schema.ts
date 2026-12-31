@@ -101,6 +101,24 @@ export const itemContent = sqliteTable('item_content', {
   deletedAt: text('deleted_at'),
 });
 
+/** A post's pictures after its lead, which stays on `items` (#64). Server-written; mirrored to draw the strip. */
+export const itemPictures = sqliteTable(
+  'item_pictures',
+  {
+    id: text('id').primaryKey(),
+    itemId: text('item_id').notNull(),
+    /** Place in the post; the lead is 0. */
+    position: integer('position').notNull(),
+    imageUrl: text('image_url'),
+    thumbPath: text('thumb_path'),
+    thumbW: integer('thumb_w'),
+    thumbH: integer('thumb_h'),
+    updatedAt: text('updated_at'),
+    deletedAt: text('deleted_at'),
+  },
+  (table) => [index('item_pictures_item').on(table.itemId, table.position)],
+);
+
 export type OutboxOp = 'upsert' | 'patch';
 export type OutboxStatus = 'pending' | 'failed';
 
@@ -154,6 +172,7 @@ export const deviceOwner = sqliteTable('device_owner', {
 /**
  * Local only, never synced: the thumbnail files this device has downloaded (SPEC §4, #27). A row means the file
  * at `file_uri` holds that item's thumbnail, made from `thumb_path`; it's fetched again only when the item's path changes.
+ * `item_id` is an item's id, or an `item_pictures` id for a post's further picture (#64): both are uuids.
  */
 export const thumbFiles = sqliteTable('thumb_files', {
   itemId: text('item_id').primaryKey(),
@@ -214,11 +233,11 @@ export const eveningNotes = sqliteTable('evening_notes', {
   fireAt: text('fire_at').notNull(),
 });
 
-export const SYNC_TABLES = { collections, items, item_content: itemContent } as const;
+export const SYNC_TABLES = { collections, items, item_content: itemContent, item_pictures: itemPictures } as const;
 export type SyncTableName = keyof typeof SYNC_TABLES;
 
 /** Pull order matters: an item's collection should land before the item. */
-export const SYNC_TABLE_ORDER: readonly SyncTableName[] = ['collections', 'items', 'item_content'];
+export const SYNC_TABLE_ORDER: readonly SyncTableName[] = ['collections', 'items', 'item_content', 'item_pictures'];
 
 export type Collection = typeof collections.$inferSelect;
 export type Item = typeof items.$inferSelect;

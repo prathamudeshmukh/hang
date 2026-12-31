@@ -1,11 +1,11 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { createItemsRealtime, ITEMS_CHANGES, type RealtimeClient } from './realtimeItems.ts';
+import { createItemsRealtime, ITEMS_CHANGES, PICTURES_CHANGES, type RealtimeClient } from './realtimeItems.ts';
 
 function fakeClient() {
   const state = {
-    filter: null as unknown,
+    filters: [] as unknown[],
     onEvent: null as (() => void) | null,
     onStatus: null as ((status: string, error?: Error) => void) | null,
     removed: 0,
@@ -14,7 +14,7 @@ function fakeClient() {
   };
   const channel = {
     on(_type: 'postgres_changes', filter: unknown, callback: () => void) {
-      state.filter = filter;
+      state.filters.push(filter);
       state.onEvent = callback;
       return channel;
     },
@@ -54,9 +54,9 @@ describe('items Realtime port', () => {
     });
   });
 
-  it('listens to every change on public.items and passes it on as a bare signal', () => {
+  it('listens to every change on items and item_pictures, and passes it on as a bare signal', () => {
     fake.state.onEvent?.();
-    assert.deepEqual(fake.state.filter, ITEMS_CHANGES);
+    assert.deepEqual(fake.state.filters, [ITEMS_CHANGES, PICTURES_CHANGES]);
     assert.deepEqual(seen, ['change']);
   });
 
