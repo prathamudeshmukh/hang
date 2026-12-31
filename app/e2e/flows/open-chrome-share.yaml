@@ -1,11 +1,11 @@
 # Chrome's ⋮ menu → Share. The menu tap sometimes doesn't take, and the menu can close by itself, so repeat until the
-# system sheet is up (stock: Hang in it; Samsung: Quick Share), up to 3 times.
+# system sheet is up (stock: Hang in it; Samsung: Quick Share), up to 6 times.
 # No tap retry: the menu pops up after Maestro's "did the screen change?" check, so a retry closes it again.
 # Exact text: Chrome also shows a "Share via <last app>" shortcut, which skips the system sheet.
 appId: com.android.chrome
 ---
 - repeat:
-    times: 3
+    times: 6
     while:
       notVisible: Hang|Quick Share
     commands:

@@ -22,3 +22,5 @@ name: Still there after reinstall
 - runFlow: let-go.yaml
 # #101: Rename from the feed's ⋯, then clear it; leaves the item with its original name.
 - runFlow: rename.yaml
+# #141: finds the run's room and item from Home's magnifier; changes nothing.
+- runFlow: search.yaml

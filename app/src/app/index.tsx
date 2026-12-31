@@ -9,6 +9,7 @@ import { BarShades } from '@/barShades/BarShades';
 import { useEdgeShades } from '@/barShades/useEdgeShades';
 import { PageScroller, useScroller } from '@/hero/useOrigins';
 import { appListSources } from '@/home/appListSources';
+import { SearchButton } from '@/search/SearchButton';
 import { RoomGrid } from '@/home/RoomGrid';
 import { dayKey, dayLine, greetingFor } from '@/home/homeCopy';
 import { readHome } from '@/home/homeLists';
@@ -98,6 +99,7 @@ export default function Home() {
             </Arrive>
           </RecedingTitle>
         </View>
+        <SearchButton />
         <SyncProblem />
         {home.wall === 'hanging' ? <UpNextSection picks={home.upNext} /> : null}
         {home.wall === 'hanging' ? <RecentStrip recent={home.recent} inboxCount={home.inboxCount} /> : null}

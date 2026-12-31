@@ -92,6 +92,13 @@
       "when": 1798709461489,
       "tag": "0012_solid_gertrude_yorkes",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798710087527,
+      "tag": "0013_search_index",
+      "breakpoints": true
     }
   ]
 }

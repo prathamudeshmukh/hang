@@ -173,11 +173,22 @@ lands on a pick said no to in the feed before it fades and its refill slides in.
 rooms (`letGoCount`) opens `/let-go`, a `PlaceScreen` with `{ kind: 'letGo' }` (`items.listLetGo`, notes *from AI*);
 `items.bringBack` files into the Inbox when the room is gone. E2E `let-go.yaml` ends flow 02.
 
+Search (`src/search/`, #141): two contentless FTS5 tables, `items_fts` (an item's own words, through the flat `item_words`
+view) and `item_text_fts` (article text), kept by triggers in migration 0013, which is hand-written: Drizzle knows none of
+it, so a migration that rebuilds `items` or `item_content` must rebuild the index too. `searchStore.find` gives ids in
+strict tiers (title/site/host/author/brand → description/summary/tags/post → article text, words of 3+ letters only),
+let-go last; `readResults` turns them into rows with live contents, so the order holds until the words or pills change
+(`useSearch`). Pure `words.ts` splits, matches and marks like the index's tokenizer; `filters.ts` counts days like
+`savedNote`; `whyMatched` names a hit the row doesn't show. Rooms match by name, never while a pill is on. Rows are hero
+faces under the `search` scope. `MarkedText` keys a line on
+its marks: Android drops nested underlines that change on mounted text. Node tests don't run Hermes, which has no
+`toSorted`. E2E `search.yaml` ends flow 02.
+
 Rename (`src/rename/`, #101): the item's own name lives in `user_title` (nothing server-side writes it), and every
 surface reads `displayTitle(item)` (`user_title ?? title ?? shared_title`, pure in `itemTitle.ts`). `items.rename`
 stores `userTitleFrom(entry, original)`: a blank or unchanged entry is null, back to the original. The feed's ⋯ offers
 *Rename* first (`menuChoices`); the Pager splits it from the no's and opens `RenameSheet` (`useRename`, `appRename.ts`).
-E2E `rename.yaml` ends flow 02.
+E2E `rename.yaml`, near the end of flow 02.
 
 Hero (`src/hero/`, #32): every way into the feed goes through `hero.open({ ids, card, scope })` (`appHero.ts`), and the
 feed's `usePreventRemove` sends every way out through `hero.back`. `hero.ts` runs the trip (`trip.ts` reducer:

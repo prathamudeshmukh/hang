@@ -1,0 +1,69 @@
+# #141: Search from Home's magnifier finds the run's room by name and its item by title, opens the item in the feed and
+# comes back to the same results. Starts on Home (end of rename), scrolled wherever that left it.
+# Env (from run.sh): URL_REGEX, ROOM.
+appId: app.hang
+---
+- scrollUntilVisible:
+    element:
+      id: search
+    direction: UP
+    timeout: 30000
+# It counts as visible while still half under the status bar, where a tap misses it: go all the way up.
+- swipe:
+    direction: DOWN
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: search
+- extendedWaitUntil:
+    visible:
+      id: search-field
+    timeout: 5000
+# Focused on open: typing needs no tap.
+- inputText: ${ROOM}
+- extendedWaitUntil:
+    visible:
+      id: result-room:${ROOM}
+    timeout: 5000
+- tapOn:
+    id: search-clear
+- inputText: exam dom
+- extendedWaitUntil:
+    visible:
+      id: result:${URL_REGEX}
+    timeout: 5000
+- tapOn:
+    id: result:${URL_REGEX}
+- extendedWaitUntil:
+    visible:
+      id: feed
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: feed
+    timeout: 5000
+- assertVisible:
+    id: result:${URL_REGEX}
+# A pill on its own: what was saved today, with nothing typed.
+- tapOn:
+    id: search-clear
+- tapOn:
+    id: pill:Today
+- extendedWaitUntil:
+    visible:
+      id: result:${URL_REGEX}
+    timeout: 5000
+- tapOn:
+    id: search-field
+- inputText: zzqx
+- extendedWaitUntil:
+    visible: Nothing hangs under that name yet.
+    timeout: 5000
+- tapOn: Clear filters
+- hideKeyboard
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: search-field
+    timeout: 5000

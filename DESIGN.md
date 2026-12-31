@@ -391,7 +391,7 @@ name is a plain *Up next* in `title-s`: no "For you", no badge, no count.
 - **The way back:** while anything is let go, a note-voice line *let go · four* (*let go* is the 44dp tap) sits on its
   own row under the rooms' line. Home always draws its rooms, so the line is there under the how-to too when
   everything is let go. It opens a place screen without a band or underline: *Let go*, the count, prints newest let go first, each noting where it goes back to (*from AI*, *from the
-  Inbox*); with nothing left, *Nothing let go.* It's the only way back until search exists.
+  Inbox*); with nothing left, *Nothing let go.* Search finds let-go items too (#141), but only this line lists them all.
 - **Flat,** like every print (§5).
 
 Chosen 2026-12-03 (`.lavish/up-next-cards.html`, real wall) over three equal rows (choosing comes back) and three
@@ -422,6 +422,26 @@ icon for now; the item's thumbnail is #138 (expo-notifications can't put a pictu
 Decided 2026-12-11 (grilling): settings stay a foot line until there's a third one, the ask lives in Up next
 rather than at first launch or after a first Carry on, 20:30 by default, and an evening visit to Hang skips that
 night's note.
+
+### Search (#141)
+
+- **Way in:** the magnifier (§6) at the top right of Home, level with the date, in a 44dp target.
+- **Pills:** when and kind, one choice each; a second tap turns one off. Two rows while the field is empty; once
+  something is typed they fold into one row that scrolls sideways, chosen pills first, leaving the room to the results.
+  When: *Today · Yesterday · This week · Last week · Past month*, counted like the *saved …* notes, so a pill and a row
+  never disagree. Kind: *Articles · Videos · Posts · Images · Links*.
+- **Rooms:** rooms whose names match the words come first, in a result's shape: a 50dp square in the
+  room's colour, its name, then *room · twelve things*. A tap opens the room. A pill hides them.
+- **Results:** rows, not a grid: a 50dp thumbnail (a paper square without one), the title in two lines, then a note
+  line (*in Furniture · saved 3 days ago · ikea.com*). Matched words are underlined in vermilion. Let-go items come
+  last, under a quiet *let go*.
+  Matches in the title, site or brand come before those in the description, and those before the article's text. The
+  order holds until the words or pills change, so a row you come back to is where you left it.
+- **Why it matched:** the note line says so (*by IKEA*, *in the text*) only when the hit isn't in a word already on
+  the row; otherwise the underline says it.
+
+Chosen 2026-12-30 (`.lavish/search.html`) over the word *Search* on Home (the top of Home has no text controls) and two
+rows of pills at all times (too little room for results above the keyboard).
 
 ### Rooms on Home (#117)
 
