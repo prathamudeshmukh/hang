@@ -293,10 +293,12 @@ no thumbnail says *the picture didn't come through* (`card.pictureLost`). Posts 
 
 A post's further pictures (#64): `extract` writes one `item_pictures` row per picture after the lead
 (`extract/itemPictures.ts`, 30 at most with it); the lead stays on `items`, so lists never read the table. Each new
-`image_url` there wakes `media` with a `picture_id` instead of an `item_id` (`media/request.ts`). Clients can only read
+`image_url` there joins `picture_queue`, and `send_next_picture()` wakes `media` with a `picture_id` instead of an
+`item_id` (`media/request.ts`), one at a time across all posts: ten at once died on the function's compute limit. A
+finished picture sends the next; `pg_cron` calls it every minute for runs that died (five tries). Clients can only read
 the table. No address and no thumbnail means the picture is lost. Posts saved before get theirs from
-`supabase/functions/scripts/backfill-item-pictures/run.ts` (reads the stored `post.media`, never the source, ten rows
-every 5 s; dry run unless `--apply`; service-role key).
+`supabase/functions/scripts/backfill-item-pictures/run.ts` (reads the stored `post.media`, never the source; the
+queue paces it; dry run unless `--apply`; service-role key).
 
 On the phone (#64) `item_pictures` is mirrored like `item_content`, and `thumb_files` holds these files too, under the
 picture's id. `thumbStore.missing` lists every lead before any of them, and `thumbSync` asks again before each batch, so

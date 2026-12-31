@@ -170,8 +170,10 @@ back to a generic link card (Open Graph image, title, site), never to a broken s
    trigger a fetch. The app mirrors `image_url` to hold a dashed box for the coming image, for at most 2 minutes
    after the item's last server change (#34).
    A post's further pictures (#64, at most 30 with the lead) are `item_pictures` rows, written by `extract` before
-   the item turns ready. Each row's `image_url` triggers its own `media` run, by picture id: a thumbnail and a size,
-   no palette. An unusable one is cleared the same way. Clients can only read them.
+   the item turns ready. Each row's `image_url` gets its own `media` run, by picture id: a thumbnail and a size,
+   no palette. They run **one at a time**, after the lead and newest post first (`picture_queue`): together they pass the
+   function's compute limit and all die. Each finished one sends the next; a check every minute (`pg_cron`) resumes after
+   a run that died, up to five tries a picture. An unusable one is cleared the same way. Clients can only read them.
 4. **Enrich**: one Haiku 5.5 call (see §6).
 5. **Write**: updates `items` and `item_content`, sets `status = ready` (or `failed` with
    `extract_error`, after which the generic adapter is retried as a fallback).
