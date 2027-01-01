@@ -42,6 +42,68 @@ describe('auth session: start', () => {
     assert.deepEqual(session.getSnapshot().status, { kind: 'signedOut' });
   });
 
+  it('is signed in before the session is confirmed, and syncs only after (#160)', async () => {
+    const world = createFakeWorld();
+    world.setStoredUser(ALICE);
+    const confirmed = deferred<void>();
+    world.holdNextSessionCheck(confirmed.promise);
+    const { session } = setup(world);
+    const starting = session.start();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(session.getSnapshot().status.kind, 'signedIn');
+    assert.deepEqual(world.log, ['account.bind claimed']);
+    confirmed.resolve();
+    await starting;
+    assert.deepEqual(world.log, ['account.bind claimed', 'sync.start', 'sync.end']);
+  });
+
+  it('stays signed in, without syncing, when the session cannot be confirmed offline (#160)', async () => {
+    const world = createFakeWorld();
+    world.setStoredUser(ALICE);
+    world.holdNextSessionCheck(Promise.reject(new Error('offline')));
+    const { session } = setup(world);
+    await session.start();
+    assert.deepEqual(session.getSnapshot(), { status: { kind: 'signedIn', user: ALICE }, lastSync: { kind: 'error', message: 'offline' } });
+    assert.deepEqual(world.log, ['account.bind claimed']);
+  });
+
+  it('signs out, keeping local data, when the server rejects the stored session after launch (#160)', async () => {
+    const world = createFakeWorld();
+    world.setStoredUser(ALICE);
+    const check = deferred<void>();
+    world.holdNextSessionCheck(check.promise);
+    const { session } = setup(world);
+    const starting = session.start();
+    await new Promise((resolve) => setImmediate(resolve));
+    world.endSessionRemotely();
+    check.reject(new Error('refresh token rejected'));
+    await starting;
+    assert.deepEqual(session.getSnapshot().status, { kind: 'signedOut' });
+    assert.deepEqual(world.log, ['account.bind claimed']);
+  });
+
+  it('syncs once the token renews, after a sync that failed without one (#160)', async () => {
+    const world = createFakeWorld();
+    world.setStoredUser(ALICE);
+    world.holdNextSessionCheck(Promise.reject(new Error('offline')));
+    const { session } = setup(world);
+    await session.start();
+    world.renewSession(ALICE);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(session.getSnapshot().lastSync, { kind: 'ok', report: EMPTY_REPORT });
+  });
+
+  it('does not sync again when the token renews after a good sync', async () => {
+    const world = createFakeWorld();
+    world.setStoredUser(ALICE);
+    const { session } = setup(world);
+    await session.start();
+    world.log.length = 0;
+    world.renewSession(ALICE);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(world.log, []);
+  });
+
   it('starts as restoring', () => {
     assert.deepEqual(setup().session.getSnapshot().status, { kind: 'restoring' });
   });

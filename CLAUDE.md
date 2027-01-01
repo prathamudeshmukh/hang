@@ -118,6 +118,9 @@ so test it by leaving Hang, changing the setting and coming back. Plugin tests r
 
 Auth (`src/auth/`): `authSession.ts` is plain TS with injected ports (Google, Supabase auth, local account,
 sync); `appSession.ts` wires the real ones and is the only file that imports native modules.
+Launch never waits for the network (#160): `currentUser` reads the stored user, and `requireSession` confirms the token
+before every sync, because without one supabase-js sends requests as an anonymous client and a pushed change would be
+marked failed for good. A token renewed in the background retries a failed sync; a rejected one signs out, data kept.
 
 Thumbnails (`src/thumbs/`, #27): after every sync, `thumbSync` drops files whose item is gone and downloads missing
 ones (signed links, 3 at a time, newest first) into `documentDirectory/thumbs/`; the local-only `thumb_files` table
