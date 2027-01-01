@@ -69,6 +69,9 @@ export const PALETTES: Readonly<Record<Scheme, Palette>> = {
 /** The feed and its sheets (DESIGN.md §3 "always dark"): the dark theme on the screen colors, outlined in screen rule. */
 export const SCREENING_ROOM: Palette = { ...PALETTES.dark, wall: SCREEN.screen, ink: SCREEN.screenInk, rule: SCREEN.screenRule };
 
+/** The gallery floor fades into warm paper by day and the usual wall at night. */
+export const SALON_WALL = { light: '#F4F1E7', dark: PALETTES.dark.wall } as const;
+
 /** A room colour's two inks (#85), chosen against the fill, the same in light and dark. */
 export const PAPER_INK = { dark: PALETTES.light.ink, light: SCREEN.screenInk } as const;
 export type PaperInk = keyof typeof PAPER_INK;

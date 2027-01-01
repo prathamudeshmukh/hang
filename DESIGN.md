@@ -489,16 +489,15 @@ strip-size prints in a row (too small, too busy), masonry, one large share sheet
 
 ### Sign-in (#77)
 
-Hang's four-tile mark at 56dp, then *Hang* (`display`) and the tagline (`prompt`), the Google pill (filled) at the foot.
-On a device nobody owns with links already shared, the tagline becomes the count: *3 links waiting to hang. Sign in to
-keep them.* A session that ended on its own keeps its owner, so it shows the pitch.
+A seated visitor looks up at a wall of prints. Under the illustration, Hang in Newsreader Display Book
+sits beside the 32dp mark, with a two-line italic invitation below. A filled Google pill stays at the foot.
+When there are unclaimed shares, the link count and instructions replace the invitation. Content scrolls
+when larger type or a sign-in error needs more space.
 
-The splash fades out over the screen with the mark already in place; nothing travels. A settle from the splash's
-mark was built and dropped (2026-11-19): expo-splash-screen holds back the app's first frame until the splash is
-released, so on the S23 the hand-over showed a blank frame or the mark already moving.
-
-Chosen from `design/explorations/14-sign-in.html` (direction A, without its motion); turned down: the full mosaic
-as the one piece on the wall, a dashed frame per waiting link, the waiting links as wall labels.
+After the splash lifts, the four tiles on the wall open into prints. The rest of the collection follows.
+The visitor tilts her head, her scarf moves and sunlight crosses the wall. The whole entrance plays once
+over 2.4 seconds, with the button available throughout. Reduced motion shows the finished scene immediately.
+The splash itself stays independent because the S23 previously skipped frames during the handoff.
 
 ### Share sheet
 

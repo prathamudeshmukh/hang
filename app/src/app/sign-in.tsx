@@ -1,28 +1,30 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { authSession, unclaimedCount } from '@/auth/appSession';
 import { useAuth } from '@/auth/useAuth';
 import { useLiveQuery } from '@/home/useLiveQuery';
+import { Salon, useSalonEntrance } from '@/signIn/Salon';
 import { signInTagline } from '@/signIn/signInCopy';
 import { HangMark } from '@/theme/HangMark.tsx';
 import { Pill } from '@/theme/Pill';
 import { NameText, NoteText } from '@/theme/Text';
 import { makeStyles } from '@/theme/theme';
+import { SALON_WALL } from '@/theme/tokens';
+import { FONT_FILE } from '@/theme/typeScale';
 
 type Attempt = { readonly kind: 'idle' } | { readonly kind: 'busy' } | { readonly kind: 'failed'; readonly message: string };
 
-const MARK_SIZE = 56;
-const TOP_GAP = 64;
-const MARK_GAP = 22;
-const BOTTOM_GAP = 40;
-const SIDE = 24;
-
-const useStyles = makeStyles(({ color }) => ({
-  wall: { flex: 1, backgroundColor: color.wall, paddingHorizontal: SIDE },
-  mark: { marginBottom: MARK_GAP },
-  tagline: { marginTop: 6 },
-  spacer: { flex: 1 },
+const useStyles = makeStyles(({ scheme }) => ({
+  wall: { flex: 1, backgroundColor: SALON_WALL[scheme] },
+  content: { flexGrow: 1, alignItems: 'center' },
+  details: { paddingHorizontal: 24, width: '100%', maxWidth: 520, flexGrow: 1 },
+  title: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  name: { flexShrink: 1, fontSize: 72, lineHeight: 80, letterSpacing: -4 },
+  mark: { marginTop: 10 },
+  tagline: { fontFamily: FONT_FILE.displayItalicBook, fontSize: 21, lineHeight: 26 },
+  spacer: { flexGrow: 1, minHeight: 20 },
   error: { marginBottom: 16 },
 }));
 
@@ -37,9 +39,14 @@ export default function SignIn() {
   return <SignInWall />;
 }
 
-/** The router swaps to Home once the session is signed in. The splash fades out over this, mark in place (#77). */
+/** The router swaps to Home once the session is signed in. */
 function SignInWall() {
   const insets = useSafeAreaInsets();
+  const { width, height, fontScale } = useWindowDimensions();
+  const { markStyle, ...entrance } = useSalonEntrance();
+  const compact = fontScale > 1.3 || height < 640;
+  const sceneWidth = Math.min(width, 520);
+  const sceneHeight = Math.min(sceneWidth * 1.24, height * (compact ? 0.43 : 0.59));
   const styles = useStyles();
   const [attempt, setAttempt] = useState<Attempt>({ kind: 'idle' });
   const waiting = useLiveQuery(unclaimedCount, 'sign-in:waiting');
@@ -51,21 +58,32 @@ function SignInWall() {
   }
 
   return (
-    <View style={[styles.wall, { paddingTop: insets.top + TOP_GAP, paddingBottom: insets.bottom + BOTTOM_GAP }]}>
-      <View style={styles.mark}>
-        <HangMark size={MARK_SIZE} />
+    <ScrollView style={styles.wall} contentContainerStyle={styles.content} bounces={false}>
+      <Salon width={sceneWidth} height={sceneHeight} {...entrance} />
+      <View style={[styles.details, { paddingTop: compact ? 10 : 22, paddingBottom: insets.bottom + 32 }]}>
+        <View style={styles.title}>
+          <NameText token="displayL" style={compact ? undefined : styles.name}>Hang</NameText>
+          <Animated.View style={[styles.mark, markStyle]}>
+            <HangMark size={32} />
+          </Animated.View>
+        </View>
+        <NoteText testID="sign-in-tagline" token="prompt" color="ink2" style={styles.tagline}>
+          {signInTagline(waiting)}
+        </NoteText>
+        <View style={styles.spacer} />
+        {attempt.kind === 'failed' && (
+          <NoteText accessibilityLiveRegion="polite" color="ink2" style={styles.error}>
+            {`Sign-in didn't work: ${attempt.message}`}
+          </NoteText>
+        )}
+        <Pill
+          testID="sign-in-google"
+          kind="filled"
+          label={attempt.kind === 'busy' ? 'Signing in…' : 'Continue with Google'}
+          disabled={attempt.kind === 'busy'}
+          onPress={continueWithGoogle}
+        />
       </View>
-      <NameText token="display">Hang</NameText>
-      <NoteText testID="sign-in-tagline" token="prompt" style={styles.tagline}>{signInTagline(waiting)}</NoteText>
-      <View style={styles.spacer} />
-      {attempt.kind === 'failed' && <NoteText color="ink2" style={styles.error}>{`Sign-in didn't work: ${attempt.message}`}</NoteText>}
-      <Pill
-        testID="sign-in-google"
-        kind="filled"
-        label={attempt.kind === 'busy' ? 'Signing in…' : 'Continue with Google'}
-        disabled={attempt.kind === 'busy'}
-        onPress={continueWithGoogle}
-      />
-    </View>
+    </ScrollView>
   );
 }
