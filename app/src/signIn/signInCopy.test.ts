@@ -4,7 +4,7 @@ import { signInTagline } from './signInCopy.ts';
 
 describe('signInTagline', () => {
   it('gives the pitch when nothing is waiting', () => {
-    assert.equal(signInTagline(0), 'Your links, hung on one wall.');
+    assert.equal(signInTagline(0), 'Save what catches your eye.\nCome back to it.');
   });
 
   it('says one link is waiting, and to keep it', () => {
@@ -16,6 +16,6 @@ describe('signInTagline', () => {
   });
 
   it('treats a count below zero as nothing waiting', () => {
-    assert.equal(signInTagline(-1), 'Your links, hung on one wall.');
+    assert.equal(signInTagline(-1), 'Save what catches your eye.\nCome back to it.');
   });
 });
