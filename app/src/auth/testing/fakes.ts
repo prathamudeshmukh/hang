@@ -35,8 +35,12 @@ export interface FakeWorld {
   setUnsynced(count: number): void;
   /** The next sync() returns this promise instead of an empty report. */
   holdNextSync(pending: Promise<SyncReport>): void;
+  /** The next requireSession() returns this promise instead of passing at once. */
+  holdNextSessionCheck(pending: Promise<void>): void;
   /** Simulates supabase-js ending the session on its own (refresh token rejected). */
   endSessionRemotely(): void;
+  /** Simulates supabase-js refreshing the access token in the background. */
+  renewSession(user: AuthUser): void;
   failNext(step: 'wipe' | 'forget' | 'restore', error: Error): void;
 }
 
@@ -46,6 +50,7 @@ function createFakeBackend(world: { log: string[]; tokens: Map<string, AuthUser>
   const emit = (user: AuthUser | null) => listeners.forEach((listener) => listener(user));
   const backend: AuthBackend = {
     currentUser: async () => stored,
+    requireSession: async () => undefined,
     async signInWithIdToken(idToken) {
       const user = world.tokens.get(idToken);
       if (!user) throw new Error('Invalid ID token');
@@ -69,6 +74,7 @@ function createFakeBackend(world: { log: string[]; tokens: Map<string, AuthUser>
     setStored: (user: AuthUser | null) => {
       stored = user;
     },
+    renew: emit,
     endRemotely: () => {
       stored = null;
       emit(null);
@@ -84,6 +90,7 @@ export function createFakeWorld(): FakeWorld {
   let owner: string | null = null;
   let unsynced = 0;
   let heldSync: Promise<SyncReport> | null = null;
+  let heldSessionCheck: Promise<void> | null = null;
   const failures = new Map<'wipe' | 'forget' | 'restore', Error>();
   const throwIfFailing = (step: 'wipe' | 'forget' | 'restore') => {
     const error = failures.get(step);
@@ -97,6 +104,11 @@ export function createFakeWorld(): FakeWorld {
       currentUser: async () => {
         throwIfFailing('restore');
         return fakeBackend.backend.currentUser();
+      },
+      async requireSession() {
+        const pending = heldSessionCheck;
+        heldSessionCheck = null;
+        await pending;
       },
     },
     google: {
@@ -151,7 +163,11 @@ export function createFakeWorld(): FakeWorld {
     holdNextSync: (pending) => {
       heldSync = pending;
     },
+    holdNextSessionCheck: (pending) => {
+      heldSessionCheck = pending;
+    },
     endSessionRemotely: fakeBackend.endRemotely,
+    renewSession: fakeBackend.renew,
     failNext: (step, error) => {
       failures.set(step, error);
     },

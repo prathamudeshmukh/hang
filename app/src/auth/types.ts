@@ -17,11 +17,14 @@ export interface GoogleIdTokenProvider {
 
 /** Supabase Auth, as the session needs it (`createSupabaseAuthBackend`). */
 export interface AuthBackend {
+  /** The user stored on this device. Never waits for the network, so the session may turn out to be over. */
   currentUser(): Promise<AuthUser | null>;
+  /** Resolves once the access token is good, refreshing it if needed; throws when it can't be. */
+  requireSession(): Promise<void>;
   signInWithIdToken(idToken: string): Promise<AuthUser>;
   /** This device only: other sessions stay signed in. */
   signOut(): Promise<void>;
-  /** Called with null when the session ends (sign-out, or a refresh token the server rejects). */
+  /** Called with the user when a token is issued or renewed, and with null when the session ends (sign-out, or a refresh token the server rejects). */
   onUserChange(listener: (user: AuthUser | null) => void): () => void;
 }
 

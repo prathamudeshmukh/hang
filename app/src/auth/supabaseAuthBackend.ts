@@ -1,4 +1,4 @@
-import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { SessionStorage } from './secureSessionStorage.ts';
 import type { AuthBackend, AuthUser } from './types.ts';
@@ -15,8 +15,8 @@ const storedSession = z.object({ user: z.object({ id: z.string().min(1), email: 
 const toAuthUser = (user: { readonly id: string; readonly email?: string | null }): AuthUser => ({ id: user.id, email: user.email ?? null });
 
 /**
- * Offline with an expired access token, supabase-js can't refresh, but it keeps the stored session and
- * retries later. The user is still signed in: read who it is from storage so local data stays reachable.
+ * Who is signed in, without waiting for the network: supabase-js's own `getSession()` retries an expired token's
+ * refresh for ~25 s offline (#160). A session the server has since rejected ends through `onUserChange`.
  */
 async function storedUser({ storage, storageKey }: SupabaseAuthBackendDeps): Promise<AuthUser | null> {
   const raw = await storage.getItem(storageKey);
@@ -29,11 +29,12 @@ async function storedUser({ storage, storageKey }: SupabaseAuthBackendDeps): Pro
 export function createSupabaseAuthBackend(deps: SupabaseAuthBackendDeps): AuthBackend {
   const { client } = deps;
   return {
-    async currentUser() {
+    currentUser: () => storedUser(deps),
+
+    async requireSession() {
       const { data, error } = await client.auth.getSession();
-      if (!error) return data.session ? toAuthUser(data.session.user) : null;
-      if (isAuthRetryableFetchError(error)) return storedUser(deps);
-      throw error;
+      if (error) throw error;
+      if (!data.session) throw new Error('No session');
     },
 
     async signInWithIdToken(idToken) {

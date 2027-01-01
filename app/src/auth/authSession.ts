@@ -21,6 +21,7 @@ function errorMessage(error: unknown): string {
 /**
  * Who is signed in, and what that means for the data on the device (PHASE1, slice 5 decisions):
  * - sign-in binds the device to the user (claim unclaimed rows, resume, or wipe for a different user);
+ * - the stored user is signed in at once, online or not; the token is confirmed before each sync;
  * - sync only runs while signed in;
  * - sign-out waits for a running sync, wipes local data, then ends the session;
  * - a session that ends on its own (refresh token rejected) keeps local data for the same user's return.
@@ -38,8 +39,13 @@ export function createAuthSession({ backend, google, account, syncer, wait }: Au
 
   const setStatus = (status: AuthStatus) => publish({ status });
 
+  /**
+   * Without a good token supabase-js sends requests as an anonymous client: a pushed change would match no row and be
+   * marked failed for good, so the session is confirmed first.
+   */
   async function runSync(): Promise<SyncReport | null> {
     try {
+      await backend.requireSession();
       const report = await syncer.sync();
       publish({ lastSync: { kind: 'ok', report } });
       return report;
@@ -72,8 +78,15 @@ export function createAuthSession({ backend, google, account, syncer, wait }: Au
     await sync();
   }
 
+  /** A sync that failed for want of a token has nothing else to retry it once the token renews (#160). */
+  function retryFailedSync(): void {
+    if (snapshot.lastSync.kind === 'error' && inFlight === null) void sync();
+  }
+
   backend.onUserChange((user) => {
-    if (user === null && snapshot.status.kind === 'signedIn') setStatus({ kind: 'signedOut' });
+    if (snapshot.status.kind !== 'signedIn') return;
+    if (user === null) setStatus({ kind: 'signedOut' });
+    else retryFailedSync();
   });
 
   async function restore(): Promise<void> {

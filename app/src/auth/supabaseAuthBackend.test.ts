@@ -11,7 +11,7 @@ const SESSION = { access_token: 'access', refresh_token: 'refresh', expires_in: 
 const STORAGE_KEY = 'hang-session';
 
 /** `tokenResponse` answers /token; a function that throws simulates being offline. */
-function setup(tokenResponse: () => Response, stored: Record<string, string> = {}) {
+function setup(tokenResponse: () => Response | Promise<Response>, stored: Record<string, string> = {}) {
   const paths: string[] = [];
   const fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(String(input));
@@ -34,6 +34,8 @@ function setup(tokenResponse: () => Response, stored: Record<string, string> = {
 const offline = (): Response => {
   throw new TypeError('Network request failed');
 };
+/** A refresh that hangs: whatever waits for it never finishes. */
+const unanswered = () => new Promise<Response>(() => undefined);
 const EXPIRED = JSON.stringify({ ...SESSION, expires_at: 1_700_000_000 });
 
 const ok = () => new Response(JSON.stringify(SESSION), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -44,12 +46,12 @@ describe('supabase auth backend', () => {
     assert.equal(await setup(ok).backend.currentUser(), null);
   });
 
-  it('keeps the stored user when the session cannot refresh because the device is offline', async () => {
-    const { backend } = setup(offline, { [STORAGE_KEY]: EXPIRED });
+  it('reads the stored user without waiting for an expired token to refresh (#160)', async () => {
+    const { backend } = setup(unanswered, { [STORAGE_KEY]: EXPIRED });
     assert.deepEqual(await backend.currentUser(), { id: USER.id, email: USER.email });
   });
 
-  it('has no user when an offline refresh finds no usable stored session', async () => {
+  it('has no user when the stored session is unusable', async () => {
     const { backend } = setup(offline, { [STORAGE_KEY]: '{"user":{}}' });
     assert.equal(await backend.currentUser(), null);
   });
@@ -72,6 +74,31 @@ describe('supabase auth backend', () => {
     await backend.signInWithIdToken('google-jwt');
     backend.onUserChange((user) => seen.push(user));
     await backend.signOut();
+    assert.equal(seen.at(-1), null);
+    assert.equal(await backend.currentUser(), null);
+  });
+
+  it('confirms a session whose token is still good without asking the network', async () => {
+    const { backend, paths } = setup(offline, { [STORAGE_KEY]: JSON.stringify(SESSION) });
+    await backend.requireSession();
+    assert.deepEqual(paths, []);
+  });
+
+  it('refreshes an expired token when a session is required', async () => {
+    const { backend, paths } = setup(ok, { [STORAGE_KEY]: EXPIRED });
+    await backend.requireSession();
+    assert.deepEqual(paths, ['POST /auth/v1/token?grant_type=refresh_token']);
+  });
+
+  it('refuses when a session is required and there is none', async () => {
+    await assert.rejects(setup(ok).backend.requireSession(), /No session/);
+  });
+
+  it('ends the session when the server rejects the refresh token', async () => {
+    const { backend } = setup(rejected, { [STORAGE_KEY]: EXPIRED });
+    const seen: (AuthUser | null)[] = [];
+    backend.onUserChange((user) => seen.push(user));
+    await assert.rejects(backend.requireSession());
     assert.equal(seen.at(-1), null);
     assert.equal(await backend.currentUser(), null);
   });
