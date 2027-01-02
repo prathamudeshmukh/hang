@@ -70,7 +70,7 @@ back to a generic link card (Open Graph image, title, site), never to a broken s
 | 5 | Filing | **Inbox + one home collection per item.** No tags (as a user-facing concept) in v1 |
 | 6 | Share flow | Translucent bottom sheet over the source app; last-used collection pre-selected; AI pick replaces it if ready in under ~1.5s; swipe down leaves it in the Inbox |
 | 7 | Browsing | Home → collection **masonry grid** → full-screen **swipe feed** → reader. Shuffle on every collection |
-| 8 | Reader | WebView + own CSS template; light, sepia and dark themes; font size; remembered position; finish moment. An article's feed page shows its opening lines and Read continues from there (DESIGN.md §8). Highlights in v2 |
+| 8 | Reader | WebView + own CSS template, its opening tested on the owner's phone first; Hang's wall and ink, following the system's light or dark, with an override later; type settings; remembered position; finish moment (#152). An article's feed page shows its opening lines and Read continues from there (DESIGN.md §8). Highlights: #153 |
 | 9 | Content sources | **ContentSource adapter registry.** One adapter per source; each resolves to one of five card kinds |
 | 10 | Video | YouTube, Vimeo and direct files play inline (YouTube autoplays muted in the feed); everything else is a rich card that opens the platform's app. **No re-hosting** |
 | 11 | Posts (X) | Saved as a copy at save time and rendered as a native card; in the feed the post fills the page (DESIGN.md §8) and Open goes to the original |
@@ -273,6 +273,7 @@ items (
 
   read_at          timestamptz,      -- "finished"
   progress         real,             -- 0–1 reader scroll / video position fraction
+  reading_place    jsonb,            -- planned (#152): { paragraph, words }, where the reader stopped; survives a change of font
   last_opened_at   timestamptz,
   rediscovered_on  date,             -- last day shown in Rediscover
   archived_at      timestamptz,      -- "Let go": off the wall, still found by search, undoable
@@ -285,10 +286,15 @@ items (
 item_content (                       -- separate so list queries stay light
   item_id    uuid pk references items,
   user_id    uuid not null,
-  html       text,                   -- sanitised reader HTML
+  html       text,                   -- reader HTML; cleaned on the server once #152's slice 1 lands
   text       text,                   -- plain text for FTS
   word_count int,
   updated_at, deleted_at
+)
+
+item_content_raw (                   -- planned (#152): the uncleaned extraction, so cleaning can be redone; server only
+  item_id    uuid pk references items,
+  html       text
 )
 
 item_pictures (                      -- a post's pictures after its lead (#64); server-written, clients read
@@ -421,7 +427,7 @@ and the thumbnail image (vision) for `image`/`video`/`link`; plus the user's col
 5. Home: Up next (with Rediscover as a slot), Recently saved, Collections; Let go (archive); one evening notification
 6. Collection masonry grid with type filters and Shuffle
 7. Swipe feed (screening room); inline YouTube/Vimeo/direct video
-8. Reader: themes, font size, remembered position, finish moment
+8. Reader (#152): light and dark, type settings, remembered position, finish moment, chapters, find, offline pictures
 9. Native cards for posts and images; rich cards that open the platform's app for other video
 10. Offline reading and saving; pull-and-push sync
 11. Full-text search with type filters
@@ -441,8 +447,9 @@ widgets (a later follow-up to the notification), other notifications, import fro
 - The Edge Function is called by a DB trigger, not by clients: it checks a shared secret (`EXTRACT_SECRET`,
   also in Vault) in constant time instead of a JWT. It fetches only `http(s)` URLs with private IP ranges
   blocked on every redirect hop (SSRF guard), a 10s timeout and a 5 MB body cap.
-- Reader HTML is sanitised server-side (allow-list of tags and attributes, no scripts or iframes), and
-  the WebView runs with JavaScript limited to our own injected bridge.
+- Reader HTML is sanitised server-side (allow-list of tags and attributes, no scripts or iframes) before any
+  reader ships, and the WebView runs with JavaScript limited to our own injected bridge. Not built yet: articles
+  stored before #152's slice 1 aren't clean. The uncleaned copy stays in a table clients can't read, and goes with the item.
 - Never log URLs together with user identity; log only item ids.
 
 ---
