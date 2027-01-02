@@ -149,11 +149,11 @@ unique, a paint-chip cover, a colour per site, a colour from the name. A colour 
 | Theme | Background | Text |
 |---|---|---|
 | Light | `#EDF0EA` | `#151D18` |
-| Sepia | `#EEE7D4` | `#33291C` |
 | Dark | `#161C18` | `#E6ECE6` |
 
-Light and dark are the Sage room's wall and ink; sepia is tuned to sit beside them. Defaults to the system mode;
-your choice is remembered.
+The Sage room's wall and ink, following the system mode (#152, decided 2027-01-01). A remembered override comes with the
+type settings, with a pure black and possibly a warm paper, mocked then. Turned down: #152's warm ivory and warm
+charcoal, the sign-in paper, switching by time of day.
 
 ---
 
@@ -247,8 +247,9 @@ The same print travels with you:
 | From → To | Motion |
 |---|---|
 | Grid card → swipe feed | The tapped image grows from its grid position to full-bleed; the wall cross-fades to `screen` (340ms) |
-| Feed → reader | The feed image settles into the reader's hero position; the text fades up 60ms behind |
-| Back | Exact reverse, back to the item's *current* grid position |
+| Feed → reader | The page unfolds at the top: the image settles to its own proportions, the pills go, and the text runs on below the lines already read. A half-read article fades straight to its place instead (§8, #152) |
+| Reader → feed | From the top of the article, the opening reversed. From anywhere else, and always under Reduce motion, a fade to the feed page as it was left |
+| Feed → wall | Exact reverse, back to the item's *current* grid position |
 | Home strip / Up next → feed | Same rule as grid cards |
 
 The flyer moves on its own curve, `cubic-bezier(.3,0,.1,1)` over 340ms in both directions (`MOTION.flight`): the
@@ -268,7 +269,7 @@ image is drawn, so there's never a flash.
 | **From the back develops** | Blur 8→0, saturation 0→1, brightness 1.3→1 over 1600ms | Up next's *from the back* card (Rediscover's pick): only the day's first pick, on the sight that picks it; a refill just slides up (#132) |
 | **Fetching fills in** | Two beats. Text lands: the card comes in from the fetching card's 50% ink (340ms); while an image is on its way its box stays dashed. Image lands: it cross-fades over the dashed box (700ms) | Once each, only while the card is on screen (grid and Recently saved) |
 | **Entering a room** | A 2px ink underline draws left to right under the collection title (600ms), once the push has settled. Not in the Inbox | Each entry into a collection |
-| **Finishing a read** | One vermilion stroke strikes through "unread", then *read · 8 Nov* fades in | Once, on reaching ~95% |
+| **Finishing a read** | One vermilion stroke strikes through "unread", then *read · 8 Nov* fades in | Once, on a tap on **Mark as read** at the end of an article (#152); reaching the end doesn't mark it |
 
 ### Home: what changed (#114)
 
@@ -625,10 +626,40 @@ words and scaling them into the page was turned down as not worth new flight cod
 
 ### Reader
 
-Full-bleed hero image · note · headline · byline note · body in `body-read` with a drop cap
-on the first paragraph · a 2px progress bar in the reader theme's text colour at the top. Long press
-selects text (no highlights in v1). Theme and size controls sit in a bottom sheet opened by
-tapping the page once.
+Decided 2027-01-01 and 02 (#152), each look and motion from a mock. Not built yet; slices 3 to 7 (type settings, chapter
+line, technical articles, picture zoom and offline, find) each get their own round of questions and mocks.
+
+**The page:** full-bleed hero image · note · headline · byline note · body in `body-read`. No drop cap: it would re-wrap
+the lines just read in the feed. Text follows the system font size; long press selects (highlights: #153). Code and wide
+tables scroll sideways in their own box. Sideways swipes do nothing.
+
+**The top:** the status bar stays on a plain strip of the wall, with a 2px progress line along its lower edge, in the
+text's ink over a faint track. Neither shows over the hero; both fade in once it has scrolled away. The line says where
+you are, so it goes back too, and is full at the last paragraph. The chapter line will take its place. Turned down: the
+line on the very top edge (curved corners, the notification swipe), hiding the status bar.
+
+**Controls:** one round ⋯, low in the middle, opens a sheet in the reader's own colours with **Open original** and
+**Share**. It grows into a pill (Aa, find, ⋯). A tap on the text shows or hides it and scrolling hides it; it shows when an
+article opens, and stays with TalkBack on. Rename, Move and Let go stay in the feed.
+
+**Links:** the text's ink over a fine 1px line, soft but at least 3:1; pressing one lays a soft wash of ink behind it.
+Footnote numbers are small and raised, with a larger touch area. A link opens in the Custom Tab (until #153's sheet) and
+closing it returns to the same line; a footnote moves within the article, and Back returns to the sentence first.
+
+**Pictures:** in the column, small ones at their own size, loaded from the original site shortly before they're reached.
+The line being read never moves when one arrives.
+
+**What can't be shown:** a YouTube video is its picture with a play button and opens YouTube; a lost picture keeps a dashed
+frame, as on posts; anything else is a quiet line. Only gaps Hang can detect are marked, and it never claims an
+article is complete.
+
+**Picking it up again:** a half-read article opens at the paragraph you were on, a little below the top, with a soft wash
+behind it and *where you left off* above, both gone after about 1.5s. Left in the first tenth, or already read: the
+usual opening. The feed page's note says how long is left.
+
+**Stopping:** the reader never asks *Finished?*. Left partway, the article carries on (Up next); left in the first tenth,
+nothing changes; at the end without marking it, it stays unread. **The end:** Hang's four-tile mark over *unread* and
+**Mark as read**; a tap draws the vermilion stroke, it reads *read · today*, and the button becomes **Mark as unread**.
 
 ---
 
@@ -654,6 +685,8 @@ Short, warm and literal. Gallery language used lightly: *hang*, *wall*, *room*, 
 | Up next reasons | still warm · saved Sunday · fits tonight · 33 min · from the back · saved in November |
 | Up next actions | Not now · Let go · after Let go: *Let go.* **Undo** |
 | Back from Read/Watch (#123) | **Finished?** · **Not yet** · then *carry on* or *read · today* |
+| Reader, what can't be shown (#152) | the picture didn't come through · the picture needs a connection · something here is only in the original · **Open** |
+| Reader, place and end (#152) | where you left off · 4 min left · **Mark as read** / **Mark as unread** |
 
 ---
 
