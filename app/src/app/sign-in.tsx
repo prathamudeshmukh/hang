@@ -35,7 +35,7 @@ const useStyles = makeStyles(({ scheme }) => ({
 export default function SignIn() {
   const styles = useStyles();
   const { status } = useAuth();
-  if (status.kind === 'restoring') return <View style={styles.wall} />;
+  if (status.kind !== 'signedOut') return <View style={styles.wall} />;
   return <SignInWall />;
 }
 

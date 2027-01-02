@@ -3,6 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { CALM } from '../calm';
 import { arrivalCue, arrivalFor, type Arrival, type ArrivalPart } from './arrival';
+import { useLandingActive } from './SplashLanding';
 import { whenSplashHidden } from './splash';
 
 /** Under reduce motion the page cross-fades in at once (DESIGN.md §7). */
@@ -64,13 +65,16 @@ export function Arrive({ part, order = 0, style, children }: ArriveProps) {
   const { arrival, started } = useContext(HomeArrivalContext);
   const [joins] = useState(arrival !== 'still' && !started);
   const cue = arrivalCue(part, order);
+  // Let the mark clear the headline before bringing up the date and greeting.
+  const landing = useLandingActive();
+  const [delay] = useState(landing && (part === 'date' || part === 'greeting') ? 310 + cue.delayMs : cue.delayMs);
   const moving = joins && arrival === 'play';
   const shown = useSharedValue(joins ? 0 : 1);
   useEffect(() => {
     if (!started || !joins) return;
     const timing = { duration: moving ? cue.durationMs : FADE_MS, easing: CALM };
-    shown.set(withDelay(moving ? cue.delayMs : 0, withTiming(1, timing)));
-  }, [started, joins, moving, cue.durationMs, cue.delayMs, shown]);
+    shown.set(withDelay(moving ? delay : 0, withTiming(1, timing)));
+  }, [started, joins, moving, cue.durationMs, delay, shown]);
   const fromY = moving ? cue.fromY : 0;
   const look = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: (1 - shown.get()) * fromY }] }));
   return <Animated.View style={[style, look]}>{children}</Animated.View>;

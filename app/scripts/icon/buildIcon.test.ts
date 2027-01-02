@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { iconLayers, renderPng } from './buildIcon.ts';
 import { HANG_ICON } from './iconArt.ts';
@@ -12,6 +13,13 @@ describe('iconLayers', () => {
     const files = Object.keys(iconLayers(HANG_ICON));
 
     assert.deepEqual(files, ['icon.png', 'android-icon-foreground.png', 'android-icon-monochrome.png', 'splash-icon.png']);
+  });
+
+  it('renders the four gallery prints into the shipped splash asset', () => {
+    const layer = iconLayers(HANG_ICON)['splash-icon.png'];
+    assert.equal(layer.match(/<image /g)?.length, 4);
+    const shipped = readFileSync(new URL('../../assets/images/splash-icon.png', import.meta.url));
+    assert.ok(renderPng(layer).equals(shipped));
   });
 
   it('leaves the adaptive foreground transparent for the background colour to show through', () => {
