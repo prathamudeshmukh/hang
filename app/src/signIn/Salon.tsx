@@ -4,6 +4,7 @@ import Animated, {
   cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { MarkTarget, useLandingActive } from '@/motion/arrival/SplashLanding';
 import { whenSplashHidden } from '@/motion/arrival/splash';
 import { MARK_TILES } from '@/theme/hangMark';
 import { useTheme } from '@/theme/theme';
@@ -32,6 +33,7 @@ function phase(ms: number, start: number, length: number) {
 
 export function useSalonEntrance() {
   const reduced = useReducedMotion();
+  const landing = useLandingActive();
   // Metro and cold image decodes can finish after the splash. Keep the mark intact
   // until all eight prints and the three parts of the visitor have finished loading.
   const loaded = useRef(new Set<number>());
@@ -42,7 +44,7 @@ export function useSalonEntrance() {
   }
   const elapsed = useSharedValue(0);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || landing) return;
     if (reduced) {
       elapsed.value = duration;
       return;
@@ -54,9 +56,9 @@ export function useSalonEntrance() {
       unsubscribe();
       cancelAnimation(elapsed);
     };
-  }, [elapsed, reduced, ready]);
+  }, [elapsed, reduced, ready, landing]);
   const markStyle = useAnimatedStyle(() => ({ opacity: phase(elapsed.value, 850, 620) }));
-  return { elapsed, markStyle, ready, onLayerEnd };
+  return { elapsed, markStyle, ready, onLayerEnd, landing };
 }
 
 type Scene = { onLayerEnd: (id: number) => void; elapsed: SharedValue<number>; width: number; height: number };
@@ -94,7 +96,7 @@ function Print({ index, onLayerEnd, elapsed, width, height }: Scene & { index: n
   );
 }
 
-export function Salon({ elapsed, width, height, ready, onLayerEnd }: Scene & { ready: boolean }) {
+export function Salon({ elapsed, width, height, ready, onLayerEnd, landing }: Scene & { ready: boolean; landing: boolean }) {
   const { scheme } = useTheme();
   const dark = scheme === 'dark';
   const paper = SALON_WALL[scheme];
@@ -133,10 +135,13 @@ export function Salon({ elapsed, width, height, ready, onLayerEnd }: Scene & { r
           <Path key={j} fill="#49392229" d={`M${j * 39} 352l${(j - 5) * 39} 115h1Z`} />
         ))}
       </Svg>
-      <View style={{ position: 'absolute', top: 0, left: inset, width: sx * 390, height }}>
+      <View style={{ position: 'absolute', top: 0, left: inset, width: sx * 390, height, opacity: landing ? 0 : 1 }}>
         {prints.map((_, index) => (
           <Print key={index} index={index} onLayerEnd={onLayerEnd} elapsed={elapsed} width={sx * 390} height={height} />
         ))}
+      </View>
+      <View style={{ position: 'absolute', left: width / 2 - 32 * sx, top: 161 * sy - 32 * sx }}>
+        <MarkTarget size={64 * sx} />
       </View>
       <Animated.View style={[StyleSheet.absoluteFill, light]}>
         <Svg width={width} height={height} viewBox="0 0 390 480" preserveAspectRatio="none">

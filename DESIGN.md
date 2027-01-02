@@ -229,8 +229,8 @@ Post cards are drawn with **top and bottom rules**, not boxes.
   stroke, 22dp, colored `ink`.
 - Never an icon and label together for the same action.
 - **App icon:** the mosaic (#74, chosen on the phone 2026-11-18): a masonry of colour tiles on wall-coloured
-  gutters. What you keep supplies the colour, as in the app. Themed icons and the splash show the same masonry as
-  four tiles inside the 66dp safe zone. Rejected: nail, frame, wire and letter marks; inked texture; a clothes peg.
+  gutters. What you keep supplies the colour, as in the app. The themed icon uses four monochrome tiles. The splash fills those tiles with the mountain,
+  waves, birds and flower from the gallery, inside the 66dp safe zone. Rejected: nail, frame, wire and letter marks; inked texture; a clothes peg.
   Explorations: `design/explorations/06`–`09`.
 
 ---
@@ -277,6 +277,7 @@ Home moves only when something changed, and each moment plays once. Chosen 2026-
 
 | Moment | Motion | When |
 |---|---|---|
+| **The splash lands** | The four illustrated tiles move together for 560ms. The pictures fade into solid colours as the mark shrinks to 20dp beside the date. Date and greeting wait 310ms. Saved items arrive independently. | Once on cold launch into Home, including an empty library. Reduced motion puts the mark in place immediately. |
 | **The lights come up** | Date fades (340ms) · greeting rises 8dp (600ms, +60ms) · section names · strip prints drop 6dp, 45ms apart · Up next's cards, the *from the back* one's develop starting with it · rooms rise 6dp, 60ms apart. Settled by ~1.1s | The first time Home is shown for an account in each app process, as the splash lifts (or right after sign-in). Never on a font-size remount, a resume, a refresh or coming back from the feed |
 | **A new piece is hung** | The other strip prints slide along from where they hung (340ms); new prints drop 10dp in, front first, 45ms apart, then fill in as usual | Any print new to the strip since Home was last on screen (shared here or synced in). A print shared from another app waits at its start until you come back |
 | **A room rehangs** | Each thumbnail slides to its new slot (600ms); a new one drops 14dp in from 92% (480ms, +120ms), wherever it ranks; one that leaves slides 12dp out and fades (340ms). The fill cross-fades when the room's colour changes (600ms); words ↔ pictures cross-fade (340ms). A room that moved up on the wall slides there first (340ms) | The room's thumbnails or colour changed: a new picture, a card ranked in after the photos, one that left, one that finished downloading. Plays the first time at least half the tile is on screen after it. Reduce motion: the tile changes in place |
@@ -497,7 +498,8 @@ when larger type or a sign-in error needs more space.
 After the splash lifts, the four tiles on the wall open into prints. The rest of the collection follows.
 The visitor tilts her head, her scarf moves and sunlight crosses the wall. The whole entrance plays once
 over 2.4 seconds, with the button available throughout. Reduced motion shows the finished scene immediately.
-The splash itself stays independent because the S23 previously skipped frames during the handoff.
+On signed-out launches the same splash mark lands on the gallery wall before the prints spread out.
+An in-app copy takes over from the native splash so that the animation can follow the measured layout.
 
 ### Share sheet
 

@@ -27,6 +27,9 @@ import { RecedingDate, RecedingTitle } from '@/home/motion/Receding';
 import { useToday } from '@/home/useToday';
 import { UpNextSection } from '@/upNext/UpNextSection';
 import { upNextDay } from '@/upNext/upNextDay';
+import { MarkTarget } from '@/motion/arrival/SplashLanding';
+import { DATE_MARK } from '@/motion/arrival/landing';
+import { HangMark } from '@/theme/HangMark.tsx';
 import { Arrive, HomeArrival } from '@/motion/arrival/HomeArrival';
 import { RollingText } from '@/motion/RollingText';
 import { NameText, NoteText } from '@/theme/Text';
@@ -89,9 +92,12 @@ export default function Home() {
       <View onLayout={onFeatureWallLayout} style={[styles.featureWall, { paddingTop: insets.top + SPACE.screenTop }]}>
         <View testID="home-greeting" accessible accessibilityRole="header">
           <RecedingDate>
-            <Arrive part="date">
-              <NoteText>{dayLine(today)}</NoteText>
-            </Arrive>
+            <View style={styles.dateRow}>
+              <MarkTarget size={DATE_MARK}><HangMark size={DATE_MARK} /></MarkTarget>
+              <Arrive part="date" style={styles.dateText}>
+                <NoteText>{dayLine(today)}</NoteText>
+              </Arrive>
+            </View>
           </RecedingDate>
           <RecedingTitle>
             <Arrive part="greeting" style={styles.greeting}>

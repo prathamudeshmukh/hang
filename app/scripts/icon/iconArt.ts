@@ -1,5 +1,6 @@
 // The app icon (#74) as SVG: a masonry of colour tiles, the colour standing in for what people save. Rendered to PNGs by buildIcon.ts.
-import { MARK_COLOURS, MARK_TILES, MOSAIC_TILES, TILE_RADIUS, type Tile } from '../../src/theme/hangMark.ts';
+import { SPLASH_SPAN } from '../../src/motion/arrival/landing.ts';
+import { markBounds, MARK_COLOURS, MARK_TILES, MOSAIC_TILES, TILE_RADIUS, type Tile } from '../../src/theme/hangMark.ts';
 
 export type { Tile };
 
@@ -24,8 +25,17 @@ export interface SvgOptions {
   ink?: string;
 }
 
-/** The mosaic: what you keep, as colour (chosen on the phone, 2026-11-18). */
-export const HANG_ICON: IconDesign = { foreground: MOSAIC_TILES, monochrome: MARK_TILES, splash: MARK_TILES };
+// 440px across leaves the corners just inside the circular Android splash mask.
+const scale = SPLASH_SPAN / markBounds(MARK_TILES).width;
+const splash = MARK_TILES.map(({ x, y, width, height, fill }) => ({
+  x: CENTRE + (x - CENTRE) * scale,
+  y: CENTRE + (y - CENTRE) * scale,
+  width: width * scale,
+  height: height * scale,
+  fill,
+}));
+
+export const HANG_ICON: IconDesign = { foreground: MOSAIC_TILES, monochrome: MARK_TILES, splash };
 
 /** The adaptive icon's background layer: the gutters between tiles. */
 export const ICON_BACKGROUND = MARK_COLOURS.wall;

@@ -24,6 +24,8 @@ export const useHomeStyles = makeStyles(({ color }) => ({
   content: { paddingHorizontal: SPACE.margin },
   /** Today on a shade deeper wall (#79), bleeding to the screen edges and up behind the status bar. */
   featureWall: { backgroundColor: color.wallDeep, marginHorizontal: -SPACE.margin, paddingHorizontal: SPACE.margin, paddingBottom: SECTION_GAP },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.caption, paddingRight: SPACE.touch },
+  dateText: { flexShrink: 1 },
   greeting: { marginTop: SPACE.caption },
   /** At large font sizes the Inbox pill wraps under the name rather than cutting it (#97). */
   sectionLabel: {

@@ -1,7 +1,7 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { markSplashHidden } from '@/motion/arrival/splash';
+import { SplashLanding } from '@/motion/arrival/SplashLanding';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import * as SystemUI from 'expo-system-ui';
@@ -17,6 +17,8 @@ import { NoteText } from '@/theme/Text';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 void SplashScreen.preventAutoHideAsync();
+// The illustrated copy takes over on the first frame. A native fade would leave a second mark behind.
+SplashScreen.setOptions({ duration: 0 });
 
 const FEED_OPTIONS = { animation: 'none', presentation: 'transparentModal', contentStyle: { backgroundColor: 'transparent' } } as const;
 
@@ -39,6 +41,7 @@ export default function RootLayout() {
   const styles = useStyles();
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
+  const pathname = usePathname();
   const database = useDatabaseReady();
   const { status } = useAuth();
   const signedIn = status.kind === 'signedIn' || status.kind === 'signingOut';
@@ -56,7 +59,6 @@ export default function RootLayout() {
   useEffect(() => {
     if (!settled) return;
     SplashScreen.hide();
-    markSplashHidden();
   }, [settled]);
 
   // Only the main app syncs on foreground, reconnect, Realtime and retries; the share sheet syncs once on close.
@@ -77,27 +79,29 @@ export default function RootLayout() {
       {/* Both bars are transparent (edge-to-edge, no contrast scrim); their icons follow the theme. */}
       <StatusBar style="auto" />
       <NavigationBar style="auto" />
-      {database.status === 'failed' ? (
-        <DatabaseFailed error={database.error} />
-      ) : (
-        // MainActivity handles font-scale changes itself (#65), and text already on screen keeps its old size until it
-        // is laid out again: a new key remounts every screen at the new scale. The navigation state lives above the
-        // Stack, so the same screens come back, the feed included.
-        <Stack key={`font-scale-${fontScale}`} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.color.wall } }}>
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="inbox" />
-            <Stack.Screen name="collection/[id]" />
-            <Stack.Screen name="let-go" />
-            <Stack.Screen name="search" />
-            {/* The hero layer animates the way in and out (#32): no native animation, and the wall stays drawn underneath. */}
-            <Stack.Screen name="feed" options={FEED_OPTIONS} />
-          </Stack.Protected>
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="sign-in" />
-          </Stack.Protected>
-        </Stack>
-      )}
+      <SplashLanding settled={settled} skip={database.status === 'failed' || (pathname !== '/' && pathname !== '/sign-in')}>
+        {database.status === 'failed' ? (
+          <DatabaseFailed error={database.error} />
+        ) : (
+          // MainActivity handles font-scale changes itself (#65), and text already on screen keeps its old size until it
+          // is laid out again: a new key remounts every screen at the new scale. The navigation state lives above the
+          // Stack, so the same screens come back, the feed included.
+          <Stack key={`font-scale-${fontScale}`} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.color.wall } }}>
+            <Stack.Protected guard={signedIn}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="inbox" />
+              <Stack.Screen name="collection/[id]" />
+              <Stack.Screen name="let-go" />
+              <Stack.Screen name="search" />
+              {/* The hero layer animates the way in and out (#32): no native animation, and the wall stays drawn underneath. */}
+              <Stack.Screen name="feed" options={FEED_OPTIONS} />
+            </Stack.Protected>
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="sign-in" />
+            </Stack.Protected>
+          </Stack>
+        )}
+      </SplashLanding>
       <HeroLayer />
     </GestureHandlerRootView>
   );
